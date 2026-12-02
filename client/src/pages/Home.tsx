@@ -6108,39 +6108,16 @@ function Overview({
       .sort((a, b) => b.count - a.count);
   }, [productStats]);
   const risks = profiles.filter(p => p.segment === "En riesgo");
-  const risksWithContext = risks.filter(profile => profile.comment.trim());
-  const starClients = useMemo(
-    () => profiles.filter(p => p.count >= 2 && clean(p.quality) === "bueno").slice(0, 4),
-    [profiles]
-  );
-  const topPhrases = useMemo(
-    () =>
-      buildTopicPhrases(records.filter(record => record.comment.trim())).slice(0, 6),
-    [records]
-  );
-  const [showDetails, setShowDetails] = useState(false);
   const birthdayMarketing = useMemo(
     () => buildBirthdayMarketing(records, profiles, promotions),
     [records, profiles, promotions]
   );
   const birthdaysToday = birthdayMarketing.filter(item => item.days === 0);
   const answeredCount = good + regular + bad;
-  const overallCi = answeredCount ? wilsonInterval(good, answeredCount) : null;
   const missingQuality = Math.max(0, records.length - answeredCount);
-  const badClients = profiles.filter(p => clean(p.quality) === "malo").length;
   const todayBirthdayCount = birthdayMarketing.filter(item => item.days === 0).length;
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
-  const overdueFollowUps = logs.filter(log => {
-    if (!log.nextCallDate) return false;
-    const date = new Date(log.nextCallDate);
-    return !Number.isNaN(date.getTime()) && date < startOfToday;
-  }).length;
-  const nextBirthdays = birthdayMarketing
-    .filter(item => item.days >= 0 && item.days <= 7)
-    .slice(0, 3);
-  const topRisk = risks[0];
-  const nextBirthday = nextBirthdays[0];
   const firstName = (userName || "equipo")
     .split(" ")[0]
     .split("@")[0];
@@ -6151,27 +6128,6 @@ function Overview({
   })
     .format(new Date())
     .toUpperCase();
-  const weeklyVolume = useMemo(() => {
-    const today = new Date();
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate() - (6 - index)
-      );
-      const count = records.filter(record => {
-        const parsed = parseDate(record.timestamp);
-        return parsed?.toDateString() === date.toDateString();
-      }).length;
-      return {
-        label: new Intl.DateTimeFormat("es-PE", { weekday: "narrow" })
-          .format(date)
-          .toUpperCase(),
-        count,
-      };
-    });
-  }, [records]);
-  const maxWeeklyVolume = Math.max(...weeklyVolume.map(day => day.count), 1);
   const positivePct = Math.round(positive * 100);
   const themes = useMemo(() => classifyCommentThemes(records), [records]);
   const praiseTotal = themes
