@@ -1570,7 +1570,10 @@ export default function Home() {
           </div>
         </div>
         <div className="sidebar-signature">
-          Hecho con amor por Yennifer Abreu <span aria-hidden="true">❤️</span>
+          <span className="signature-credit">Hecho con amor por Yennifer Abreu <span aria-hidden="true">❤️</span></span>
+          <a className="signature-mail" href="mailto:yenniferabreu11@gmail.com">
+            yenniferabreu11@gmail.com
+          </a>
         </div>
       </aside>
       <main className="main-area">
@@ -1986,7 +1989,10 @@ export default function Home() {
           </span>
           <span>Datos personales: acceso restringido al equipo autorizado</span>
           <span className="footer-signature">
-            Hecho con amor por Yennifer Abreu <span aria-hidden="true">❤️</span>
+            <span className="signature-credit">Hecho con amor por Yennifer Abreu <span aria-hidden="true">❤️</span></span>
+            <a className="signature-mail" href="mailto:yenniferabreu11@gmail.com">
+              yenniferabreu11@gmail.com
+            </a>
           </span>
         </footer>
       </main>
