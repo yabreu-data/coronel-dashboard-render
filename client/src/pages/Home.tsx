@@ -2034,7 +2034,7 @@ export default function Home() {
               onClick={() => navigate(item.id)}
               aria-current={page === item.id ? "page" : undefined}
             >
-              <Icon size={19} />
+              <Icon size={19} strokeWidth={1.6} />
               <span>{item.label}</span>
               {item.id === "overview" && priorityCount > 0 && (
                 <span className="mobile-nav-badge" aria-label={`${priorityCount} acciones vencidas`}>
@@ -2059,7 +2059,7 @@ export default function Home() {
           onClick={() => setMobileMenuOpen(true)}
           aria-label="Más opciones"
         >
-          <Menu size={19} />
+          <Menu size={19} strokeWidth={1.6} />
           <span>Más</span>
         </button>
       </nav>
@@ -6250,6 +6250,18 @@ function Overview({
               <span className="today-birthday-emoji" aria-hidden="true">🎂</span>
               <div>
                 <b>Hoy está de cumpleaños {birthdaysToday.map(item => item.record.clientName || "un cliente").join(", ")}</b>
+                <span className="today-birthday-gift">
+                  <span aria-hidden="true">🎁</span>
+                  Motivo de fiesta:{" "}
+                  {birthdaysToday
+                    .map(
+                      item =>
+                        `${item.promotion}${
+                          item.profile?.dish ? ` · ${item.profile.dish}` : ""
+                        }`
+                    )
+                    .join(" · ")}
+                </span>
                 <small>Un saludo a tiempo se recuerda. Puedes escribirle ahora.</small>
               </div>
               {todayGreetingHref ? (
