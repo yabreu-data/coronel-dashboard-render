@@ -8039,3 +8039,183 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
 .app-shell.is-compact .story-points p:last-child {
   display: none;
 }
+
+/* ============================================================
+   INICIO · BLOQUES NARRATIVOS SOBRE EL DISEÑO EXISTENTE
+   ============================================================ */
+
+/* Banda con el titular automático */
+.story-band {
+  margin: 16px 0;
+  padding: 20px 22px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--green);
+  border-radius: 17px;
+  box-shadow: 0 7px 18px rgba(16, 42, 67, 0.03);
+}
+
+.story-band-title {
+  margin: 4px 0 0;
+  font-size: clamp(21px, 2.2vw, 29px);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  color: var(--green);
+  max-width: 26ch;
+}
+
+.story-band .story-points {
+  display: grid;
+  gap: 6px;
+  margin-top: 11px;
+  max-width: 78ch;
+}
+
+.story-band .story-points p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #3d5548;
+}
+
+.story-band .story-points b {
+  color: var(--green);
+}
+
+/* Rejilla de los dos bloques nuevos */
+.story-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  gap: 14px;
+  margin-bottom: 16px;
+  align-items: start;
+}
+
+/* Las tarjetas heredan el lenguaje visual de los paneles */
+.story-section {
+  padding: 19px 20px;
+  border-radius: 17px;
+  box-shadow: 0 7px 18px rgba(16, 42, 67, 0.03);
+}
+
+.story-section-title b {
+  font-size: 19px;
+}
+
+/* Acción del banner de cumpleaños (versión enlace) */
+.today-birthday-action {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--brand-green-light);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--brand-green-dark);
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.today-birthday-action:hover {
+  background: #f3fbf6;
+}
+
+@media (max-width: 1000px) {
+  .story-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .story-band {
+    padding: 16px 17px;
+  }
+
+  .story-band-title {
+    font-size: 21px;
+    max-width: none;
+  }
+}
+
+/* Fila de agenda con acción de saludo */
+.agenda-row {
+  gap: 8px;
+}
+
+.agenda-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.agenda-main > span {
+  min-width: 0;
+  flex: 1;
+}
+
+.agenda-main > svg {
+  flex-shrink: 0;
+  color: #2f6b4f;
+}
+
+.agenda-greet {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #cde8d9;
+  border-radius: 9px;
+  background: #f1faf5;
+  color: var(--green);
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.agenda-greet:hover {
+  background: #e4f6ec;
+  border-color: #a9d8bf;
+}
+
+@media (max-width: 560px) {
+  .agenda-greet {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* Banner de cumpleaños en pantallas estrechas: el botón pasa abajo */
+@media (max-width: 620px) {
+  .today-birthday-banner {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .today-birthday-banner > div {
+    flex: 1 1 100%;
+    order: 2;
+  }
+
+  .today-birthday-emoji {
+    order: 1;
+  }
+
+  .today-birthday-action,
+  .today-birthday-banner button {
+    order: 3;
+    flex: 1 1 100%;
+    min-height: 34px;
+  }
+}

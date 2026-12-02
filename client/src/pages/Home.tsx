@@ -59,11 +59,9 @@ import {
 } from "@shared/birthdayCampaignUtils";
 import { nextPriorityStatus } from "@shared/priorityUtils";
 import {
-  buildActionPlan,
   buildClientMix,
   buildStoryHeadline,
   classifyCommentThemes,
-  countByMonth,
   titleCaseName,
 } from "@shared/analysisStory";
 
@@ -6108,16 +6106,39 @@ function Overview({
       .sort((a, b) => b.count - a.count);
   }, [productStats]);
   const risks = profiles.filter(p => p.segment === "En riesgo");
+  const risksWithContext = risks.filter(profile => profile.comment.trim());
+  const starClients = useMemo(
+    () => profiles.filter(p => p.count >= 2 && clean(p.quality) === "bueno").slice(0, 4),
+    [profiles]
+  );
+  const topPhrases = useMemo(
+    () =>
+      buildTopicPhrases(records.filter(record => record.comment.trim())).slice(0, 6),
+    [records]
+  );
+  const [showDetails, setShowDetails] = useState(false);
   const birthdayMarketing = useMemo(
     () => buildBirthdayMarketing(records, profiles, promotions),
     [records, profiles, promotions]
   );
   const birthdaysToday = birthdayMarketing.filter(item => item.days === 0);
   const answeredCount = good + regular + bad;
+  const overallCi = answeredCount ? wilsonInterval(good, answeredCount) : null;
   const missingQuality = Math.max(0, records.length - answeredCount);
+  const badClients = profiles.filter(p => clean(p.quality) === "malo").length;
   const todayBirthdayCount = birthdayMarketing.filter(item => item.days === 0).length;
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
+  const overdueFollowUps = logs.filter(log => {
+    if (!log.nextCallDate) return false;
+    const date = new Date(log.nextCallDate);
+    return !Number.isNaN(date.getTime()) && date < startOfToday;
+  }).length;
+  const nextBirthdays = birthdayMarketing
+    .filter(item => item.days >= 0 && item.days <= 7)
+    .slice(0, 3);
+  const topRisk = risks[0];
+  const nextBirthday = nextBirthdays[0];
   const firstName = (userName || "equipo")
     .split(" ")[0]
     .split("@")[0];
@@ -6128,16 +6149,40 @@ function Overview({
   })
     .format(new Date())
     .toUpperCase();
+  const weeklyVolume = useMemo(() => {
+    const today = new Date();
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() - (6 - index)
+      );
+      const count = records.filter(record => {
+        const parsed = parseDate(record.timestamp);
+        return parsed?.toDateString() === date.toDateString();
+      }).length;
+      return {
+        label: new Intl.DateTimeFormat("es-PE", { weekday: "narrow" })
+          .format(date)
+          .toUpperCase(),
+        count,
+      };
+    });
+  }, [records]);
+  const maxWeeklyVolume = Math.max(...weeklyVolume.map(day => day.count), 1);
   const positivePct = Math.round(positive * 100);
-  const themes = useMemo(() => classifyCommentThemes(records), [records]);
-  const praiseTotal = themes
+  const storyThemes = useMemo(() => classifyCommentThemes(records), [records]);
+  const praiseTotal = storyThemes
     .filter(theme => theme.kind === "praise")
     .reduce((total, theme) => total + theme.count, 0);
-  const complainTotal = themes
+  const complainTotal = storyThemes
     .filter(theme => theme.kind === "complain")
     .reduce((total, theme) => total + theme.count, 0);
-  const maxTheme = themes.reduce((max, theme) => Math.max(max, theme.count), 1);
-  const topComplaintTheme = themes.find(theme => theme.kind === "complain");
+  const maxTheme = storyThemes.reduce(
+    (max, theme) => Math.max(max, theme.count),
+    1
+  );
+  const topComplaintTheme = storyThemes.find(theme => theme.kind === "complain");
   const story = useMemo(
     () =>
       buildStoryHeadline({
@@ -6150,109 +6195,185 @@ function Overview({
     [records.length, good, answeredCount, positivePct, topComplaintTheme?.label]
   );
   const clientMix = useMemo(() => buildClientMix(profiles), [profiles]);
-  const monthSeries = useMemo(() => countByMonth(records), [records]);
-  const recentMonths = monthSeries.slice(-3);
-  const maxMonth = recentMonths.reduce((max, item) => Math.max(max, item.count), 1);
-  const birthdaysWeek = useMemo(
-    () => birthdayMarketing.filter(item => item.days >= 0 && item.days <= 7).length,
-    [birthdayMarketing]
-  );
-  const upcomingBirthdays = useMemo(
-    () =>
-      birthdayMarketing
-        .filter(item => item.days >= 0 && item.days <= 30)
-        .slice(0, 5),
-    [birthdayMarketing]
-  );
   const repeatClients = useMemo(
     () =>
       profiles
-        .filter(profile => profile.segment === "Recurrente" || profile.segment === "Fiel")
+        .filter(
+          profile =>
+            profile.segment === "Recurrente" || profile.segment === "Fiel"
+        )
         .sort((a, b) => b.count - a.count)
         .slice(0, 4),
     [profiles]
   );
-  const waiterStats = useMemo(() => {
-    const map = new Map<string, { total: number; good: number; scored: number }>();
-    records.forEach(record => {
-      const name = (record.registeredBy || "").trim();
-      if (!name || /formulario web/i.test(name)) return;
-      const entry = map.get(name) ?? { total: 0, good: 0, scored: 0 };
-      entry.total += 1;
-      if (hasScoredQuality(record.quality)) {
-        entry.scored += 1;
-        if (clean(record.quality) === "bueno") entry.good += 1;
-      }
-      map.set(name, entry);
-    });
-    return Array.from(map.entries())
-      .map(([name, value]) => ({
-        name,
-        ...value,
-        pct: value.scored ? Math.round((value.good / value.scored) * 100) : 0,
-      }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 4);
-  }, [records]);
-  const bdayCalendar = useMemo(() => {
-    const now = new Date();
-    const totalDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    const offset = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
-    const byDay = new Map<number, number>();
-    birthdayMarketing.forEach(item => {
-      if (
-        item.target.getMonth() === now.getMonth() &&
-        item.target.getFullYear() === now.getFullYear()
-      ) {
-        const day = item.target.getDate();
-        byDay.set(day, (byDay.get(day) ?? 0) + 1);
-      }
-    });
-    return { totalDays, offset, byDay, today: now.getDate() };
-  }, [birthdayMarketing]);
-  const plan = useMemo(
-    () =>
-      buildActionPlan({
-        topComplaint: topComplaintTheme?.label ?? null,
-        birthdaysToday: todayBirthdayCount,
-        birthdaysWeek,
-        atRisk: riskCount,
-      }),
-    [topComplaintTheme?.label, todayBirthdayCount, birthdaysWeek, riskCount]
-  );
-  const priorityItem = birthdaysToday[0] ?? upcomingBirthdays[0];
   const greetingHref = (item: (typeof birthdayMarketing)[number]) => {
-    const digits = (item.record.phone || item.profile?.phone || "").replace(/\D/g, "");
+    const digits = (item.record.phone || item.profile?.phone || "").replace(
+      /\D/g,
+      ""
+    );
     const number =
       digits.length === 9 && digits.startsWith("9") ? `51${digits}` : digits;
     return number
       ? `https://wa.me/${number}?text=${encodeURIComponent(item.template)}`
       : "";
   };
+  const todayGreetingHref = birthdaysToday[0]
+    ? greetingHref(birthdaysToday[0])
+    : "";
+
   return (
-    <div className="story-page">
-      <section className="story-intro">
-        <div className="story-intro-copy">
-          <p className="eyebrow">Tu negocio hoy · {todayLabel}</p>
-          <p className="story-greeting">
+    <>
+      <section className="command-center">
+        <div className="command-copy">
+          <p className="eyebrow">CENTRO DE ACCIÓN · {todayLabel}</p>
+          <h2 className="command-greeting">
             Hola, {firstName} <span aria-hidden="true">👋</span>
+          </h2>
+          <div className="command-pills">
+            <span>
+              <b>{overdueCount}</b>{" "}
+              {overdueCount === 1 ? "prioridad vencida" : "prioridades vencidas"}
+            </span>
+            <span>
+              <b>{missingQuality}</b>{" "}
+              {missingQuality === 1 ? "respuesta sin calificar" : "respuestas sin calificar"}
+            </span>
+          </div>
+          {todayBirthdayCount > 0 ? (
+            <div className="today-birthday-banner">
+              <span className="today-birthday-emoji" aria-hidden="true">🎂</span>
+              <div>
+                <b>Hoy está de cumpleaños {birthdaysToday.map(item => item.record.clientName || "un cliente").join(", ")}</b>
+                <small>Un saludo a tiempo se recuerda. Puedes escribirle ahora.</small>
+              </div>
+              {todayGreetingHref ? (
+                <a
+                  className="today-birthday-action"
+                  href={todayGreetingHref}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Saludar por WhatsApp
+                </a>
+              ) : (
+                <button onClick={() => onNavigate("birthdays")}>Saludar</button>
+              )}
+            </div>
+          ) : null}
+          <div className="command-actions">
+            <button
+              className="btn-rojo command-primary"
+              onClick={() => onNavigate("priorities")}
+            >
+              <Flag size={16} />
+              {overdueCount
+                ? `Atender ${overdueCount} vencidas`
+                : "Revisar prioridades"}
+              <ArrowUpRight size={15} />
+            </button>
+            <button
+              className="btn-borde"
+              onClick={() => onNavigate("birthdays")}
+            >
+              <Cake size={16} /> Ver cumpleaños
+            </button>
+          </div>
+
+        </div>
+        <aside className="pulse-card" aria-label="Cómo se sienten tus clientes">
+          <div className="pulse-top">
+            <div>
+              <p className="eyebrow">CÓMO SE SIENTEN TUS CLIENTES</p>
+              <div className="quality-human-row">
+                <span className="quality-human-face" aria-hidden="true">
+                  {positive >= 0.85 ? "😊" : positive >= 0.7 ? "🙂" : positive >= 0.5 ? "😐" : "😟"}
+                </span>
+                <div className="pulse-percent">
+                  {Math.round(positive * 100)}<small>%</small>
+                </div>
+              </div>
+              <p className="quality-human-lead">
+                {Math.round(positive * 10)} de cada 10 clientes salieron contentos.
+              </p>
+            </div>
+            {overallCi && (
+              <Pill tone="green">
+                IC95 {Math.round(overallCi[0] * 100)}–{Math.round(overallCi[1] * 100)}%
+              </Pill>
+            )}
+          </div>
+          <p className="pulse-sample">
+            {good} de {answeredCount} respuestas fueron buenas · {missingQuality} sin calificar
           </p>
-          <h2>{story.headline}</h2>
+          <div className="quality-bar pulse-bar">
+            <span style={{ width: `${positive * 100}%` }} />
+            <i
+              style={{
+                width: `${(regular / Math.max(answeredCount, 1)) * 100}%`,
+              }}
+            />
+          </div>
+          <div className="pulse-legend">
+            <span><i className="dot green" />Bueno {good}</span>
+            <span><i className="dot yellow" />Regular {regular}</span>
+            <span><i className="dot red" />Malo {bad}</span>
+          </div>
+          <div className="weekly-caption">
+            <span>ÚLTIMOS 7 DÍAS</span>
+            <b>{plural(weeklyVolume.reduce((sum, day) => sum + day.count, 0), "encuesta", "encuestas")}</b>
+          </div>
+          {weeklyVolume.some(day => day.count > 0) ? (
+            <div className="weekly-trend" aria-label="Encuestas de los últimos 7 días">
+              {weeklyVolume.map((day, index) => (
+                <div
+                  className="weekly-day"
+                  key={`${day.label}-${index}`}
+                  title={`${day.count} encuestas`}
+                >
+                  <span className="weekly-bar-track">
+                    <i
+                      style={{
+                        height: `${Math.max((day.count / maxWeeklyVolume) * 100, 6)}%`,
+                      }}
+                    />
+                  </span>
+                  <small>{day.label}</small>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="weekly-empty">Sin encuestas en los últimos 7 días.</p>
+          )}
+          <div className="pulse-foot">
+            <span>{records.length} encuestas en el período</span>
+            <button onClick={() => onNavigate("voice")}>
+              Ver análisis <ChevronRight size={14} />
+            </button>
+          </div>
+        </aside>
+      </section>
+      <section className="story-band">
+        <div>
+          <p className="eyebrow">LO QUE ESTÁ PASANDO EN TU RESTAURANTE</p>
+          <h2 className="story-band-title">{story.headline}</h2>
           <div className="story-points">
             <p>
               <b>{records.length} clientes</b> respondieron la encuesta. <b>{good}</b>{" "}
-              dijeron que todo estuvo bueno: <b>{positivePct}%</b> de las respuestas
-              calificadas.
+              dijeron que todo estuvo bueno: <b>{positivePct}%</b> de las
+              respuestas calificadas.
             </p>
             <p>
-              Hay <b>{complainTotal} comentarios</b> pidiendo arreglos concretos. El más
-              repetido es <b>{topComplaintTheme?.label ?? "sin quejas"}</b>
-              {topComplaintTheme ? `, con ${topComplaintTheme.count} menciones` : ""}.
+              Hay <b>{complainTotal} comentarios</b> pidiendo arreglos concretos. El
+              más repetido es <b>{topComplaintTheme?.label ?? "sin quejas"}</b>
+              {topComplaintTheme
+                ? `, con ${topComplaintTheme.count} menciones`
+                : ""}
+              .
             </p>
             <p>
-              Casi todos son caras nuevas: <b>{clientMix.fresh} de {clientMix.unique}</b>{" "}
-              clientes respondieron una sola vez. Solo <b>{clientMix.repeat}</b> han
-              vuelto.
+              Casi todos son caras nuevas: <b>{clientMix.fresh} de{" "}
+              {clientMix.unique}</b> clientes respondieron una sola vez. Solo{" "}
+              <b>{clientMix.repeat}</b> han vuelto.
             </p>
           </div>
           <span className="story-auto-note">
@@ -6260,460 +6381,470 @@ function Overview({
             {records.length} respuestas
           </span>
         </div>
-        <div className="story-priority">
-          <b>Tu prioridad hoy</b>
-          <small>
-            {priorityItem ? (
-              priorityItem.days === 0 ? (
-                <>
-                  Hoy cumple años{" "}
-                  <b>{titleCaseName(priorityItem.record.clientName)}</b>
-                  {priorityItem.record.phone ? ` (${priorityItem.record.phone})` : ""}.
-                  Un saludo con su promoción es la acción más rentable del día.
-                </>
-              ) : (
-                <>
-                  Hay <b>{birthdaysWeek} cumpleaños</b> en los próximos 7 días,
-                  empezando por{" "}
-                  <b>{titleCaseName(priorityItem.record.clientName)}</b>. Escríbeles
-                  antes de la fecha.
-                </>
-              )
-            ) : (
-              <>
-                Tienes <b>{riskCount} clientes</b> por recuperar. Llámalos antes del
-                viernes.
-              </>
-            )}
-          </small>
-        </div>
       </section>
 
-      <div className="story-stats">
-        <article className="story-stat">
-          <small>Respuestas</small>
-          <b>{records.length}</b>
-          <span>últimos meses</span>
-        </article>
-        <article className="story-stat">
-          <small>Dijeron “bueno”</small>
-          <b>{good}</b>
-          <span>{positivePct}% de las calificadas</span>
-        </article>
-        <article className="story-stat is-warn">
-          <small>Regular</small>
-          <b>{regular}</b>
-          <span>piden mejoras puntuales</span>
-        </article>
-        <article className="story-stat is-bad">
-          <small>Malo</small>
-          <b>{bad}</b>
-          <span>requiere llamada hoy</span>
-        </article>
+      <div className="story-grid">
+        <StorySection
+          id="motivos"
+          icon={<MessageSquareText size={15} />}
+          eyebrow="POR QUÉ VUELVEN Y POR QUÉ NO"
+          title="Los motivos, en orden de peso"
+          summary={`${praiseTotal} elogios · ${complainTotal} quejas`}
+        >
+          <p className="story-line">
+            <b>La historia:</b> {praiseTotal} comentarios son elogios y{" "}
+            {complainTotal} son quejas. La atención es tu mayor activo; la cocina
+            es el punto donde pierdes reseñas.
+          </p>
+          <div className="story-bars">
+            {storyThemes.map(theme => (
+              <div className="story-bar-row" key={theme.label}>
+                <span className="story-bar-label">{theme.label}</span>
+                <span className="story-bar-track">
+                  <i
+                    className={`story-bar-fill is-${theme.kind}`}
+                    style={{
+                      width: `${Math.max(
+                        4,
+                        Math.round((theme.count / maxTheme) * 100)
+                      )}%`,
+                    }}
+                  />
+                </span>
+                <b className="story-bar-value">{theme.count}</b>
+              </div>
+            ))}
+          </div>
+          <div className="story-legend">
+            <span><i className="is-praise" />Lo que elogian</span>
+            <span><i className="is-complain" />Lo que les molesta</span>
+            <span><i className="is-ask" />Lo que piden</span>
+          </div>
+        </StorySection>
+
+        <StorySection
+          id="clientes"
+          icon={<Users size={15} />}
+          eyebrow="QUIÉN TE VISITA"
+          title="Nuevos vs. los que vuelven"
+          summary={`${clientMix.fresh} nuevos · ${clientMix.repeat} vuelven`}
+        >
+          <div className="story-split">
+            <i className="is-new" style={{ width: `${clientMix.freshPct}%` }} />
+            <i
+              className="is-repeat"
+              style={{ width: `${Math.max(clientMix.repeatPct, 2)}%` }}
+            />
+          </div>
+          <div className="story-mix">
+            <div className="story-mix-card">
+              <small>Nuevos</small>
+              <b>{clientMix.fresh}</b>
+              <span>{clientMix.freshPct}% del total</span>
+            </div>
+            <div className="story-mix-card is-repeat">
+              <small>Recurrentes</small>
+              <b>{clientMix.repeat}</b>
+              <span>{clientMix.repeatPct}% del total</span>
+            </div>
+          </div>
+          {repeatClients.length > 0 && (
+            <div className="story-repeat">
+              <span className="story-repeat-title">Los que ya volvieron</span>
+              {repeatClients.map(profile => (
+                <button
+                  type="button"
+                  className="story-repeat-row"
+                  key={profile.key}
+                  onClick={() => onOpenClient(profile.key)}
+                >
+                  <span className="story-avatar">
+                    {titleCaseName(profile.name).slice(0, 2)}
+                  </span>
+                  <span className="story-repeat-main">
+                    <b>{titleCaseName(profile.name)}</b>
+                    <small>{profile.dish || "sin producto"}</small>
+                  </span>
+                  <span className="story-badge">{profile.count} visitas</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </StorySection>
       </div>
 
-      <StorySection
-        id="motivos"
-        icon={<MessageSquareText size={16} />}
-        eyebrow="Por qué vuelven y por qué no"
-        title="Los motivos, en orden de peso"
-        summary={`${praiseTotal} elogios · ${complainTotal} quejas`}
-      >
-        <p className="story-line">
-          <b>La historia:</b> {praiseTotal} comentarios son elogios y {complainTotal} son
-          quejas. La atención es tu mayor activo; la cocina es el punto donde pierdes
-          reseñas.
-        </p>
-        <div className="story-bars">
-          {themes.map(theme => (
-            <div className="story-bar-row" key={theme.label}>
-              <span className="story-bar-label">{theme.label}</span>
-              <span className="story-bar-track">
-                <i
-                  className={`story-bar-fill is-${theme.kind}`}
-                  style={{ width: `${Math.max(4, Math.round((theme.count / maxTheme) * 100))}%` }}
-                />
+      <section className="insights-section">
+        <div className="insights-head">
+          <div>
+            <p className="eyebrow">INSIGHTS DE HOY</p>
+            <h2>Tres cosas que importan</h2>
+          </div>
+          <p>Lo que dicen tus datos, sin vueltas.</p>
+        </div>
+        <div className="insights-grid">
+          <InsightCard
+            label="PRIORIDAD N°1"
+            tone={overdueCount ? "critical" : "positive"}
+            icon={Clock3}
+            title={
+              overdueCount
+                ? `${overdueCount} prioridades atrasadas`
+                : "No hay prioridades atrasadas"
+            }
+            evidence={
+              overdueCount
+                ? "Son las que ya pasaron de fecha. Empieza por ellas."
+                : "La cola está al día. Revisa cumpleaños y seguimientos."
+            }
+            action="Abrir prioridades"
+            onClick={() => onNavigate("priorities")}
+          />
+          <InsightCard
+            label="CLIENTE EN RIESGO"
+            tone={topRisk ? "warning" : "positive"}
+            icon={Phone}
+            title={topRisk?.name || "Sin clientes en riesgo"}
+            evidence={
+              topRisk
+                ? `${topRisk.phone || "Sin teléfono"} · ${clientSignal(topRisk)}`
+                : "No hay clientes con calidad Mala o Regular pendientes."
+            }
+            meta={topRisk?.quality || undefined}
+            action={topRisk ? "Abrir ficha" : "Ver clientes"}
+            onClick={() =>
+              topRisk ? onOpenClient(topRisk.key) : onNavigate("clients")
+            }
+          />
+          <InsightCard
+            className={nextBirthday ? "birthday-insight-card" : undefined}
+            label="CUMPLEAÑOS PRÓXIMO"
+            tone={nextBirthday ? "neutral" : "positive"}
+            icon={Cake}
+            title={nextBirthday?.record.clientName || "Sin cumpleaños próximos"}
+            evidence={
+              nextBirthday
+                ? `${nextBirthday.promotion || "Sin promoción"} · ${
+                    nextBirthday.days === 0
+                      ? "es hoy"
+                      : nextBirthday.days === 1
+                        ? "es mañana"
+                        : `en ${nextBirthday.days} días`
+                  }`
+                : "No hay cumpleaños en los próximos 7 días."
+            }
+            meta={
+              nextBirthday
+                ? nextBirthday.days === 0
+                  ? "HOY"
+                  : nextBirthday.days === 1
+                    ? "EN 1 DÍA"
+                    : `EN ${nextBirthday.days} DÍAS`
+                : undefined
+            }
+            action="Ver agenda"
+            onClick={() => onNavigate("birthdays")}
+          />
+        </div>
+      </section>
+      <div className="command-grid command-single">
+        <section className="panel today-panel">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">TU PLAN DE HOY</p>
+              <h3>Esto es lo que toca hoy</h3>
+            </div>
+            <span className="today-open-count">
+              {overdueCount
+                ? `${overdueCount} vencidas`
+                : "Sin vencidas"}
+            </span>
+          </div>
+          <div className="today-list">
+            <TodayTask
+              tone={overdueCount ? "critical" : "success"}
+              icon={Clock3}
+              title="Prioridades vencidas"
+              detail="Compromisos que ya pasaron de fecha"
+              count={overdueCount}
+              action="Revisar"
+              onClick={() => onNavigate("priorities")}
+            />
+            {overdueFollowUps > 0 && (
+              <TodayTask
+                tone="critical"
+                icon={Phone}
+                title="Llamadas atrasadas"
+                detail="Seguimientos que ya pasaron de fecha"
+                count={overdueFollowUps}
+                action="Llamar"
+                onClick={() => onNavigate("calls")}
+              />
+            )}
+            <TodayTask
+              tone={badClients ? "critical" : "success"}
+              icon={AlertTriangle}
+              title="Clientes con calidad Mala"
+              detail="Llamar y preguntar qué pasó, haya o no comentario"
+              count={badClients}
+              action="Llamar"
+              onClick={() => onNavigate("clients", "Malo", "bad")}
+            />
+            <TodayTask
+              tone={birthdays.length ? "warning" : "success"}
+              icon={Cake}
+              title="Cumpleaños próximos"
+              detail="Enviar WhatsApp y registrar la respuesta"
+              count={birthdays.length}
+              action="Contactar"
+              onClick={() => onNavigate("birthdays")}
+            />
+            <TodayTask
+              tone={missingQuality ? "info" : "success"}
+              icon={MessageSquareText}
+              title="Encuestas sin calificar"
+              detail="Completar la calidad para no sesgar los indicadores"
+              count={missingQuality}
+              action="Completar"
+              onClick={() => onNavigate("voice")}
+            />
+          </div>
+          <button
+            className="panel-link"
+            onClick={() => onNavigate("priorities")}
+          >
+            Ver todas las prioridades <ChevronRight size={15} />
+          </button>
+        </section>
+      </div>
+      <div className="command-grid command-secondary">
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">CLIENTES A LLAMAR</p>
+              <h3>Riesgo con contexto</h3>
+            </div>
+            <Pill tone="red">{plural(risksWithContext.length, "caso con contexto", "casos con contexto")}</Pill>
+          </div>
+          {risksWithContext.slice(0, 3).map(profile => (
+            <button
+              className="today-client"
+              key={profile.key}
+              onClick={() => onOpenClient(profile.key)}
+            >
+              <Face tone="bad" size="sm" />
+              <span>
+                <b>{profile.name}</b>
+                <small>
+                  {profile.phone || "Sin teléfono"} ·{" "}
+                  {clientSignal(profile)}
+                </small>
               </span>
-              <b className="story-bar-value">{theme.count}</b>
-            </div>
+              <ChevronRight size={14} />
+            </button>
           ))}
-        </div>
-        <div className="story-legend">
-          <span><i className="is-praise" />Lo que elogian</span>
-          <span><i className="is-complain" />Lo que les molesta</span>
-          <span><i className="is-ask" />Lo que piden</span>
-        </div>
-      </StorySection>
-
-      <StorySection
-        id="calidad"
-        icon={<CheckCircle2 size={16} />}
-        eyebrow="Calidad y volumen"
-        title="Cómo califican"
-        summary={`${positivePct}% positivo`}
-      >
-        <div className="story-donut-wrap">
-          <div className="story-donut-box">
-            <svg viewBox="0 0 124 124" width="124" height="124" aria-hidden="true">
-              <circle cx="62" cy="62" r="52" fill="none" stroke="#eef4f0" strokeWidth="15" />
-              {[
-                { value: good, color: "#1d7a4c" },
-                { value: regular, color: "#c98a2c" },
-                { value: bad, color: "#e02f1b" },
-                { value: missingQuality, color: "#dbe8e0" },
-              ].reduce<{ nodes: ReactNode[]; offset: number }>(
-                (acc, segment, index) => {
-                  if (!segment.value) return acc;
-                  const circumference = 2 * Math.PI * 52;
-                  const slice = (segment.value / Math.max(records.length, 1)) * circumference;
-                  acc.nodes.push(
-                    <circle
-                      key={index}
-                      cx="62"
-                      cy="62"
-                      r="52"
-                      fill="none"
-                      stroke={segment.color}
-                      strokeWidth="15"
-                      strokeDasharray={`${Math.max(slice - 2, 0)} ${circumference}`}
-                      strokeDashoffset={-acc.offset}
-                      transform="rotate(-90 62 62)"
-                    />
-                  );
-                  acc.offset += slice;
-                  return acc;
-                },
-                { nodes: [], offset: 0 }
-              ).nodes}
-            </svg>
-            <div className="story-donut-center">
-              <b>{positivePct}%</b>
-              <small>positivo</small>
+          {!risksWithContext.length && (
+            <Empty text="No hay clientes en riesgo con comentario para mostrar contexto." />
+          )}
+          <button className="panel-link" onClick={() => onNavigate("clients")}>
+            Ver todos los clientes <ChevronRight size={15} />
+          </button>
+        </section>
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">AGENDA</p>
+              <h3>Cumpleaños próximos</h3>
             </div>
+            <Pill tone="orange">{birthdays.length} en 7 días</Pill>
           </div>
-          <div className="story-donut-legend">
-            <span><i style={{ background: "#1d7a4c" }} />Bueno<b>{good}</b></span>
-            <span><i style={{ background: "#c98a2c" }} />Regular<b>{regular}</b></span>
-            <span><i style={{ background: "#e02f1b" }} />Malo<b>{bad}</b></span>
-            <span><i style={{ background: "#dbe8e0" }} />Sin calificar<b>{missingQuality}</b></span>
-          </div>
-        </div>
-        <div className="story-months">
-          {recentMonths.map(item => {
-            const label = new Intl.DateTimeFormat("es-PE", { month: "short" })
-              .format(new Date(`${item.key}-02T12:00:00`))
-              .replace(".", "");
-            const height = Math.max(10, Math.round((item.count / maxMonth) * 110));
+          {nextBirthdays.map(item => {
+            const greetHref = greetingHref(item);
             return (
-              <div className="story-mcol" key={item.key}>
-                <b>{item.count}</b>
-                <i
-                  className={item.count === maxMonth ? "is-peak" : ""}
-                  style={{ height: `${height}px` }}
-                />
-                <small>{label}</small>
+              <div className="agenda-row" key={item.record.id}>
+                <button
+                  className="agenda-main"
+                  onClick={() => onNavigate("birthdays")}
+                >
+                  <span className="agenda-date">
+                    <b>{String(item.target.getDate()).padStart(2, "0")}</b>
+                    <small>
+                      {new Intl.DateTimeFormat("es-PE", { month: "short" })
+                        .format(item.target)
+                        .replace(".", "")}
+                    </small>
+                  </span>
+                  <span>
+                    <b>{item.record.clientName || "Cliente sin nombre"}</b>
+                    <small>
+                      {item.days === 0
+                        ? "Hoy"
+                        : item.days === 1
+                          ? "Mañana"
+                          : `En ${item.days} días`}{" "}
+                      · {item.promotion || "Sin promoción"}
+                    </small>
+                  </span>
+                  <ChevronRight size={14} />
+                </button>
+                {greetHref ? (
+                  <a
+                    className="agenda-greet"
+                    href={greetHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Saludar por WhatsApp"
+                    aria-label={`Saludar a ${item.record.clientName || "este cliente"} por WhatsApp`}
+                  >
+                    <MessageSquareText size={13} />
+                  </a>
+                ) : null}
               </div>
             );
           })}
-        </div>
-      </StorySection>
-
-      <StorySection
-        id="clientes"
-        icon={<Users size={16} />}
-        eyebrow="Quién te visita"
-        title="Clientes nuevos vs. los que vuelven"
-        summary={`${clientMix.fresh} nuevos · ${clientMix.repeat} vuelven`}
-      >
-        <div className="story-split">
-          <i className="is-new" style={{ width: `${clientMix.freshPct}%` }} />
-          <i className="is-repeat" style={{ width: `${Math.max(clientMix.repeatPct, 2)}%` }} />
-        </div>
-        <div className="story-mix">
-          <div className="story-mix-card">
-            <small>Nuevos</small>
-            <b>{clientMix.fresh}</b>
-            <span>{clientMix.freshPct}% del total</span>
+          {!nextBirthdays.length && (
+            <Empty text="No hay cumpleaños próximos." />
+          )}
+          <button className="panel-link" onClick={() => onNavigate("birthdays")}>
+            Abrir agenda de cumpleaños <ChevronRight size={15} />
+          </button>
+        </section>
+      </div>
+      <div className="command-grid command-secondary command-appreciation">
+        <section className="panel center-stars">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">CLIENTES ESTRELLA</p>
+              <h3>Los que merecen un detalle</h3>
+            </div>
+            <Pill tone="orange">{starClients.length} destacados</Pill>
           </div>
-          <div className="story-mix-card is-repeat">
-            <small>Recurrentes</small>
-            <b>{clientMix.repeat}</b>
-            <span>{clientMix.repeatPct}% del total</span>
+          <p className="appreciation-lead">
+            Vuelven, califican bien y son parte de la historia de Coronel.
+          </p>
+          {starClients.map(client => (
+            <button
+              className="star-row center-star-row"
+              key={client.key}
+              onClick={() => onOpenClient(client.key)}
+            >
+              <span className="star-badge" aria-hidden="true">★</span>
+              <span>
+                <b>{client.name}</b>
+                <small>
+                  {client.count} visitas · {client.quality} · {client.phone || "Sin teléfono"}
+                </small>
+              </span>
+              <ChevronRight size={14} />
+            </button>
+          ))}
+          {!starClients.length && <Empty text="Aún no hay clientes estrella." />}
+          <button className="panel-link" onClick={() => onNavigate("clients")}>
+            Ver clientes <ChevronRight size={15} />
+          </button>
+        </section>
+        <section className="panel center-phrases">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">LO QUE MÁS DICEN</p>
+              <h3>Frases que se repiten</h3>
+            </div>
+            <Pill tone="orange">{topPhrases.length} frases</Pill>
           </div>
-        </div>
-        <p className="story-line">
-          <b>Lo que dice el dato:</b> casi todos son caras nuevas. Estás atrayendo gente,
-          pero todavía casi nadie repite: ahí hay oportunidad.
-        </p>
-        {repeatClients.length > 0 && (
-          <div className="story-repeat">
-            <span className="story-repeat-title">Los que ya volvieron</span>
-            {repeatClients.map(profile => (
+          <p className="appreciation-lead">
+            Lo que más aparece en los comentarios, sin filtros ni adornos.
+          </p>
+          <div className="center-phrase-list">
+            {topPhrases.map(([phrase, count], index) => (
               <button
-                type="button"
-                className="story-repeat-row"
-                key={profile.key}
-                onClick={() => onOpenClient(profile.key)}
+                className={`center-phrase-chip phrase-tone-${index % 4}`}
+                key={phrase}
+                style={{
+                  fontSize: `${14 + Math.min(count, 6) * 1.7 + (index % 3)}px`,
+                }}
+                onClick={() => onNavigate("voice")}
               >
-                <span className="story-avatar">{titleCaseName(profile.name).slice(0, 2)}</span>
-                <span className="story-repeat-main">
-                  <b>{titleCaseName(profile.name)}</b>
-                  <small>{profile.dish || "sin producto"}</small>
-                </span>
-                <span className="story-badge">{profile.count} visitas</span>
+                <span>{phrase}</span>
+                <b>{count}</b>
               </button>
             ))}
           </div>
-        )}
-      </StorySection>
-
-      <StorySection
-        id="cumpleanos"
-        icon={<Cake size={16} />}
-        eyebrow="Hoy y esta semana"
-        title="Cumpleaños"
-        summary={`${todayBirthdayCount} hoy · ${birthdaysWeek} esta semana`}
-        action={
-          <button type="button" className="story-link" onClick={() => onNavigate("birthdays")}>
-            Abrir agenda <ArrowUpRight size={13} />
+          {!topPhrases.length && <Empty text="Aún no hay frases repetidas." />}
+          <button className="panel-link" onClick={() => onNavigate("voice")}>
+            Abrir Voz del cliente <ChevronRight size={15} />
           </button>
-        }
+        </section>
+      </div>
+      <button
+        className="details-toggle-button"
+        onClick={() => setShowDetails(value => !value)}
+        aria-expanded={showDetails}
       >
-        <div className="story-bd-kpis">
-          <div className="story-bd-kpi is-today">
-            <b>{todayBirthdayCount}</b>
-            <small>Hoy</small>
-          </div>
-          <div className="story-bd-kpi">
-            <b>{birthdaysWeek}</b>
-            <small>7 días</small>
-          </div>
-          <div className="story-bd-kpi">
-            <b>{birthdayMarketing.filter(item => item.target.getMonth() === new Date().getMonth()).length}</b>
-            <small>Este mes</small>
-          </div>
-        </div>
-        <div className="story-cal">
-          {["L", "M", "M", "J", "V", "S", "D"].map((day, index) => (
-            <span className="story-cal-head" key={`${day}-${index}`}>{day}</span>
-          ))}
-          {Array.from({ length: bdayCalendar.offset }).map((_, index) => (
-            <span className="story-cal-empty" key={`empty-${index}`} />
-          ))}
-          {Array.from({ length: bdayCalendar.totalDays }).map((_, index) => {
-            const day = index + 1;
-            const hasBirthday = bdayCalendar.byDay.get(day);
-            const classes = [
-              "story-cal-day",
-              day === bdayCalendar.today ? "is-today" : "",
-              hasBirthday ? "has-bd" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-            return (
-              <span className={classes} key={`day-${day}`}>
-                {day}
-                {hasBirthday ? <i /> : null}
-              </span>
-            );
-          })}
-        </div>
-        <div className="story-bd-list">
-          {upcomingBirthdays.map(item => {
-            const href = greetingHref(item);
-            const phone = (item.record.phone || item.profile?.phone || "").trim();
-            const when =
-              item.days === 0 ? "Hoy" : item.days === 1 ? "Mañana" : `En ${item.days} días`;
-            return (
-              <div className="story-bd-row" key={item.record.id}>
-                <span className={`story-bd-date ${item.days === 0 ? "is-today" : ""}`}>
-                  <b>{item.target.getDate().toString().padStart(2, "0")}</b>
-                  <small>
-                    {new Intl.DateTimeFormat("es-PE", { month: "short" })
-                      .format(item.target)
-                      .replace(".", "")}
-                  </small>
-                </span>
-                <span className="story-bd-main">
-                  <b>{titleCaseName(item.record.clientName)}</b>
-                  <small>
-                    {phone || "Sin teléfono"} · {item.profile?.dish || "sin producto"}
-                  </small>
-                  <em>{when}</em>
-                </span>
-                <span className="story-bd-actions">
-                  {href ? (
-                    <a className="story-btn is-green" href={href} target="_blank" rel="noreferrer">
-                      <MessageSquareText size={11} /> Saludar
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className="story-btn"
-                      onClick={() => onNavigate("birthdays")}
-                    >
-                      Sin teléfono
-                    </button>
-                  )}
-                  {phone ? (
-                    <a className="story-btn" href={`tel:${phone.replace(/\s+/g, "")}`}>
-                      <Phone size={11} /> Llamar
-                    </a>
-                  ) : null}
-                </span>
+        <span>
+          {showDetails ? "Ocultar análisis completo" : "Ver análisis completo"}
+        </span>
+        <ChevronDown size={17} className={showDetails ? "rotate" : ""} />
+      </button>
+      {showDetails && (
+        <div className="dashboard-details">
+          <div className="dashboard-grid dashboard-details-single">
+            <section className="panel">
+              <div className="panel-head">
+                <div>
+                  <p className="eyebrow">PRODUCTO Y EVALUACIÓN</p>
+                  <h3>Grupos de productos</h3>
+                </div>
+                <Pill tone="green">Categorías</Pill>
               </div>
-            );
-          })}
-          {upcomingBirthdays.length === 0 && (
-            <p className="story-empty">No hay cumpleaños en los próximos 30 días.</p>
-          )}
-        </div>
-      </StorySection>
-
-      <StorySection
-        id="producto"
-        icon={<Rows3 size={16} />}
-        eyebrow="Producto"
-        title="Qué producto manda"
-        summary={productGroups[0] ? `${productGroups[0].name}: ${productGroups[0].count}` : ""}
-      >
-        <p className="story-line">
-          <b>El dato que manda:</b> el producto principal concentra la mayor parte de las
-          opiniones. Mejorar su sabor mueve la aguja más que cualquier otra acción.
-        </p>
-        <div className="story-bars">
-          {productGroups.slice(0, 4).map((group, index) => {
-            const top = productGroups[0]?.count || 1;
-            return (
-              <div className="story-bar-row" key={group.name}>
-                <span className="story-bar-label">{group.name}</span>
-                <span className="story-bar-track">
-                  <i
-                    className={`story-bar-fill ${index === 0 ? "is-star" : "is-neutral"}`}
-                    style={{ width: `${Math.max(8, Math.round((group.count / top) * 100))}%` }}
-                  />
-                </span>
-                <b className="story-bar-value">{group.count}</b>
+              <div className="product-list">
+                {productGroups.map((p, index) => (
+                  <div className="product-row" key={p.name}>
+                    <span className="product-rank">{index + 1}</span>
+                    <span>
+                      <b>{p.name}</b>
+                      <small>
+                        {p.count} encuesta(s) ·{" "}
+                        {records.length
+                          ? `${Math.round((p.count / records.length) * 100)}% del total`
+                          : "Sin total"}{" "}
+                        ·{" "}
+                        <b className="product-quality-percent">
+                          {p.answered
+                            ? `${Math.round(p.score * 100)}% Bueno`
+                            : "Sin calificación"}
+                        </b>
+                      </small>
+                    </span>
+                    <div className="mini-track">
+                      <i style={{ width: `${p.score * 100}%` }} />
+                    </div>
+                    <strong>{p.count}</strong>
+                  </div>
+                ))}
               </div>
-            );
-          })}
-        </div>
-      </StorySection>
+              <p className="micro-note">
+                El formulario todavía no separa cada variante; agrupamos por
+                categoría para no comparar nombres sueltos. “Otros” reúne lo que
+                aún no está clasificado.
+              </p>
+            </section>
+          </div>
+          <div className="dashboard-grid overview-bottom-charts">
+            <SurveyChart records={records} />
+            <MonthlyComparison records={records} />
+          </div>
 
-      <StorySection
-        id="equipo"
-        icon={<UserRoundCheck size={16} />}
-        eyebrow="Equipo"
-        title="Quién atiende mejor"
-        summary={waiterStats[0] ? `${waiterStats[0].name}: ${waiterStats[0].pct}%` : ""}
-      >
-        <p className="story-line">
-          <b>El equipo:</b> quien más mesas atiende mantiene buena calificación. Refuerza a
-          los nuevos con el mismo estándar.
-        </p>
-        <div className="story-team">
-          {waiterStats.map(waiter => (
-            <div className="story-team-row" key={waiter.name}>
-              <span className="story-avatar">{titleCaseName(waiter.name).slice(0, 2)}</span>
-              <span className="story-team-main">
-                <span className="story-team-top">
-                  <b>{titleCaseName(waiter.name)}</b>
-                  <small>{waiter.total} mesas</small>
-                </span>
-                <span className="story-team-track">
-                  <i style={{ width: `${Math.max(8, waiter.pct)}%` }} />
-                </span>
-              </span>
-              <b className="story-team-pct">{waiter.pct}%</b>
-            </div>
-          ))}
-          {waiterStats.length === 0 && (
-            <p className="story-empty">Aún no hay meseros registrados en las encuestas.</p>
-          )}
         </div>
-      </StorySection>
-
-      <StorySection
-        id="llamar"
-        icon={<Phone size={16} />}
-        iconTone="is-red"
-        eyebrow="Acción inmediata"
-        title="A quién llamar hoy"
-        summary={`${riskCount} por recuperar`}
-        action={
-          <button
-            type="button"
-            className="story-link"
-            onClick={() => onNavigate("clients", "En riesgo")}
-          >
-            Ver todos <ArrowUpRight size={13} />
-          </button>
-        }
-      >
-        <p className="story-line">
-          <b>{riskCount} clientes</b> quedaron insatisfechos. Es la oportunidad más rápida
-          de recuperar ingresos esta semana.
-        </p>
-        <div className="story-risk-list">
-          {risks.slice(0, 8).map(profile => (
-            <div className="story-risk-row" key={profile.key}>
-              <span className={`story-avatar ${clean(profile.quality) === "malo" ? "is-bad" : "is-warn"}`}>
-                {titleCaseName(profile.name).slice(0, 1)}
-              </span>
-              <button
-                type="button"
-                className="story-risk-main"
-                onClick={() => onOpenClient(profile.key)}
-              >
-                <b>{titleCaseName(profile.name)}</b>
-                <small>
-                  {profile.phone || "Sin teléfono"} · {profile.dish || "sin producto"}
-                </small>
-                <em>{profile.comment.trim() || `Calificó ${profile.quality} · sin comentario`}</em>
-              </button>
-              {profile.phone ? (
-                <a className="story-btn is-red" href={`tel:${profile.phone.replace(/\s+/g, "")}`}>
-                  <Phone size={11} /> Llamar
-                </a>
-              ) : null}
-            </div>
-          ))}
-          {risks.length === 0 && (
-            <p className="story-empty">No hay clientes en riesgo. Buen trabajo.</p>
-          )}
-        </div>
-      </StorySection>
-
-      <StorySection
-        id="plan"
-        icon={<Flag size={16} />}
-        eyebrow="El plan"
-        title="Tres cosas para esta semana"
-        summary="Ordenadas por impacto"
-      >
-        <div className="story-plan">
-          {plan.map(action => (
-            <article className={`story-plan-card is-p${action.priority}`} key={action.priority}>
-              <small>{action.tag}</small>
-              <h4>{action.title}</h4>
-              <p>{action.body}</p>
-              <span>{action.when}</span>
-            </article>
-          ))}
-        </div>
-      </StorySection>
-    </div>
+      )}
+    </>
   );
 }
-
 /**
- * Bloque del Inicio que en escritorio se ve siempre abierto y en móvil se
- * despliega al tocarlo, para no obligar a recorrer una página larguísima.
+ * Bloque del Inicio: en escritorio se ve siempre abierto y en móvil se
+ * despliega al tocarlo, para no alargar la página.
  */
 function StorySection({
   id,
   icon,
-  iconTone,
   eyebrow,
   title,
   summary,
@@ -6722,7 +6853,6 @@ function StorySection({
 }: {
   id: string;
   icon: ReactNode;
-  iconTone?: string;
   eyebrow: string;
   title: string;
   summary?: string;
@@ -6731,9 +6861,12 @@ function StorySection({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className={`story-section ${open ? "is-open" : ""}`} id={`story-${id}`}>
+    <section
+      className={`story-section ${open ? "is-open" : ""}`}
+      id={`story-${id}`}
+    >
       <div className="story-section-head">
-        <span className={`story-section-icon ${iconTone ?? ""}`}>{icon}</span>
+        <span className="story-section-icon">{icon}</span>
         <button
           type="button"
           className="story-section-toggle"
@@ -6757,6 +6890,7 @@ function StorySection({
     </section>
   );
 }
+
 function TodayTask({
   tone,
   icon: Icon,
