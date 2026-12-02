@@ -6247,21 +6247,10 @@ function Overview({
           </div>
           {todayBirthdayCount > 0 ? (
             <div className="today-birthday-banner">
+              <BirthdayPartyArt />
               <span className="today-birthday-emoji" aria-hidden="true">🎂</span>
               <div>
                 <b>Hoy está de cumpleaños {birthdaysToday.map(item => item.record.clientName || "un cliente").join(", ")}</b>
-                <span className="today-birthday-gift">
-                  <span aria-hidden="true">🎁</span>
-                  Motivo de fiesta:{" "}
-                  {birthdaysToday
-                    .map(
-                      item =>
-                        `${item.promotion}${
-                          item.profile?.dish ? ` · ${item.profile.dish}` : ""
-                        }`
-                    )
-                    .join(" · ")}
-                </span>
                 <small>Un saludo a tiempo se recuerda. Puedes escribirle ahora.</small>
               </div>
               {todayGreetingHref ? (
@@ -6860,6 +6849,114 @@ function Overview({
  * Bloque del Inicio: en escritorio se ve siempre abierto y en móvil se
  * despliega al tocarlo, para no alargar la página.
  */
+/**
+ * Decoración festiva del banner de cumpleaños: globos, confeti y serpentina
+ * dibujados en SVG para que no dependa de imágenes externas.
+ */
+function BirthdayPartyArt() {
+  return (
+    <svg
+      className="birthday-art"
+      viewBox="0 0 260 140"
+      preserveAspectRatio="xMaxYMid meet"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {/* confeti */}
+      <circle cx="26" cy="28" r="3" fill="#e0a12f" opacity=".8" />
+      <circle cx="58" cy="12" r="2.2" fill="#2f8f5c" opacity=".75" />
+      <circle cx="92" cy="120" r="2.6" fill="#e02f1b" opacity=".55" />
+      <circle cx="148" cy="16" r="2.4" fill="#87c097" opacity=".85" />
+      <rect
+        x="34"
+        y="86"
+        width="7"
+        height="3.4"
+        rx="1.7"
+        fill="#e02f1b"
+        opacity=".7"
+        transform="rotate(-18 37.5 87.7)"
+      />
+      <rect
+        x="104"
+        y="18"
+        width="7"
+        height="3.4"
+        rx="1.7"
+        fill="#2f8f5c"
+        opacity=".7"
+        transform="rotate(24 107.5 19.7)"
+      />
+      <rect
+        x="126"
+        y="104"
+        width="7"
+        height="3.4"
+        rx="1.7"
+        fill="#e0a12f"
+        opacity=".8"
+        transform="rotate(-12 129.5 105.7)"
+      />
+
+      {/* destellos */}
+      <path d="M74 62 l2.4 -6.4 2.4 6.4 -6.4 -2.4 6.4 -2.4z" fill="#e0a12f" opacity=".75" />
+      <path d="M120 78 l1.9 -5 1.9 5 -5 -1.9 5 -1.9z" fill="#87c097" opacity=".9" />
+
+      {/* serpentina */}
+      <path
+        d="M8 122 q16 -9 30 0 q14 9 30 0"
+        stroke="#e0a12f"
+        strokeWidth="2.4"
+        fill="none"
+        opacity=".45"
+        strokeLinecap="round"
+      />
+
+      {/* globo verde */}
+      <g className="bd-balloon bd-b1">
+        <ellipse cx="202" cy="42" rx="17" ry="21" fill="#2f8f5c" opacity=".92" />
+        <ellipse cx="196" cy="34" rx="5" ry="7" fill="#ffffff" opacity=".3" />
+        <path d="M202 63 q-3.2 6 0 9 q3.2 -3 0 -9" fill="#1d7a4c" opacity=".9" />
+        <path
+          d="M202 72 q6.5 13 -2 24"
+          stroke="#1d7a4c"
+          strokeWidth="1.3"
+          fill="none"
+          opacity=".5"
+        />
+      </g>
+
+      {/* globo coral */}
+      <g className="bd-balloon bd-b2">
+        <ellipse cx="234" cy="76" rx="13" ry="16.5" fill="#e02f1b" opacity=".88" />
+        <ellipse cx="230" cy="70" rx="4" ry="5.5" fill="#ffffff" opacity=".32" />
+        <path d="M234 92 q-2.6 5 0 7.5 q2.6 -2.5 0 -7.5" fill="#c9331f" opacity=".9" />
+        <path
+          d="M234 99 q5 11 -1 19"
+          stroke="#c9331f"
+          strokeWidth="1.2"
+          fill="none"
+          opacity=".45"
+        />
+      </g>
+
+      {/* globo ámbar */}
+      <g className="bd-balloon bd-b3">
+        <ellipse cx="170" cy="82" rx="11" ry="14" fill="#e0a12f" opacity=".85" />
+        <ellipse cx="167" cy="77" rx="3.4" ry="4.6" fill="#ffffff" opacity=".3" />
+        <path d="M170 96 q-2.2 4.2 0 6.4 q2.2 -2.2 0 -6.4" fill="#c98a2c" opacity=".9" />
+        <path
+          d="M170 102 q4.2 9 -1 15"
+          stroke="#c98a2c"
+          strokeWidth="1.1"
+          fill="none"
+          opacity=".45"
+        />
+      </g>
+    </svg>
+  );
+}
+
 function StorySection({
   id,
   icon,

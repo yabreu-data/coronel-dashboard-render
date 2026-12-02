@@ -8357,21 +8357,7 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
   box-shadow: 0 1px 2px rgba(20, 80, 50, 0.05);
 }
 
-/* Motivo de fiesta del cumpleaños del día */
-.today-birthday-gift {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 5px;
-  padding: 3px 8px;
-  border-radius: 7px;
-  border: 1px solid #f6e3c4;
-  background: #fff7e8;
-  color: #a06d10;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.35;
-}
+/* Decoración festiva del banner de cumpleaños */
 
 /* ============================================================
    BARRA INFERIOR FLOTANTE · estilo premium (glass + píldora)
@@ -8467,5 +8453,64 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
 
   .content {
     padding-bottom: 104px !important;
+  }
+}
+
+/* Decoración festiva del banner de cumpleaños (SVG) */
+.today-birthday-banner {
+  position: relative;
+  overflow: hidden;
+}
+
+.today-birthday-banner > *:not(.birthday-art) {
+  position: relative;
+  z-index: 1;
+}
+
+.birthday-art {
+  position: absolute;
+  top: 0;
+  right: 226px;
+  height: 100%;
+  width: auto;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.75;
+}
+
+@keyframes bd-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.bd-balloon {
+  animation: bd-float 5.5s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.bd-b2 {
+  animation-delay: 0.9s;
+}
+
+.bd-b3 {
+  animation-delay: 1.8s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-balloon {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .birthday-art {
+    right: 0;
+    height: 74%;
+    opacity: 0.5;
   }
 }
