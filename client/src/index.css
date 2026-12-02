@@ -8514,3 +8514,29 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     opacity: 0.5;
   }
 }
+
+/* Subrayado de lo que hay que corregir */
+.story-todo {
+  text-decoration: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: 2.5px;
+  text-decoration-color: #e02f1b;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: auto;
+}
+
+.story-band-title {
+  line-height: 1.32;
+}
+
+/* Pegado a su propia línea: si el titular se parte, cada renglón lleva
+   su subrayado sin invadir el de arriba. */
+.story-band-title .story-todo {
+  text-decoration-thickness: 3px;
+  text-underline-offset: 2px;
+  text-decoration-skip-ink: none;
+}
+
+.story-points .story-todo b {
+  color: inherit;
+}

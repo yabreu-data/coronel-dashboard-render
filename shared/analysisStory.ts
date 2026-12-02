@@ -120,7 +120,15 @@ export type HeadlineInput = {
   topComplaint?: string | null;
 };
 
-export type HeadlineResult = { headline: string; support: string };
+export type HeadlineResult = {
+  headline: string;
+  support: string;
+  /**
+   * Fragmento exacto del titular que señala el problema a corregir.
+   * La interfaz lo subraya para que se vea de un vistazo.
+   */
+  problem?: string;
+};
 
 /**
  * Titular del Inicio: se elige por reglas según la calidad positiva real, para
@@ -130,6 +138,9 @@ export function buildStoryHeadline(input: HeadlineInput): HeadlineResult {
   const { good, scored, positivePct } = input;
   const complaint = input.topComplaint
     ? subjectForTheme(input.topComplaint)
+    : null;
+  const complaintTitle = complaint
+    ? complaint.charAt(0).toUpperCase() + complaint.slice(1)
     : null;
 
   if (!scored) {
@@ -141,12 +152,11 @@ export function buildStoryHeadline(input: HeadlineInput): HeadlineResult {
   }
 
   if (positivePct >= 90) {
-    if (complaint) {
+    if (complaint && complaintTitle) {
       return {
-        headline: `Tus clientes salen felices. ${
-          complaint.charAt(0).toUpperCase() + complaint.slice(1)
-        } es lo único que te resta.`,
+        headline: `Tus clientes salen felices. ${complaintTitle} es lo único que te resta.`,
         support: `${good} de ${scored} calificaciones son buenas. La queja dominante se concentra en ${complaint}.`,
+        problem: complaintTitle,
       };
     }
     return {
@@ -156,27 +166,27 @@ export function buildStoryHeadline(input: HeadlineInput): HeadlineResult {
   }
 
   if (positivePct >= 75) {
+    const subject = complaint ?? "algunos detalles";
     return {
-      headline: `Vas bien, pero ${
-        complaint ?? "algunos detalles"
-      } ya te está costando clientes.`,
+      headline: `Vas bien, pero ${subject} ya te está costando clientes.`,
       support: `${positivePct}% de calidad positiva. Hay margen claro de mejora.`,
+      problem: complaint ?? undefined,
     };
   }
 
   if (positivePct >= 60) {
+    const subject = complaint ?? "varios motivos";
     return {
-      headline: `La experiencia se está resintiendo: ${
-        complaint ?? "varios motivos"
-      } aparece en las quejas.`,
+      headline: `La experiencia se está resintiendo: ${subject} aparece en las quejas.`,
       support: `Solo ${positivePct}% de las calificaciones son buenas.`,
+      problem: complaint ?? undefined,
     };
   }
 
   return {
     headline: `Hay un problema serio: solo ${positivePct}% califica bien.`,
     support: `${
-      complaint ? complaint.charAt(0).toUpperCase() + complaint.slice(1) : "Varios motivos"
+      complaintTitle ?? "Varios motivos"
     } explica la mayor parte de las quejas.`,
   };
 }

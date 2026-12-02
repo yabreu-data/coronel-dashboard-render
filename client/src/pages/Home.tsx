@@ -6362,7 +6362,9 @@ function Overview({
       <section className="story-band">
         <div>
           <p className="eyebrow">LO QUE ESTÁ PASANDO EN TU RESTAURANTE</p>
-          <h2 className="story-band-title">{story.headline}</h2>
+          <h2 className="story-band-title">
+            <UnderlinedProblem text={story.headline} problem={story.problem} />
+          </h2>
           <div className="story-points">
             <p>
               <b>{records.length} clientes</b> respondieron la encuesta. <b>{good}</b>{" "}
@@ -6371,7 +6373,10 @@ function Overview({
             </p>
             <p>
               Hay <b>{complainTotal} comentarios</b> pidiendo arreglos concretos. El
-              más repetido es <b>{topComplaintTheme?.label ?? "sin quejas"}</b>
+              más repetido es{" "}
+              <b className="story-todo">
+                {topComplaintTheme?.label ?? "sin quejas"}
+              </b>
               {topComplaintTheme
                 ? `, con ${topComplaintTheme.count} menciones`
                 : ""}
@@ -6379,8 +6384,11 @@ function Overview({
             </p>
             <p>
               Casi todos son caras nuevas: <b>{clientMix.fresh} de{" "}
-              {clientMix.unique}</b> clientes respondieron una sola vez. Solo{" "}
-              <b>{clientMix.repeat}</b> han vuelto.
+              {clientMix.unique}</b> clientes respondieron una sola vez.{" "}
+              <span className="story-todo">
+                Solo <b>{clientMix.repeat}</b> han vuelto
+              </span>
+              .
             </p>
           </div>
           <span className="story-auto-note">
@@ -6849,6 +6857,27 @@ function Overview({
  * Bloque del Inicio: en escritorio se ve siempre abierto y en móvil se
  * despliega al tocarlo, para no alargar la página.
  */
+/**
+ * Subraya dentro de una frase el fragmento que señala algo por corregir.
+ */
+function UnderlinedProblem({
+  text,
+  problem,
+}: {
+  text: string;
+  problem?: string | null;
+}) {
+  if (!problem || !text.includes(problem)) return <>{text}</>;
+  const index = text.indexOf(problem);
+  return (
+    <>
+      {text.slice(0, index)}
+      <span className="story-todo">{problem}</span>
+      {text.slice(index + problem.length)}
+    </>
+  );
+}
+
 /**
  * Decoración festiva del banner de cumpleaños: globos, confeti y serpentina
  * dibujados en SVG para que no dependa de imágenes externas.

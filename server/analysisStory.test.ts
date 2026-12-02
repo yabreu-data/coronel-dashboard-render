@@ -58,6 +58,20 @@ describe("buildStoryHeadline", () => {
     expect(result.headline).toBe(
       "Tus clientes salen felices. La cocina es lo único que te resta."
     );
+    expect(result.problem).toBe("La cocina");
+    expect(result.headline).toContain(result.problem!);
+  });
+
+  it("marca el problema dentro del titular en calidad media", () => {
+    const result = buildStoryHeadline({
+      total: 100,
+      good: 70,
+      scored: 100,
+      positivePct: 70,
+      topComplaint: "Demoras",
+    });
+    expect(result.problem).toBe("la espera");
+    expect(result.headline).toContain("la espera");
   });
 
   it("cambia el mensaje cuando la calidad baja", () => {
