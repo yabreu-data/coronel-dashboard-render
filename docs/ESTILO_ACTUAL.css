@@ -4589,3 +4589,32 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     gap: 12px !important;
   }
 }
+
+@media (max-width: 760px) {
+  /* Las tres cifras repiten lo que ya dice la franja de avance */
+  .birthday-command-stats {
+    display: none !important;
+  }
+
+  /* La franja pasa a una sola fila compacta */
+  .birthday-progress-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
+  .bw-strip-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding: 7px 8px;
+  }
+
+  .bw-strip-item b {
+    font-size: 15px;
+  }
+
+  .bw-strip-item span {
+    font-size: 9px;
+    line-height: 1.15;
+  }
+}
