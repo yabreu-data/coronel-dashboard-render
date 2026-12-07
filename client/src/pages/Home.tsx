@@ -3921,7 +3921,12 @@ function countOverduePriorities(
 }
 
 type BirthdayHorizonKey = "mes" | "semana" | "dia" | "seguimiento";
-type BirthdayFilter = "todos" | BirthdayHorizonKey | "vencidas" | "reintentar";
+type BirthdayFilter =
+  | "proximos"
+  | "todos"
+  | BirthdayHorizonKey
+  | "vencidas"
+  | "reintentar";
 type BirthdayMarketingItem = {
   record: RecordItem;
   target: Date;
@@ -4081,7 +4086,41 @@ function BirthdayWorkspace({
       window.setTimeout(() => setTemplateSaved(false), 2200);
     },
   });
-  const [filter, setFilter] = useState<BirthdayFilter>("todos");
+  const BIRTHDAY_FILTER_KEY = "coronel.birthdayFilter";
+  const BIRTHDAY_PAGE_SIZE = 12;
+  const [filter, setFilter] = useState<BirthdayFilter>(() => {
+    try {
+      const saved = window.localStorage.getItem(BIRTHDAY_FILTER_KEY);
+      const valid: BirthdayFilter[] = [
+        "proximos",
+        "todos",
+        "dia",
+        "semana",
+        "mes",
+        "seguimiento",
+        "vencidas",
+        "reintentar",
+      ];
+      if (saved && (valid as string[]).includes(saved)) {
+        return saved as BirthdayFilter;
+      }
+    } catch {
+      // almacenamiento bloqueado
+    }
+    // Lo accionable primero: hoy + próximos 7 días.
+    return "proximos";
+  });
+  const [visibleCount, setVisibleCount] = useState(BIRTHDAY_PAGE_SIZE);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(BIRTHDAY_FILTER_KEY, filter);
+    } catch {
+      // almacenamiento bloqueado
+    }
+  }, [filter]);
+  useEffect(() => {
+    setVisibleCount(BIRTHDAY_PAGE_SIZE);
+  }, [filter]);
   const [query, setQuery] = useState("");
   const [onlyPending, setOnlyPending] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -4229,6 +4268,8 @@ function BirthdayWorkspace({
   const counts = useMemo(
     () => ({
       todos: rows.length,
+      proximos: rows.filter(row => row.item.days >= 0 && row.item.days <= 7)
+        .length,
       dia: rows.filter(row => row.horizon === "dia").length,
       semana: rows.filter(row => row.horizon === "semana").length,
       mes: rows.filter(row => row.horizon === "mes").length,
@@ -4273,6 +4314,8 @@ function BirthdayWorkspace({
       if (!isOverdueRow(row)) return false;
     } else if (filter === "reintentar") {
       if (!isRetryRow(row)) return false;
+    } else if (filter === "proximos") {
+      if (row.item.days < 0 || row.item.days > 7) return false;
     } else if (filter !== "todos" && row.horizon !== filter) {
       return false;
     }
@@ -4292,11 +4335,21 @@ function BirthdayWorkspace({
     return true;
   });
 
+  // Ordenados por urgencia para poder cortar la lista sin perder lo importante.
+  const sortedFiltered = useMemo(() => {
+    const order = BIRTHDAY_HORIZONS.map(horizon => horizon.key);
+    return [...filteredRows].sort((a, b) => {
+      const diff = order.indexOf(a.horizon) - order.indexOf(b.horizon);
+      return diff !== 0 ? diff : a.item.days - b.item.days;
+    });
+  }, [filteredRows]);
+
+  const visibleRows = sortedFiltered.slice(0, visibleCount);
+  const remainingRows = Math.max(sortedFiltered.length - visibleRows.length, 0);
+
   const groups = BIRTHDAY_HORIZONS.map(horizon => ({
     ...horizon,
-    rows: filteredRows
-      .filter(row => row.horizon === horizon.key)
-      .sort((a, b) => a.item.days - b.item.days),
+    rows: visibleRows.filter(row => row.horizon === horizon.key),
   })).filter(group => group.rows.length > 0);
 
   const selectedDateText = selectedDate
@@ -4582,33 +4635,16 @@ function BirthdayWorkspace({
                 ? `Hoy no hay cumpleaños. Tienes ${plural(weekCount, "cumpleaños", "cumpleaños")} esta semana.`
                 : "No hay cumpleaños próximos en el mes seleccionado. Puedes revisar otro mes."}
           </p>
-          <div className="birthday-command-actions">
-            <button
-              className="btn-rojo"
-              onClick={() => {
-                setFilter(todayCount ? "dia" : "semana");
-                setOnlyPending(true);
-              }}
-            >
-              <MessageSquareText size={15} />
-              {todayCount
-              ? `Saludar a ${todayCount} de hoy`
-              : weekCount
-                ? `Ver los ${weekCount} de esta semana`
-                : "Ver todos los cumpleaños"}
-            </button>
-            <button className="btn-borde" onClick={openTemplates}>
-              Mensajes para saludar
-            </button>
-            {overdueCount > 0 && (
+          {overdueCount > 0 && (
+            <div className="birthday-command-actions">
               <button
                 className="birthday-overdue-chip"
                 onClick={() => setFilter("vencidas")}
               >
                 ⚠ {plural(overdueCount, "acción vencida", "acciones vencidas")}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         <div className="birthday-command-stats">
           <div>
@@ -4624,58 +4660,36 @@ function BirthdayWorkspace({
           <div>
             <small>SIN CONTACTAR</small>
             <b>{pendingCount}</b>
-            <span>de {counts.todos} del mes</span>
+            <span>de {counts.todos} en total</span>
           </div>
         </div>
       </div>
 
-      <div className="birthday-progress-grid" aria-label="Avance de la campaña">
+      <div className="birthday-progress-strip" aria-label="Avance de la campaña">
         {[
-          { label: allMonths ? "Total de cumpleaños" : "Total del mes", value: counts.todos, tone: "total" },
-          { label: "Ya saludados", value: contactedCount, tone: "contacted" },
-          { label: "Aceptaron promo", value: acceptedCount, tone: "accepted" },
+          { label: "Total", value: counts.todos, tone: "total" },
+          { label: "Saludados", value: contactedCount, tone: "contacted" },
+          { label: "Aceptaron", value: acceptedCount, tone: "accepted" },
           { label: "Usaron promo", value: redeemedCount, tone: "redeemed" },
-        ].map((stage, index) => {
+        ].map(stage => {
           const pct = counts.todos
             ? Math.round((stage.value / counts.todos) * 100)
             : 0;
           return (
-            <button
-              type="button"
-              className={`birthday-progress-item tone-${stage.tone}`}
-              key={stage.label}
-              title="Ver cumpleaños del mes"
-              onClick={() =>
-                document
-                  .getElementById("bw-list")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
-              }
-            >
-              <div className="birthday-progress-top">
-                <span>{stage.label}</span>
-                <b>{stage.value}</b>
-              </div>
-              <div className="birthday-progress-track">
-                <i
-                  style={{
-                    width: index === 0 ? "100%" : `${Math.max(pct, 3)}%`,
-                  }}
-                />
-              </div>
+            <div className={`bw-strip-item tone-${stage.tone}`} key={stage.label}>
+              <b>{stage.value}</b>
+              <span>{stage.label}</span>
               <small>
-                {index === 0
-                  ? allMonths
-                    ? "cumpleaños en total"
-                    : "cumpleaños este mes"
-                  : `${pct}% del total`}
+                {stage.tone === "total" ? "cumpleaños" : `${pct}% del total`}
               </small>
-            </button>
+            </div>
           );
         })}
       </div>
 
       <div className="bw-filters">
         <div className="bw-chips">
+          {chipButton("proximos", "Próximos 7 días")}
           {chipButton("todos", "Todos")}
           {chipButton("dia", "0–3 d")}
           {chipButton("semana", "4–7 d")}
@@ -4816,17 +4830,19 @@ function BirthdayWorkspace({
                               {item.record.clientName || "Cliente sin nombre"}
                             </b>
                           </button>
-                          {item.profile?.segment && (
-                            <Pill
-                              tone={
-                                item.profile.segment === "Fiel"
-                                  ? "green"
-                                  : "blue"
-                              }
-                            >
-                              {segmentLabelFor(item.profile.segment)}
-                            </Pill>
-                          )}
+                          {item.profile &&
+                            (item.profile.segment === "Fiel" ||
+                              item.profile.segment === "En riesgo") && (
+                              <Pill
+                                tone={
+                                  item.profile.segment === "Fiel"
+                                    ? "green"
+                                    : "orange"
+                                }
+                              >
+                                {segmentLabelFor(item.profile.segment)}
+                              </Pill>
+                            )}
                           <span
                             className={`bw-days ${
                               item.days === 0
@@ -5450,6 +5466,22 @@ function BirthdayWorkspace({
           onClose={() => setBirthdayPdfPreview(null)}
         />
       )}
+      {remainingRows > 0 && (
+        <div className="bw-more">
+          <button
+            className="bw-more-button"
+            onClick={() => setVisibleCount(count => count + BIRTHDAY_PAGE_SIZE)}
+          >
+            Ver más cumpleaños ({remainingRows} restantes)
+          </button>
+          <button
+            className="bw-more-all"
+            onClick={() => setVisibleCount(sortedFiltered.length)}
+          >
+            Ver todos
+          </button>
+        </div>
+      )}
       <div className="bw-footer">
         <small>
           Responsable sugerido: <b>cajera</b> en horario de baja demanda.
@@ -5856,8 +5888,7 @@ function BirthdayPage({
           <Pill tone="orange">🎂 CUMPLEAÑOS</Pill>
           <h2>Felicita a tus clientes <span aria-hidden="true">🎂</span></h2>
           <p>
-            Mira quién cumple años, saluda por WhatsApp y registra si vino a
-            usar su promoción. También puedes llamarlo si prefieres.
+            Saluda por WhatsApp, registra si vino e insiste solo con quien falta.
           </p>
         </div>
         <div className="birthday-toolbar">
@@ -5912,7 +5943,6 @@ function BirthdayPage({
         </div>
       </div>
 
-      <PageHint title="Toca el nombre o la fecha de una tarjeta para abrir su ficha." />
       <BusinessGuide
         title="Cómo felicitar a tus clientes"
         steps={[
