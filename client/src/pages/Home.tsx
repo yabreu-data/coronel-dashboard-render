@@ -927,16 +927,47 @@ export default function Home() {
   const [searchScope, setSearchScope] = useState<SearchScope>("all");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [compactMode, setCompactMode] = useState(
-    () => localStorage.getItem("coronel.compact") === "1"
+  // El modo compacto se recuerda por página: puedes tener Inicio resumido
+  // y Cumpleaños completo al mismo tiempo.
+  const COMPACT_BY_PAGE_KEY = "coronel.compactByPage.v1";
+  const [compactByPage, setCompactByPage] = useState<Record<string, boolean>>(
+    () => {
+      try {
+        const raw = localStorage.getItem(COMPACT_BY_PAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            return parsed as Record<string, boolean>;
+          }
+        }
+        // Compatibilidad con la preferencia antigua (era global)
+        if (localStorage.getItem("coronel.compact") === "1") {
+          return { overview: true } as Record<string, boolean>;
+        }
+      } catch {
+        // almacenamiento bloqueado
+      }
+      return {} as Record<string, boolean>;
+    }
   );
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(
     {}
   );
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const compactMode = Boolean(compactByPage[page]);
+  const setCompactMode = (value: boolean) => {
+    setCompactByPage(current => ({ ...current, [page]: value }));
+  };
   useEffect(() => {
-    localStorage.setItem("coronel.compact", compactMode ? "1" : "0");
-  }, [compactMode]);
+    try {
+      localStorage.setItem(
+        COMPACT_BY_PAGE_KEY,
+        JSON.stringify(compactByPage)
+      );
+    } catch {
+      // almacenamiento bloqueado
+    }
+  }, [compactByPage]);
   const [contactEditOpen, setContactEditOpen] = useState(false);
   const [contactPhone, setContactPhone] = useState("");
   const accountMenuRef = useRef<HTMLDivElement | null>(null);
@@ -6474,31 +6505,40 @@ function Overview({
             <span><i className="dot yellow" />Regular {regular}</span>
             <span><i className="dot red" />Malo {bad}</span>
           </div>
-          <div className="weekly-caption">
-            <span>ÚLTIMOS 7 DÍAS</span>
-            <b>{plural(weeklyVolume.reduce((sum, day) => sum + day.count, 0), "encuesta", "encuestas")}</b>
-          </div>
-          {weeklyVolume.some(day => day.count > 0) ? (
-            <div className="weekly-trend" aria-label="Encuestas de los últimos 7 días">
-              {weeklyVolume.map((day, index) => (
-                <div
-                  className="weekly-day"
-                  key={`${day.label}-${index}`}
-                  title={`${day.count} encuestas`}
-                >
-                  <span className="weekly-bar-track">
-                    <i
-                      style={{
-                        height: `${Math.max((day.count / maxWeeklyVolume) * 100, 6)}%`,
-                      }}
-                    />
-                  </span>
-                  <small>{day.label}</small>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="weekly-empty">Sin encuestas en los últimos 7 días.</p>
+          {weeklyVolume.some(day => day.count > 0) && (
+            <>
+              <div className="weekly-caption">
+                <span>ÚLTIMOS 7 DÍAS</span>
+                <b>
+                  {plural(
+                    weeklyVolume.reduce((sum, day) => sum + day.count, 0),
+                    "encuesta",
+                    "encuestas"
+                  )}
+                </b>
+              </div>
+              <div
+                className="weekly-trend"
+                aria-label="Encuestas de los últimos 7 días"
+              >
+                {weeklyVolume.map((day, index) => (
+                  <div
+                    className="weekly-day"
+                    key={`${day.label}-${index}`}
+                    title={`${day.count} encuestas`}
+                  >
+                    <span className="weekly-bar-track">
+                      <i
+                        style={{
+                          height: `${Math.max((day.count / maxWeeklyVolume) * 100, 6)}%`,
+                        }}
+                      />
+                    </span>
+                    <small>{day.label}</small>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
           <div className="pulse-foot">
             <span>{records.length} encuestas en el período</span>
@@ -6637,79 +6677,6 @@ function Overview({
         </StorySection>
       </div>
 
-      <section className="insights-section">
-        <div className="insights-head">
-          <div>
-            <p className="eyebrow">INSIGHTS DE HOY</p>
-            <h2>Tres cosas que importan</h2>
-          </div>
-          <p>Lo que dicen tus datos, sin vueltas.</p>
-        </div>
-        <div className="insights-grid">
-          <InsightCard
-            label="PRIORIDAD N°1"
-            tone={overdueCount ? "critical" : "positive"}
-            icon={Clock3}
-            title={
-              overdueCount
-                ? `${overdueCount} prioridades atrasadas`
-                : "No hay prioridades atrasadas"
-            }
-            evidence={
-              overdueCount
-                ? "Son las que ya pasaron de fecha. Empieza por ellas."
-                : "La cola está al día. Revisa cumpleaños y seguimientos."
-            }
-            action="Abrir prioridades"
-            onClick={() => onNavigate("priorities")}
-          />
-          <InsightCard
-            label="CLIENTE EN RIESGO"
-            tone={topRisk ? "warning" : "positive"}
-            icon={Phone}
-            title={topRisk?.name || "Sin clientes en riesgo"}
-            evidence={
-              topRisk
-                ? `${topRisk.phone || "Sin teléfono"} · ${clientSignal(topRisk)}`
-                : "No hay clientes con calidad Mala o Regular pendientes."
-            }
-            meta={topRisk?.quality || undefined}
-            action={topRisk ? "Abrir ficha" : "Ver clientes"}
-            onClick={() =>
-              topRisk ? onOpenClient(topRisk.key) : onNavigate("clients")
-            }
-          />
-          <InsightCard
-            className={nextBirthday ? "birthday-insight-card" : undefined}
-            label="CUMPLEAÑOS PRÓXIMO"
-            tone={nextBirthday ? "neutral" : "positive"}
-            icon={Cake}
-            title={nextBirthday?.record.clientName || "Sin cumpleaños próximos"}
-            evidence={
-              nextBirthday
-                ? `${nextBirthday.promotion || "Sin promoción"} · ${
-                    nextBirthday.days === 0
-                      ? "es hoy"
-                      : nextBirthday.days === 1
-                        ? "es mañana"
-                        : `en ${nextBirthday.days} días`
-                  }`
-                : "No hay cumpleaños en los próximos 7 días."
-            }
-            meta={
-              nextBirthday
-                ? nextBirthday.days === 0
-                  ? "HOY"
-                  : nextBirthday.days === 1
-                    ? "EN 1 DÍA"
-                    : `EN ${nextBirthday.days} DÍAS`
-                : undefined
-            }
-            action="Ver agenda"
-            onClick={() => onNavigate("birthdays")}
-          />
-        </div>
-      </section>
       <div className="command-grid command-single">
         <section className="panel today-panel">
           <div className="panel-head">
@@ -6873,6 +6840,7 @@ function Overview({
           </button>
         </section>
       </div>
+      {showDetails && (
       <div className="command-grid command-secondary command-appreciation">
         <section className="panel center-stars">
           <div className="panel-head">
@@ -6938,6 +6906,7 @@ function Overview({
           </button>
         </section>
       </div>
+      )}
       <button
         className="details-toggle-button"
         onClick={() => setShowDetails(value => !value)}
