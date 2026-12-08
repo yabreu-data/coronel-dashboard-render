@@ -6285,6 +6285,7 @@ function Overview({
     [records]
   );
   const [showDetails, setShowDetails] = useState(false);
+  const [showAllThemes, setShowAllThemes] = useState(false);
   const birthdayMarketing = useMemo(
     () => buildBirthdayMarketing(records, profiles, promotions),
     [records, profiles, promotions]
@@ -6601,7 +6602,7 @@ function Overview({
             es el punto donde pierdes reseñas.
           </p>
           <div className="story-bars">
-            {storyThemes.map(theme => (
+            {(showAllThemes ? storyThemes : storyThemes.slice(0, 6)).map(theme => (
               <div className="story-bar-row" key={theme.label}>
                 <span className="story-bar-label">{theme.label}</span>
                 <span className="story-bar-track">
@@ -6619,6 +6620,18 @@ function Overview({
               </div>
             ))}
           </div>
+          {storyThemes.length > 6 && (
+            <button
+              type="button"
+              className="story-bars-more"
+              onClick={() => setShowAllThemes(value => !value)}
+              aria-expanded={showAllThemes}
+            >
+              {showAllThemes
+                ? "Ver solo los principales"
+                : `Ver los ${storyThemes.length} motivos`}
+            </button>
+          )}
           <div className="story-legend">
             <span><i className="is-praise" />Lo que elogian</span>
             <span><i className="is-complain" />Lo que les molesta</span>
@@ -6909,7 +6922,17 @@ function Overview({
       )}
       <button
         className="details-toggle-button"
-        onClick={() => setShowDetails(value => !value)}
+        onClick={() => {
+          const next = !showDetails;
+          setShowDetails(next);
+          if (next) {
+            window.setTimeout(() => {
+              document
+                .querySelector(".dashboard-details, .command-appreciation")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 140);
+          }
+        }}
         aria-expanded={showDetails}
       >
         <span>

@@ -9167,3 +9167,28 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
 .app-shell.is-compact .priorities-command {
   padding: 12px 14px !important;
 }
+
+/* Botón para ver todos los motivos */
+.story-bars-more {
+  align-self: flex-start;
+  margin: 2px 0 0;
+  padding: 5px 11px;
+  border: 1px solid #dcebe1;
+  border-radius: 8px;
+  background: #f7fbf9;
+  color: #2f6b4c;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.story-bars-more:hover {
+  border-color: #a8d5b8;
+  background: #eef8f2;
+}
+
+/* En vista compacta el botón de análisis no tenía nada que mostrar:
+   mejor no mostrarlo. */
+.app-shell.is-compact .details-toggle-button {
+  display: none !important;
+}
