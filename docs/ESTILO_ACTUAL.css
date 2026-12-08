@@ -5016,3 +5016,57 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
 .app-shell.is-compact .details-toggle-button {
   display: none !important;
 }
+
+/* Sección de análisis añadida a Voz del cliente */
+.voice-analysis {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.voice-analysis .panel {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .voice-analysis {
+    gap: 10px;
+    margin-top: 10px;
+  }
+}
+
+/* Clientes: filas más densas para ver más gente de un vistazo */
+.clients-row {
+  padding: 8px 11px !important;
+  gap: 9px !important;
+}
+
+.clients-row-title > b {
+  font-size: 13px !important;
+}
+
+.clients-row-main > small {
+  margin-top: 1px !important;
+  font-size: 11.5px !important;
+  line-height: 1.3 !important;
+}
+
+.clients-row-meta {
+  margin-top: 2px !important;
+  font-size: 10.5px !important;
+  line-height: 1.3 !important;
+}
+
+.clients-last-comment {
+  margin-top: 2px !important;
+  line-height: 1.3 !important;
+}
+
+.clients-list {
+  gap: 7px !important;
+}
+
+/* La tarjeta de texto ya no se estira hasta la altura del panel de prioridad */
+.clients-command {
+  align-items: start !important;
+}

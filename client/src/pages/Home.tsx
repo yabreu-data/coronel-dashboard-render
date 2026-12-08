@@ -1949,6 +1949,8 @@ export default function Home() {
                   negativeHighlights={negativeHighlights}
                   positive={positive}
                   positiveCount={answered.length}
+                  profiles={profiles}
+                  onNavigate={navigate}
                 />
               )}
               {page === "team" && (
@@ -6231,60 +6233,8 @@ function Overview({
   onOpenClient: (key: string) => void;
   userName?: string;
 }) {
-  const productStats = useMemo(() => {
-    const map: Record<
-      string,
-      { count: number; good: number; answered: number }
-    > = {};
-    records.forEach(r => {
-      const key = r.dish.trim() || "Sin producto";
-      map[key] ??= { count: 0, good: 0, answered: 0 };
-      map[key].count += 1;
-      if (hasScoredQuality(r.quality)) {
-        map[key].answered += 1;
-        if (clean(r.quality) === "bueno") map[key].good += 1;
-      }
-    });
-    return Object.entries(map)
-      .map(([name, v]) => ({
-        name,
-        ...v,
-        score: v.answered ? v.good / v.answered : 0,
-      }))
-      .sort((a, b) => b.count - a.count);
-  }, [records]);
-  const productGroups = useMemo(() => {
-    const groups: Record<
-      string,
-      { count: number; good: number; answered: number }
-    > = {};
-    productStats.forEach(product => {
-      const group = productGroupOf(product.name);
-      groups[group] ??= { count: 0, good: 0, answered: 0 };
-      groups[group].count += product.count;
-      groups[group].good += product.good;
-      groups[group].answered += product.answered;
-    });
-    return Object.entries(groups)
-      .map(([name, value]) => ({
-        name,
-        ...value,
-        score: value.answered ? value.good / value.answered : 0,
-      }))
-      .sort((a, b) => b.count - a.count);
-  }, [productStats]);
   const risks = profiles.filter(p => p.segment === "En riesgo");
   const risksWithContext = risks.filter(profile => profile.comment.trim());
-  const starClients = useMemo(
-    () => profiles.filter(p => p.count >= 2 && clean(p.quality) === "bueno").slice(0, 4),
-    [profiles]
-  );
-  const topPhrases = useMemo(
-    () =>
-      buildTopicPhrases(records.filter(record => record.comment.trim())).slice(0, 6),
-    [records]
-  );
-  const [showDetails, setShowDetails] = useState(false);
   const [showAllThemes, setShowAllThemes] = useState(false);
   const birthdayMarketing = useMemo(
     () => buildBirthdayMarketing(records, profiles, promotions),
@@ -6853,144 +6803,6 @@ function Overview({
           </button>
         </section>
       </div>
-      {showDetails && (
-      <div className="command-grid command-secondary command-appreciation">
-        <section className="panel center-stars">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">CLIENTES ESTRELLA</p>
-              <h3>Los que merecen un detalle</h3>
-            </div>
-            <Pill tone="orange">{starClients.length} destacados</Pill>
-          </div>
-          <p className="appreciation-lead">
-            Vuelven, califican bien y son parte de la historia de Coronel.
-          </p>
-          {starClients.map(client => (
-            <button
-              className="star-row center-star-row"
-              key={client.key}
-              onClick={() => onOpenClient(client.key)}
-            >
-              <span className="star-badge" aria-hidden="true">★</span>
-              <span>
-                <b>{client.name}</b>
-                <small>
-                  {client.count} visitas · {client.quality} · {client.phone || "Sin teléfono"}
-                </small>
-              </span>
-              <ChevronRight size={14} />
-            </button>
-          ))}
-          {!starClients.length && <Empty text="Aún no hay clientes estrella." />}
-          <button className="panel-link" onClick={() => onNavigate("clients")}>
-            Ver clientes <ChevronRight size={15} />
-          </button>
-        </section>
-        <section className="panel center-phrases">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">LO QUE MÁS DICEN</p>
-              <h3>Frases que se repiten</h3>
-            </div>
-            <Pill tone="orange">{topPhrases.length} frases</Pill>
-          </div>
-          <p className="appreciation-lead">
-            Lo que más aparece en los comentarios, sin filtros ni adornos.
-          </p>
-          <div className="center-phrase-list">
-            {topPhrases.map(([phrase, count], index) => (
-              <button
-                className={`center-phrase-chip phrase-tone-${index % 4}`}
-                key={phrase}
-                style={{
-                  fontSize: `${14 + Math.min(count, 6) * 1.7 + (index % 3)}px`,
-                }}
-                onClick={() => onNavigate("voice")}
-              >
-                <span>{phrase}</span>
-                <b>{count}</b>
-              </button>
-            ))}
-          </div>
-          {!topPhrases.length && <Empty text="Aún no hay frases repetidas." />}
-          <button className="panel-link" onClick={() => onNavigate("voice")}>
-            Abrir Voz del cliente <ChevronRight size={15} />
-          </button>
-        </section>
-      </div>
-      )}
-      <button
-        className="details-toggle-button"
-        onClick={() => {
-          const next = !showDetails;
-          setShowDetails(next);
-          if (next) {
-            window.setTimeout(() => {
-              document
-                .querySelector(".dashboard-details, .command-appreciation")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }, 140);
-          }
-        }}
-        aria-expanded={showDetails}
-      >
-        <span>
-          {showDetails ? "Ocultar análisis completo" : "Ver análisis completo"}
-        </span>
-        <ChevronDown size={17} className={showDetails ? "rotate" : ""} />
-      </button>
-      {showDetails && (
-        <div className="dashboard-details">
-          <div className="dashboard-grid dashboard-details-single">
-            <section className="panel">
-              <div className="panel-head">
-                <div>
-                  <p className="eyebrow">PRODUCTO Y EVALUACIÓN</p>
-                  <h3>Grupos de productos</h3>
-                </div>
-                <Pill tone="green">Categorías</Pill>
-              </div>
-              <div className="product-list">
-                {productGroups.map((p, index) => (
-                  <div className="product-row" key={p.name}>
-                    <span className="product-rank">{index + 1}</span>
-                    <span>
-                      <b>{p.name}</b>
-                      <small>
-                        {p.count} encuesta(s) ·{" "}
-                        {records.length
-                          ? `${Math.round((p.count / records.length) * 100)}% del total`
-                          : "Sin total"}{" "}
-                        ·{" "}
-                        <b className="product-quality-percent">
-                          {p.answered
-                            ? `${Math.round(p.score * 100)}% Bueno`
-                            : "Sin calificación"}
-                        </b>
-                      </small>
-                    </span>
-                    <div className="mini-track">
-                      <i style={{ width: `${p.score * 100}%` }} />
-                    </div>
-                    <strong>{p.count}</strong>
-                  </div>
-                ))}
-              </div>
-              <p className="micro-note">
-                El formulario todavía no separa cada variante; agrupamos por
-                categoría para no comparar nombres sueltos. “Otros” reúne lo que
-                aún no está clasificado.
-              </p>
-            </section>
-          </div>
-          <div className="dashboard-grid overview-bottom-charts">
-            <SurveyChart records={records} />
-            <MonthlyComparison records={records} />
-          </div>
-
-        </div>
-      )}
     </>
   );
 }
@@ -8032,8 +7844,6 @@ function Clients({
   const [showAllClients, setShowAllClients] = useState(false);
   const [selected, setSelected] = useState<ClientProfile | null>(null);
   const repeated = profiles.filter(p => p.count > 1).length;
-  const faithful = profiles.filter(p => p.segment === "Fiel");
-  const recurrent = profiles.filter(p => p.segment === "Recurrente");
   const newClients = profiles.filter(p => p.segment === "Nuevo");
   const risk = profiles.filter(p => p.segment === "En riesgo");
   const visible = profiles
@@ -8371,38 +8181,9 @@ function Clients({
           <p className="eyebrow">TUS CLIENTES</p>
           <h2>¿A quién puedes llamar hoy?</h2>
           <p>
-            Cada encuesta es una visita. Si volvió 3 veces o más es{" "}
-            <b>frecuente</b>; si volvió 2, <b>repite</b>; si es su primera vez,{" "}
-            <b>es nuevo</b>. “Por recuperar” significa que calificó Malo o
-            Regular y conviene llamarlo.
+            Primero aparecen los que conviene llamar. Toca un nombre para ver su
+            ficha y registrar la llamada.
           </p>
-          <p className="client-comment-note">
-            Un cliente sin comentario no es una queja: solo no dejó texto. La
-            calificación es la que indica si hay que llamar.
-          </p>
-          <div className="clients-command-actions">
-            <button
-              className="btn-rojo"
-              onClick={() => setSegment("En riesgo")}
-            >
-              <Phone size={15} />{" "}
-              {risk.length
-                ? `Ver ${risk.length} por recuperar`
-                : "Ver todos los clientes"}
-            </button>
-            <button
-              className="btn-borde"
-              onClick={() => onNavigate("birthdays")}
-            >
-              <Cake size={15} /> Ver cumpleaños
-            </button>
-          </div>
-          <div className="clients-command-kpis">
-            <span><b>{profiles.length}</b> clientes</span>
-            <span><b>{faithful.length}</b> frecuentes</span>
-            <span><b>{recurrent.length}</b> repiten</span>
-            <span><b>{risk.length}</b> por recuperar</span>
-          </div>
         </div>
         <aside className="clients-priority-panel">
           <div className="panel-head">
@@ -8451,7 +8232,12 @@ function Clients({
       />
 
       <div className="segment-tabs clients-segments">
-        {["Todos", "En riesgo", "Fiel", "Recurrente", "Nuevo"].map(s => (
+        {["Todos", "En riesgo", "Fiel", "Recurrente", "Nuevo"]
+          .filter(s => {
+            if (s === "Todos" || s === segment) return true;
+            return profiles.filter(p => p.segment === s).length > 0;
+          })
+          .map(s => (
           <button
             key={s}
             className={segment === s ? "selected" : ""}
@@ -8526,21 +8312,17 @@ function Clients({
                           <span className="clients-row-meta">
                             <span>{profile.count} visita{profile.count === 1 ? "" : "s"}</span>
                             <span>Última opinión: {profile.quality || "Sin dato"}</span>
-                            <span>
-                              {lastCall
-                                ? `Última llamada ${formatDate(lastCall.callDate)}`
-                                : "Sin llamadas"}
-                            </span>
+                            {lastCall && (
+                              <span>
+                                Última llamada {formatDate(lastCall.callDate)}
+                              </span>
+                            )}
                           </span>
                           {profile.comment?.trim() ? (
                             <small className="clients-last-comment">
                               “{profile.comment}”
                             </small>
-                          ) : (
-                            <small className="clients-last-comment is-empty">
-                              Sin comentario registrado.
-                            </small>
-                          )}
+                          ) : null}
                         </span>
                         <span className="clients-row-action">
                           <Phone size={14} />
@@ -8614,7 +8396,8 @@ function Clients({
               Abrir agenda de cumpleaños <ChevronRight size={15} />
             </button>
           </section>
-          <section className="panel clients-calls-panel">
+          {logs.length > 0 && (
+            <section className="panel clients-calls-panel">
             <div className="panel-head">
               <div>
                 <p className="eyebrow">SEGUIMIENTO</p>
@@ -8636,10 +8419,8 @@ function Clients({
                 </span>
               </div>
             ))}
-            {!logs.length && (
-              <Empty text="Aún no hay llamadas registradas." />
-            )}
           </section>
+          )}
         </aside>
       </div>
       {selected && (
@@ -10738,6 +10519,8 @@ function Voice({
   negativeHighlights,
   positive,
   positiveCount,
+  profiles,
+  onNavigate,
 }: {
   comments: RecordItem[];
   reviewRecords: RecordItem[];
@@ -10747,7 +10530,38 @@ function Voice({
   negativeHighlights: SentimentHighlight[];
   positive: number;
   positiveCount: number;
+  profiles: ClientProfile[];
+  onNavigate: (page: Page) => void;
 }) {
+  const productGroups = useMemo(() => {
+    const map: Record<
+      string,
+      { count: number; good: number; answered: number }
+    > = {};
+    reviewRecords.forEach(record => {
+      const group = productGroupOf(record.dish.trim() || "Sin producto");
+      map[group] ??= { count: 0, good: 0, answered: 0 };
+      map[group].count += 1;
+      if (hasScoredQuality(record.quality)) {
+        map[group].answered += 1;
+        if (clean(record.quality) === "bueno") map[group].good += 1;
+      }
+    });
+    return Object.entries(map)
+      .map(([name, value]) => ({
+        name,
+        ...value,
+        score: value.answered ? value.good / value.answered : 0,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [reviewRecords]);
+  const starClients = useMemo(
+    () =>
+      profiles
+        .filter(p => p.count >= 2 && clean(p.quality) === "bueno")
+        .slice(0, 4),
+    [profiles]
+  );
   const [selected, setSelected] = useState<SentimentHighlight | null>(null);
   const [selectedPhrase, setSelectedPhrase] = useState<string | null>(null);
   const [commentSheet, setCommentSheet] = useState<
@@ -11317,6 +11131,86 @@ function Voice({
           </div>,
           document.body
         )}
+      <div className="voice-analysis">
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">CLIENTES ESTRELLA</p>
+              <h3>Los que merecen un detalle</h3>
+            </div>
+            <Pill tone="orange">{starClients.length} destacados</Pill>
+          </div>
+          <p className="appreciation-lead">
+            Vuelven, califican bien y son parte de la historia de Coronel.
+          </p>
+          {starClients.map(client => (
+            <button
+              className="star-row"
+              key={client.key}
+              onClick={() => onNavigate("clients")}
+            >
+              <span className="star-badge" aria-hidden="true">
+                ★
+              </span>
+              <span>
+                <b>{client.name}</b>
+                <small>
+                  {client.count} visitas · {client.quality} ·{" "}
+                  {client.phone || "Sin teléfono"}
+                </small>
+              </span>
+            </button>
+          ))}
+          {!starClients.length && <Empty text="Aún no hay clientes estrella." />}
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">PRODUCTO Y EVALUACIÓN</p>
+              <h3>Grupos de productos</h3>
+            </div>
+            <Pill tone="green">Categorías</Pill>
+          </div>
+          <div className="product-list">
+            {productGroups.map((group, index) => (
+              <div className="product-row" key={group.name}>
+                <span className="product-rank">{index + 1}</span>
+                <span>
+                  <b>{group.name}</b>
+                  <small>
+                    {group.count} encuesta(s) ·{" "}
+                    {reviewRecords.length
+                      ? `${Math.round(
+                          (group.count / reviewRecords.length) * 100
+                        )}% del total`
+                      : "Sin total"}{" "}
+                    ·{" "}
+                    <b className="product-quality-percent">
+                      {group.answered
+                        ? `${Math.round(group.score * 100)}% Bueno`
+                        : "Sin calificación"}
+                    </b>
+                  </small>
+                </span>
+                <div className="mini-track">
+                  <i style={{ width: `${group.score * 100}%` }} />
+                </div>
+                <strong>{group.count}</strong>
+              </div>
+            ))}
+          </div>
+          <p className="micro-note">
+            Agrupamos por categoría para no comparar nombres sueltos. “Otros”
+            reúne lo que todavía no está clasificado.
+          </p>
+        </section>
+
+        <div className="dashboard-grid overview-bottom-charts">
+          <SurveyChart records={reviewRecords} />
+          <MonthlyComparison records={reviewRecords} />
+        </div>
+      </div>
     </>
   );
 }
