@@ -9018,3 +9018,27 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
 .bw-empty svg {
   color: #87c097;
 }
+
+/* En móvil los chips van en una sola línea desplazable:
+   así la barra fija ocupa poco alto. */
+@media (max-width: 760px) {
+  .bw-filters-chips {
+    padding: 7px 0 8px;
+  }
+
+  .bw-filters-chips .bw-chips {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 3px;
+    scrollbar-width: none;
+  }
+
+  .bw-filters-chips .bw-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bw-filters-chips .bw-chip {
+    flex: 0 0 auto;
+  }
+}
