@@ -9042,3 +9042,128 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     flex: 0 0 auto;
   }
 }
+
+/* ============================================================
+   VISTA COMPACTA · resumen real, no solo menos relleno
+   ============================================================ */
+
+/* Aviso compacto: una sola línea, sin botón duplicado */
+.compact-mode-notice {
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 7px 12px !important;
+  margin-bottom: 10px !important;
+}
+
+.compact-mode-notice small {
+  display: none !important;
+}
+
+.compact-mode-notice button {
+  display: none !important;
+}
+
+.compact-mode-notice span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.compact-mode-notice b {
+  font-size: 10.5px !important;
+}
+
+/* Inicio: dejamos la historia y el plan del día; el resto es detalle */
+.app-shell.is-compact .command-grid.command-secondary,
+.app-shell.is-compact .dashboard-grid.dashboard-details-single,
+.app-shell.is-compact .dashboard-grid.overview-bottom-charts,
+.app-shell.is-compact .insights-section,
+.app-shell.is-compact .story-auto-note,
+.app-shell.is-compact .business-guide,
+.app-shell.is-compact .page-hint {
+  display: none !important;
+}
+
+/* Cumpleaños: solo filtros esenciales y la lista */
+.app-shell.is-compact .bw-filters-tools,
+.app-shell.is-compact .birthday-progress-strip,
+.app-shell.is-compact .birthday-playbook,
+.app-shell.is-compact .bw-footer,
+.app-shell.is-compact .bw-edit,
+.app-shell.is-compact .birthday-calendar-panel {
+  display: none !important;
+}
+
+.app-shell.is-compact .bw-card {
+  padding: 10px 12px !important;
+}
+
+.app-shell.is-compact .bw-today-card {
+  padding: 10px 12px !important;
+}
+
+.app-shell.is-compact .story-intro {
+  padding: 14px 16px !important;
+}
+
+.app-shell.is-compact .story-band {
+  padding: 15px 17px !important;
+}
+
+.app-shell.is-compact .story-points p:nth-child(n + 3) {
+  display: none;
+}
+
+.app-shell.is-compact .birthday-command {
+  padding: 12px 14px !important;
+}
+
+.app-shell.is-compact .birthday-command-stats {
+  display: none !important;
+}
+
+/* En móvil el modo compacto del sistema ya no aplica: ahí mandan las
+   secciones desplegables. */
+@media (max-width: 760px) {
+  .compact-mode-notice {
+    display: none !important;
+  }
+}
+
+/* Compacto también en la lista de clientes */
+.app-shell.is-compact .clients-row {
+  padding: 8px 12px !important;
+  gap: 10px !important;
+}
+
+.app-shell.is-compact .clients-row-meta {
+  display: none !important;
+}
+
+.app-shell.is-compact .clients-row-title b {
+  font-size: 12.5px !important;
+}
+
+.app-shell.is-compact .clients-row-action-label {
+  display: none !important;
+}
+
+.app-shell.is-compact .clients-workspace .panel-head {
+  margin-bottom: 8px !important;
+}
+
+/* Llamadas y prioridades: filas más densas */
+.app-shell.is-compact .calls-row,
+.app-shell.is-compact .call-row,
+.app-shell.is-compact .priority-item,
+.app-shell.is-compact .priority-queue-item {
+  padding-top: 7px !important;
+  padding-bottom: 7px !important;
+}
+
+.app-shell.is-compact .calls-command,
+.app-shell.is-compact .clients-command,
+.app-shell.is-compact .priorities-command {
+  padding: 12px 14px !important;
+}
