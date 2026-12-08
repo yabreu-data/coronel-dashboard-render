@@ -3922,6 +3922,7 @@ function countOverduePriorities(
 
 type BirthdayHorizonKey = "mes" | "semana" | "dia" | "seguimiento";
 type BirthdayFilter =
+  | "hoy"
   | "proximos"
   | "todos"
   | BirthdayHorizonKey
@@ -4092,6 +4093,7 @@ function BirthdayWorkspace({
     try {
       const saved = window.localStorage.getItem(BIRTHDAY_FILTER_KEY);
       const valid: BirthdayFilter[] = [
+        "hoy",
         "proximos",
         "todos",
         "dia",
@@ -4268,6 +4270,7 @@ function BirthdayWorkspace({
   const counts = useMemo(
     () => ({
       todos: rows.length,
+      hoy: rows.filter(row => row.item.days === 0).length,
       proximos: rows.filter(row => row.item.days >= 0 && row.item.days <= 7)
         .length,
       dia: rows.filter(row => row.horizon === "dia").length,
@@ -4314,6 +4317,8 @@ function BirthdayWorkspace({
       if (!isOverdueRow(row)) return false;
     } else if (filter === "reintentar") {
       if (!isRetryRow(row)) return false;
+    } else if (filter === "hoy") {
+      if (row.item.days !== 0) return false;
     } else if (filter === "proximos") {
       if (row.item.days < 0 || row.item.days > 7) return false;
     } else if (filter !== "todos" && row.horizon !== filter) {
@@ -4687,8 +4692,9 @@ function BirthdayWorkspace({
         })}
       </div>
 
-      <div className="bw-filters">
+      <div className="bw-filters bw-filters-chips">
         <div className="bw-chips">
+          {chipButton("hoy", "Hoy")}
           {chipButton("proximos", "Próximos 7 días")}
           {chipButton("todos", "Todos")}
           {chipButton("dia", "0–3 d")}
@@ -4699,6 +4705,8 @@ function BirthdayWorkspace({
           {counts.reintentar > 0 &&
             chipButton("reintentar", "Reintentar")}
         </div>
+      </div>
+      <div className="bw-filters bw-filters-tools">
         <label className="bw-search">
           <Search size={14} />
           <input
@@ -4732,7 +4740,89 @@ function BirthdayWorkspace({
         </div>
       </div>
 
-      {groups.length === 0 ? (
+      {filter === "hoy" ? (
+        <div className="bw-today">
+          {filteredRows.length === 0 ? (
+            <div className="bw-empty">
+              <Cake size={22} />
+              <b>Hoy no cumple años nadie</b>
+              <small>
+                Revisa "Próximos 7 días" para preparar los siguientes.
+              </small>
+            </div>
+          ) : (
+            filteredRows.map(row => {
+              const item = row.item;
+              const rawPhone = (
+                item.record.phone ||
+                item.profile?.phone ||
+                ""
+              ).replace(/\D/g, "");
+              const waNumber =
+                rawPhone.length === 9 && rawPhone.startsWith("9")
+                  ? `51${rawPhone}`
+                  : rawPhone;
+              const href = waNumber
+                ? `https://wa.me/${waNumber}?text=${encodeURIComponent(messageFor(row))}`
+                : "";
+              const attended = row.redeemed || row.progress === "accepted";
+              const skipped = row.progress === "rejected";
+              return (
+                <article className="bw-today-card" key={row.key}>
+                  <div className="bw-today-copy">
+                    <b>{item.record.clientName || "Cliente sin nombre"}</b>
+                    <small>
+                      {item.record.phone || "Sin teléfono"} · {promoteFor(row)}
+                    </small>
+                    <em>
+                      {attended
+                        ? "Confirmó que viene"
+                        : skipped
+                          ? "Avisó que no viene"
+                          : row.contacted
+                            ? "Ya saludado"
+                            : "Pendiente de saludar"}
+                    </em>
+                  </div>
+                  <div className="bw-today-actions">
+                    {href ? (
+                      <a
+                        className="bw-today-wa"
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() =>
+                          persist(row, { progressStatus: "contacted" })
+                        }
+                      >
+                        <MessageSquareText size={16} /> Saludar
+                      </a>
+                    ) : (
+                      <span className="bw-today-disabled">Sin teléfono</span>
+                    )}
+                    <button
+                      className={`bw-today-btn ${attended ? "is-on" : ""}`}
+                      onClick={() =>
+                        persist(row, { progressStatus: "redeemed" })
+                      }
+                    >
+                      Vino
+                    </button>
+                    <button
+                      className={`bw-today-btn is-skip ${skipped ? "is-on" : ""}`}
+                      onClick={() =>
+                        persist(row, { progressStatus: "rejected" })
+                      }
+                    >
+                      No vino
+                    </button>
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+      ) : groups.length === 0 ? (
         <div className="bw-empty">
           <Cake size={22} />
           <b>No hay cumpleaños para este filtro</b>
@@ -4949,6 +5039,17 @@ function BirthdayWorkspace({
                           <span className="bw-action is-disabled">
                             Sin teléfono
                           </span>
+                        )}
+                        {!row.contacted && (
+                          <button
+                            className="bw-action bw-action-quick"
+                            onClick={() =>
+                              persist(row, { progressStatus: "contacted" })
+                            }
+                            title="Marcar como saludado sin abrir nada más"
+                          >
+                            ✓ Ya saludé
+                          </button>
                         )}
                         <button
                           className="bw-action"
@@ -6283,18 +6384,36 @@ function Overview({
                 <b>Hoy está de cumpleaños {birthdaysToday.map(item => item.record.clientName || "un cliente").join(", ")}</b>
                 <small>Un saludo a tiempo se recuerda. Puedes escribirle ahora.</small>
               </div>
-              {todayGreetingHref ? (
-                <a
-                  className="today-birthday-action"
-                  href={todayGreetingHref}
-                  target="_blank"
-                  rel="noreferrer"
+              <div className="today-birthday-actions">
+                {todayGreetingHref ? (
+                  <a
+                    className="today-birthday-action"
+                    href={todayGreetingHref}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Saludar por WhatsApp
+                  </a>
+                ) : (
+                  <button onClick={() => onNavigate("birthdays")}>Saludar</button>
+                )}
+                <button
+                  className="today-birthday-today"
+                  onClick={() => {
+                    try {
+                      window.localStorage.setItem(
+                        "coronel.birthdayFilter",
+                        "hoy"
+                      );
+                    } catch {
+                      // almacenamiento bloqueado
+                    }
+                    onNavigate("birthdays");
+                  }}
                 >
-                  Saludar por WhatsApp
-                </a>
-              ) : (
-                <button onClick={() => onNavigate("birthdays")}>Saludar</button>
-              )}
+                  Ver los de hoy
+                </button>
+              </div>
             </div>
           ) : null}
           <div className="command-actions">

@@ -4618,3 +4618,227 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     line-height: 1.15;
   }
 }
+
+/* ============================================================
+   CUMPLEAÑOS · filtros fijos, acción rápida y vista "Hoy"
+   ============================================================ */
+
+/* Fila de chips que acompaña al hacer scroll */
+.bw-filters-chips {
+  position: sticky;
+  top: 0;
+  z-index: 26;
+  padding: 9px 0 10px;
+  margin: -6px 0 4px;
+  background: rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid #e8f1eb;
+}
+
+.bw-filters-tools {
+  padding-top: 2px;
+}
+
+/* Acción rápida en la tarjeta */
+.bw-action-quick {
+  border-color: #cde8d9 !important;
+  background: #f1faf5 !important;
+  color: #145c36 !important;
+  font-weight: 800;
+}
+
+.bw-action-quick:hover {
+  background: #e4f6ec !important;
+}
+
+/* Vista de trabajo del día */
+.bw-today {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.bw-today-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--green);
+  border-radius: 15px;
+  background: linear-gradient(120deg, #f8fdfa, #ffffff 60%);
+  box-shadow: 0 8px 22px -18px rgba(20, 80, 50, 0.5);
+}
+
+.bw-today-copy {
+  flex: 1;
+  min-width: 170px;
+}
+
+.bw-today-copy b {
+  display: block;
+  font-size: 14px;
+  color: #173b2b;
+}
+
+.bw-today-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #557565;
+}
+
+.bw-today-copy em {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fff4e8;
+  border: 1px solid #f6ddc2;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 800;
+  color: #a06d10;
+}
+
+.bw-today-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.bw-today-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 11px;
+  background: #1d7a4c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.bw-today-wa:hover {
+  background: #166b41;
+}
+
+.bw-today-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #cde8d9;
+  border-radius: 11px;
+  background: #f4fbf7;
+  color: #145c36;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.bw-today-btn:hover {
+  background: #e4f6ec;
+}
+
+.bw-today-btn.is-on {
+  background: #1d7a4c;
+  border-color: #1d7a4c;
+  color: #fff;
+}
+
+.bw-today-btn.is-skip {
+  border-color: #f0d5d0;
+  background: #fff5f3;
+  color: #b52e22;
+}
+
+.bw-today-btn.is-skip.is-on {
+  background: #e02f1b;
+  border-color: #e02f1b;
+  color: #fff;
+}
+
+.bw-today-disabled {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px dashed #dcebe1;
+  font-size: 11px;
+  color: #8ca99a;
+}
+
+/* Acciones del banner de cumpleaños del Inicio */
+.today-birthday-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.today-birthday-today {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid #dcebe1;
+  border-radius: 9px;
+  background: #fff;
+  color: #2f5343;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.today-birthday-today:hover {
+  border-color: #87c097;
+  background: #f4fbf7;
+}
+
+@media (max-width: 760px) {
+  .bw-today-card {
+    padding: 12px 13px;
+    gap: 10px;
+  }
+
+  .bw-today-actions {
+    width: 100%;
+  }
+
+  .bw-today-wa {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .bw-today-btn {
+    flex: 1 1 0;
+  }
+
+  .today-birthday-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .today-birthday-actions .today-birthday-action,
+  .today-birthday-actions .today-birthday-today,
+  .today-birthday-actions button {
+    width: 100%;
+    min-height: 34px;
+  }
+}
+
+/* El estado vacío de cumpleaños tenía texto blanco sobre fondo blanco */
+.bw-empty {
+  color: #557565 !important;
+}
+
+.bw-empty b {
+  color: #173b2b !important;
+}
+
+.bw-empty svg {
+  color: #87c097;
+}
