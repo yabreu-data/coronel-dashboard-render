@@ -8185,41 +8185,6 @@ function Clients({
             ficha y registrar la llamada.
           </p>
         </div>
-        <aside className="clients-priority-panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">LLAMA PRIMERO A</p>
-              <h3>Clientes por recuperar</h3>
-            </div>
-            <span className="clients-priority-count">{risk.length}</span>
-          </div>
-          {risk.slice(0, 3).map(profile => (
-            <button
-              className="clients-priority-row"
-              key={profile.key}
-              onClick={() => setSelected(profile)}
-            >
-              <Face
-                tone={clean(profile.quality) === "malo" ? "bad" : "neutral"}
-                size="sm"
-              />
-              <span>
-                <b>{profile.name}</b>
-                <small>{clientSignal(profile)}</small>
-              </span>
-              <Phone size={14} />
-            </button>
-          ))}
-          {!risk.length && (
-            <Empty text="No hay clientes en riesgo ahora mismo." />
-          )}
-          <button
-            className="panel-link"
-            onClick={() => setSegment("En riesgo")}
-          >
-            Ver todos los clientes por recuperar <ChevronRight size={15} />
-          </button>
-        </aside>
       </section>
 
       <BusinessGuide

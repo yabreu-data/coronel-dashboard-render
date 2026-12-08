@@ -9246,3 +9246,8 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
 .clients-command {
   align-items: start !important;
 }
+
+/* La cabecera de Clientes ocupa todo el ancho y es una sola franja */
+.clients-command {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
