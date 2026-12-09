@@ -5075,3 +5075,214 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
 .clients-command {
   grid-template-columns: minmax(0, 1fr) !important;
 }
+
+/* ============================================================
+   CUMPLEAÑOS · muñequitos de fiesta en cada tarjeta
+   ============================================================ */
+
+.party-pal {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  width: 62px;
+  height: 70px;
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.bw-card {
+  position: relative;
+}
+
+.bw-card > *:not(.party-pal) {
+  position: relative;
+  z-index: 1;
+}
+
+.bw-card:hover .party-pal {
+  opacity: 0.72;
+  transform: translateY(-2px);
+}
+
+.party-pal.is-bright {
+  opacity: 0.9;
+}
+
+.bw-card.is-birthday-today .party-pal {
+  width: 72px;
+  height: 82px;
+  opacity: 0.9;
+}
+
+/* La tarjeta de hoy lleva además confeti */
+.bw-card.is-birthday-today::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(224, 47, 27, 0.35) 0 2.2px, transparent 2.6px),
+    radial-gradient(circle at 26% 78%, rgba(224, 161, 47, 0.4) 0 2px, transparent 2.4px),
+    radial-gradient(circle at 62% 12%, rgba(47, 143, 92, 0.35) 0 2.2px, transparent 2.6px),
+    radial-gradient(circle at 84% 68%, rgba(224, 47, 27, 0.28) 0 2px, transparent 2.4px),
+    radial-gradient(circle at 46% 44%, rgba(224, 161, 47, 0.28) 0 1.8px, transparent 2.2px);
+  opacity: 0.7;
+}
+
+/* Cabecera de la página con aire de fiesta */
+.birthday-page-intro {
+  position: relative;
+  overflow: hidden;
+}
+
+.birthday-page-intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 72% 22%, rgba(224, 161, 47, 0.16) 0 3px, transparent 3.6px),
+    radial-gradient(circle at 84% 42%, rgba(224, 47, 27, 0.13) 0 2.6px, transparent 3.2px),
+    radial-gradient(circle at 66% 62%, rgba(47, 143, 92, 0.14) 0 2.8px, transparent 3.4px),
+    radial-gradient(circle at 92% 16%, rgba(47, 143, 92, 0.12) 0 2.4px, transparent 3px);
+  opacity: 0.9;
+}
+
+@media (max-width: 760px) {
+  .party-pal {
+    right: 6px;
+    bottom: 4px;
+    width: 46px;
+    height: 52px;
+    opacity: 0.38;
+  }
+
+  .bw-card.is-birthday-today .party-pal {
+    width: 52px;
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-pal {
+    transition: none;
+  }
+}
+
+/* Los muñequitos van a la izquierda, lejos de los botones de acción */
+.party-pal {
+  right: auto !important;
+  left: 18px !important;
+  bottom: 6px !important;
+  width: 54px !important;
+  height: 62px !important;
+  opacity: 0.42 !important;
+}
+
+.bw-card:hover .party-pal {
+  opacity: 0.62 !important;
+}
+
+.party-pal.is-bright,
+.bw-card.is-birthday-today .party-pal {
+  opacity: 0.85 !important;
+}
+
+.bw-card.is-birthday-today .party-pal {
+  width: 62px !important;
+  height: 72px !important;
+}
+
+@media (max-width: 760px) {
+  .party-pal {
+    left: 10px !important;
+    bottom: 4px !important;
+    width: 42px !important;
+    height: 48px !important;
+    opacity: 0.34 !important;
+  }
+
+  .bw-card.is-birthday-today .party-pal {
+    width: 48px !important;
+    height: 56px !important;
+  }
+}
+
+/* Tamaño definitivo de los muñequitos: visible y sin tapar nada */
+.party-pal {
+  left: 16px !important;
+  bottom: 10px !important;
+  width: 62px !important;
+  height: 70px !important;
+  opacity: 0.62 !important;
+}
+
+.bw-card:hover .party-pal {
+  opacity: 0.85 !important;
+}
+
+.bw-card.is-birthday-today .party-pal {
+  width: 70px !important;
+  height: 80px !important;
+  opacity: 0.95 !important;
+}
+
+@media (max-width: 760px) {
+  .party-pal {
+    left: 10px !important;
+    bottom: 6px !important;
+    width: 46px !important;
+    height: 52px !important;
+    opacity: 0.5 !important;
+  }
+
+  .bw-card.is-birthday-today .party-pal {
+    width: 52px !important;
+    height: 60px !important;
+  }
+}
+
+/* Acciones de la tarjeta en dos filas: la tarjeta baja a la mitad */
+@media (min-width: 761px) {
+  .bw-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 286px !important;
+    gap: 6px !important;
+  }
+
+  .bw-actions .bw-action {
+    white-space: nowrap;
+    font-size: 10.5px;
+    padding: 6px 7px;
+  }
+
+  .bw-actions .bw-more {
+    position: relative;
+  }
+
+  .bw-actions .bw-more-menu {
+    right: 0;
+    left: auto;
+  }
+}
+
+/* Volvemos a los botones en columna: con dos filas los muñequitos
+   quedaban encima de la fecha. */
+@media (min-width: 761px) {
+  .bw-actions {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 148px !important;
+    gap: 5px !important;
+  }
+
+  .bw-actions .bw-action {
+    white-space: normal;
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+}

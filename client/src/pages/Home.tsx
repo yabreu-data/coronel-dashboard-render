@@ -4906,25 +4906,10 @@ function BirthdayWorkspace({
                     className={`bw-card bw-card-${row.horizon} ${item.days === 0 ? "is-birthday-today" : ""} ${expanded ? "is-expanded" : ""}`}
                     key={row.key}
                   >
-                    {item.days === 0 && (
-                      <svg
-                        className="birthday-card-art"
-                        viewBox="0 0 160 96"
-                        aria-hidden="true"
-                      >
-                        <g opacity=".9">
-                          <path d="M26 58c-8-10 0-22 8-22s16 12 8 22z" fill="#f2b544" />
-                          <path d="M26 58v22" stroke="#d98f2b" strokeWidth="1.5" />
-                          <path d="M47 48c-6-8 0-17 6-17s12 9 6 17z" fill="#e8795f" />
-                          <path d="M47 48v28" stroke="#c95f47" strokeWidth="1.5" />
-                          <circle cx="118" cy="28" r="3" fill="#77c996" />
-                          <circle cx="137" cy="42" r="2.5" fill="#f2b544" />
-                          <rect x="105" y="52" width="6" height="2.5" rx="1" fill="#e8795f" transform="rotate(22 108 53)" />
-                          <rect x="128" y="18" width="7" height="2.5" rx="1" fill="#5aa9d6" transform="rotate(-18 131 19)" />
-                          <path d="M70 22l3 6 6 .8-4.5 4.3 1 6-5.5-3-5.5 3 1-6-4.5-4.3 6-.8z" fill="#f0c45b" opacity=".8" />
-                        </g>
-                      </svg>
-                    )}
+                    <PartyPal
+                      index={palIndexFor(row.key)}
+                      bright={item.days === 0}
+                    />
                     <div className="bw-card-top">
                       <button
                         type="button"
@@ -6835,6 +6820,105 @@ function UnderlinedProblem({
  * Decoración festiva del banner de cumpleaños: globos, confeti y serpentina
  * dibujados en SVG para que no dependa de imágenes externas.
  */
+/** Elige un muñequito estable por cliente (globo, pastel o regalo). */
+const palIndexFor = (key: string) => {
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash + key.charCodeAt(i)) % 3;
+  }
+  return hash;
+};
+
+/**
+ * Muñequitos de fiesta para las tarjetas de cumpleaños: globo, pastel y
+ * regalo, cada uno con carita. Son SVG para que no dependan de imágenes.
+ */
+function PartyPal({ index, bright }: { index: number; bright?: boolean }) {
+  const variant = ((index % 3) + 3) % 3;
+  return (
+    <svg
+      className={`party-pal ${bright ? "is-bright" : ""}`}
+      viewBox="0 0 78 88"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {variant === 0 && (
+        <g>
+          {/* globo con carita */}
+          <ellipse cx="39" cy="34" rx="23" ry="27" fill="#3fa06a" />
+          <ellipse cx="31" cy="25" rx="7" ry="9" fill="#ffffff" opacity=".18" />
+          <path d="M39 61l-4.6 7.4h9.2z" fill="#24804f" />
+          <path
+            d="M39 68q8 10 1 20"
+            stroke="#24804f"
+            strokeWidth="2.2"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <circle cx="31.5" cy="33" r="3" fill="#123f27" />
+          <circle cx="46.5" cy="33" r="3" fill="#123f27" />
+          <path
+            d="M32 43q7 6.5 14 0"
+            stroke="#123f27"
+            strokeWidth="2.4"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <circle cx="26" cy="40" r="2.4" fill="#f2a2a2" opacity=".85" />
+          <circle cx="52" cy="40" r="2.4" fill="#f2a2a2" opacity=".85" />
+        </g>
+      )}
+      {variant === 1 && (
+        <g>
+          {/* pastel con carita */}
+          <rect x="16" y="46" width="46" height="30" rx="7" fill="#f7d9b5" />
+          <rect x="16" y="46" width="46" height="9" rx="4.5" fill="#efb27c" />
+          <rect x="16" y="63" width="46" height="4.5" fill="#e8a05f" />
+          <rect x="36" y="24" width="5.5" height="20" rx="2.7" fill="#e3a63a" />
+          <ellipse cx="38.7" cy="20" rx="4" ry="6.6" fill="#f6c445" />
+          <circle cx="29" cy="57" r="2.8" fill="#6f4318" />
+          <circle cx="49" cy="57" r="2.8" fill="#6f4318" />
+          <path
+            d="M32 64q6.7 5.6 13.4 0"
+            stroke="#6f4318"
+            strokeWidth="2.3"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <circle cx="23" cy="61" r="2.3" fill="#f2a2a2" opacity=".8" />
+          <circle cx="55" cy="61" r="2.3" fill="#f2a2a2" opacity=".8" />
+        </g>
+      )}
+      {variant === 2 && (
+        <g>
+          {/* regalo con carita */}
+          <rect x="17" y="44" width="44" height="32" rx="6" fill="#e8776a" />
+          <rect x="35" y="44" width="8" height="32" fill="#f6c445" />
+          <rect x="14" y="36" width="50" height="11" rx="4" fill="#ef8b7e" />
+          <rect x="35" y="36" width="8" height="11" fill="#f6c445" />
+          <path
+            d="M39 36c-8-14-18-8-13 0z"
+            fill="#f6c445"
+            opacity=".95"
+          />
+          <path d="M39 36c8-14 18-8 13 0z" fill="#f6c445" opacity=".95" />
+          <circle cx="30" cy="56" r="2.8" fill="#6b231b" />
+          <circle cx="48" cy="56" r="2.8" fill="#6b231b" />
+          <path
+            d="M33 63q6 5 12 0"
+            stroke="#6b231b"
+            strokeWidth="2.3"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <circle cx="24" cy="60" r="2.3" fill="#ffd0c9" opacity=".9" />
+          <circle cx="54" cy="60" r="2.3" fill="#ffd0c9" opacity=".9" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 function BirthdayPartyArt() {
   return (
     <svg
