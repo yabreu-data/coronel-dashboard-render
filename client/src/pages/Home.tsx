@@ -9930,6 +9930,7 @@ function ResponsibleAdmin({
   const [email, setEmail] = useState("");
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState({ name: "", email: "" });
+  const [showAddForm, setShowAddForm] = useState(false);
   const submit = async () => {
     if (!name.trim()) return;
     const pin = await askPin("Agregar este encargado a los seguimientos.");
@@ -9989,6 +9990,7 @@ function ResponsibleAdmin({
           </span>
         </div>
       </div>
+      {showAddForm && (
       <section className="panel admin-add-panel">
         <div className="panel-head">
           <div>
@@ -10025,15 +10027,25 @@ function ResponsibleAdmin({
           </div>
         )}
       </section>
+      )}
       <section className="panel admin-table-panel">
         <div className="panel-head">
           <div>
             <p className="eyebrow">ENCARGADOS</p>
             <h3>Quiénes pueden recibir seguimientos</h3>
           </div>
-          <Pill tone="orange">
-            {users.filter(user => user.active).length} activos
-          </Pill>
+          <div className="promotion-head-actions">
+            <button
+              className="secondary-action"
+              onClick={() => setShowAddForm(value => !value)}
+              aria-expanded={showAddForm}
+            >
+              {showAddForm ? "Cerrar" : "+ Nuevo encargado"}
+            </button>
+            <Pill tone="orange">
+              {users.filter(user => user.active).length} activos
+            </Pill>
+          </div>
         </div>
         <div className="admin-user-list">
           {users.length ? (
@@ -10089,7 +10101,9 @@ function ResponsibleAdmin({
           )}
         </div>
       </section>
-      <AuditPanel audit={audit.filter(item => item.entity === "responsable")} />
+      {audit.filter(item => item.entity === "responsable").length > 0 && (
+        <AuditPanel audit={audit.filter(item => item.entity === "responsable")} />
+      )}
     </>
   );
 }
@@ -12740,6 +12754,7 @@ function AccessAdmin({
     }
     return "";
   };
+  const [showSessions, setShowSessions] = useState(false);
   const [sessionFrom, setSessionFrom] = useState("");
   const [sessionTo, setSessionTo] = useState("");
   const [sessionUserQuery, setSessionUserQuery] = useState("");
@@ -13336,10 +13351,23 @@ function AccessAdmin({
               revisar una jornada o periodo específico.
             </small>
           </div>
-          <Pill tone="blue">
-            Página {sessionPage} de {sessionPages}
-          </Pill>
+          <div className="promotion-head-actions">
+            <button
+              className="secondary-action"
+              onClick={() => setShowSessions(value => !value)}
+              aria-expanded={showSessions}
+            >
+              {showSessions ? "Cerrar" : `Ver ${sessionTotal} eventos`}
+            </button>
+            {showSessions && (
+              <Pill tone="blue">
+                Página {sessionPage} de {sessionPages}
+              </Pill>
+            )}
+          </div>
         </div>
+        {showSessions && (
+        <>
         <div className="session-admin-filters">
           <label>
             Usuario
@@ -13461,8 +13489,14 @@ function AccessAdmin({
             Siguiente
           </button>
         </div>
+        </>
+        )}
       </section>
-      <AuditPanel audit={audit.filter(item => item.entity === "acceso")} />
+      {audit.filter(item => item.entity === "acceso").length > 0 && (
+        <AuditPanel
+          audit={audit.filter(item => item.entity === "acceso").slice(0, 4)}
+        />
+      )}
     </>
   );
 }

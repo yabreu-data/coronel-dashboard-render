@@ -9774,3 +9774,76 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     padding: 8px 10px !important;
   }
 }
+
+/* ============================================================
+   CUENTAS Y ACCESOS · filas más densas
+   ============================================================ */
+
+.access-user-list {
+  gap: 8px !important;
+}
+
+.access-user-row {
+  padding: 10px 14px !important;
+}
+
+.access-permission-chips {
+  gap: 5px !important;
+  margin-top: 6px !important;
+}
+
+.access-permission-chips span,
+.access-permission-chip {
+  padding: 2px 8px !important;
+  font-size: 9.5px !important;
+}
+
+.access-user-actions {
+  gap: 6px !important;
+  margin-top: 6px !important;
+}
+
+.access-user-actions button {
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  font-size: 10.5px !important;
+}
+
+/* Nombres reales de la lista de cuentas */
+.permission-chips {
+  gap: 4px !important;
+  margin-top: 5px !important;
+}
+
+.permission-chips span,
+.permission-chips > * {
+  padding: 2px 7px !important;
+  font-size: 9.5px !important;
+  line-height: 1.5 !important;
+}
+
+.permission-grid {
+  gap: 5px !important;
+}
+
+.permission-toggle {
+  padding: 2px 7px !important;
+  font-size: 9.5px !important;
+}
+
+.access-user-actions {
+  gap: 6px !important;
+  margin-top: 6px !important;
+}
+
+.access-user-actions .secondary-action,
+.access-user-actions .account-action,
+.access-user-actions .text-button {
+  min-height: 28px !important;
+  padding: 0 9px !important;
+  font-size: 10px !important;
+}
+
+.access-user-heading {
+  margin-bottom: 4px !important;
+}
