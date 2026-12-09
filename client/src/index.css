@@ -9462,3 +9462,121 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     padding: 6px 9px;
   }
 }
+
+/* ============================================================
+   CUMPLEAÑOS · animación suave y versión mini para agendas
+   ============================================================ */
+
+/* Flotan despacito, como globos */
+.party-pal {
+  animation: pal-float 5.4s ease-in-out infinite;
+}
+
+.party-pal.pal-1 { animation-delay: 0.7s; }
+.party-pal.pal-2 { animation-delay: 1.4s; }
+.party-pal.pal-3 { animation-delay: 2.1s; }
+.party-pal.pal-4 { animation-delay: 2.8s; }
+.party-pal.pal-5 { animation-delay: 3.5s; }
+
+@keyframes pal-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Versión pequeña para las agendas */
+.party-pal.is-mini {
+  position: static;
+  width: 26px;
+  height: 30px;
+  flex: 0 0 auto;
+  opacity: 0.95;
+  animation-duration: 6.2s;
+}
+
+.bw-card:hover .party-pal.is-mini,
+.party-pal.is-mini:hover {
+  opacity: 1;
+}
+
+/* Confeti cayendo en la tarjeta del día */
+.bw-card.is-birthday-today::after {
+  animation: confetti-fall 7s linear infinite;
+}
+
+@keyframes confetti-fall {
+  from {
+    background-position: 0 -30px, 0 -30px, 0 -30px, 0 -30px, 0 -30px;
+  }
+  to {
+    background-position: 0 170px, 0 170px, 0 170px, 0 170px, 0 170px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party-pal,
+  .bw-card.is-birthday-today::after {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .party-pal.is-mini {
+    width: 22px;
+    height: 26px;
+  }
+}
+
+/* Llamadas: primera vez, con una acción clara */
+.calls-empty-first {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 34px 20px 30px;
+  text-align: center;
+}
+
+.calls-empty-first b {
+  color: #173b2b;
+  font-size: 15px;
+}
+
+.calls-empty-first small {
+  max-width: 420px;
+  color: #557565;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.calls-empty-first .btn-rojo {
+  margin-top: 8px;
+}
+
+.calls-empty-art {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 2px;
+}
+
+.calls-empty-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* El botón del estado inicial debe caber completo */
+.calls-empty-first .btn-rojo {
+  width: auto !important;
+  max-width: 100% !important;
+  padding: 0 20px !important;
+  min-height: 40px !important;
+  white-space: nowrap;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 420px) {
+  .calls-empty-first .btn-rojo {
+    white-space: normal;
+    padding: 8px 14px !important;
+  }
+}

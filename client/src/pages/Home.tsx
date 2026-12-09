@@ -6752,6 +6752,7 @@ function Overview({
                         .replace(".", "")}
                     </small>
                   </span>
+                  <PartyPal index={palIndexFor(clientKeyOf(item.record))} mini />
                   <span>
                     <b>{item.record.clientName || "Cliente sin nombre"}</b>
                     <small>
@@ -6820,31 +6821,39 @@ function UnderlinedProblem({
  * Decoración festiva del banner de cumpleaños: globos, confeti y serpentina
  * dibujados en SVG para que no dependa de imágenes externas.
  */
-/** Elige un muñequito estable por cliente (globo, pastel o regalo). */
+/** Elige un muñequito estable por cliente (6 modelos). */
 const palIndexFor = (key: string) => {
   let hash = 0;
   for (let i = 0; i < key.length; i += 1) {
-    hash = (hash + key.charCodeAt(i)) % 3;
+    hash = (hash + key.charCodeAt(i)) % 6;
   }
   return hash;
 };
 
 /**
- * Muñequitos de fiesta para las tarjetas de cumpleaños: globo, pastel y
- * regalo, cada uno con carita. Son SVG para que no dependan de imágenes.
+ * Muñequitos de fiesta para las tarjetas de cumpleaños. Seis modelos con
+ * carita, dibujados en SVG para que no dependan de imágenes.
  */
-function PartyPal({ index, bright }: { index: number; bright?: boolean }) {
-  const variant = ((index % 3) + 3) % 3;
+function PartyPal({
+  index,
+  bright,
+  mini,
+}: {
+  index: number;
+  bright?: boolean;
+  mini?: boolean;
+}) {
+  const variant = ((index % 6) + 6) % 6;
   return (
     <svg
-      className={`party-pal ${bright ? "is-bright" : ""}`}
+      className={`party-pal pal-${variant} ${bright ? "is-bright" : ""} ${mini ? "is-mini" : ""}`}
       viewBox="0 0 78 88"
       aria-hidden="true"
       focusable="false"
     >
       {variant === 0 && (
         <g>
-          {/* globo con carita */}
+          {/* globo */}
           <ellipse cx="39" cy="34" rx="23" ry="27" fill="#3fa06a" />
           <ellipse cx="31" cy="25" rx="7" ry="9" fill="#ffffff" opacity=".18" />
           <path d="M39 61l-4.6 7.4h9.2z" fill="#24804f" />
@@ -6870,7 +6879,7 @@ function PartyPal({ index, bright }: { index: number; bright?: boolean }) {
       )}
       {variant === 1 && (
         <g>
-          {/* pastel con carita */}
+          {/* pastel */}
           <rect x="16" y="46" width="46" height="30" rx="7" fill="#f7d9b5" />
           <rect x="16" y="46" width="46" height="9" rx="4.5" fill="#efb27c" />
           <rect x="16" y="63" width="46" height="4.5" fill="#e8a05f" />
@@ -6891,16 +6900,12 @@ function PartyPal({ index, bright }: { index: number; bright?: boolean }) {
       )}
       {variant === 2 && (
         <g>
-          {/* regalo con carita */}
+          {/* regalo */}
           <rect x="17" y="44" width="44" height="32" rx="6" fill="#e8776a" />
           <rect x="35" y="44" width="8" height="32" fill="#f6c445" />
           <rect x="14" y="36" width="50" height="11" rx="4" fill="#ef8b7e" />
           <rect x="35" y="36" width="8" height="11" fill="#f6c445" />
-          <path
-            d="M39 36c-8-14-18-8-13 0z"
-            fill="#f6c445"
-            opacity=".95"
-          />
+          <path d="M39 36c-8-14-18-8-13 0z" fill="#f6c445" opacity=".95" />
           <path d="M39 36c8-14 18-8 13 0z" fill="#f6c445" opacity=".95" />
           <circle cx="30" cy="56" r="2.8" fill="#6b231b" />
           <circle cx="48" cy="56" r="2.8" fill="#6b231b" />
@@ -6913,6 +6918,80 @@ function PartyPal({ index, bright }: { index: number; bright?: boolean }) {
           />
           <circle cx="24" cy="60" r="2.3" fill="#ffd0c9" opacity=".9" />
           <circle cx="54" cy="60" r="2.3" fill="#ffd0c9" opacity=".9" />
+        </g>
+      )}
+      {variant === 3 && (
+        <g>
+          {/* osito */}
+          <circle cx="20" cy="20" r="9" fill="#b98a5c" />
+          <circle cx="58" cy="20" r="9" fill="#b98a5c" />
+          <circle cx="20" cy="20" r="4.6" fill="#e6c3a1" />
+          <circle cx="58" cy="20" r="4.6" fill="#e6c3a1" />
+          <circle cx="39" cy="44" r="23" fill="#c99a6b" />
+          <ellipse cx="39" cy="53" rx="12" ry="9.5" fill="#f0d8bd" />
+          <circle cx="31" cy="38" r="3.1" fill="#3d2a1a" />
+          <circle cx="47" cy="38" r="3.1" fill="#3d2a1a" />
+          <ellipse cx="39" cy="48" rx="3.6" ry="2.7" fill="#3d2a1a" />
+          <path
+            d="M33 54q6 5 12 0"
+            stroke="#3d2a1a"
+            strokeWidth="2.2"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <circle cx="24" cy="46" r="2.4" fill="#e79a97" opacity=".8" />
+          <circle cx="54" cy="46" r="2.4" fill="#e79a97" opacity=".8" />
+          {/* gorro de fiesta */}
+          <path d="M39 12l9 15H30z" fill="#4a8fd6" />
+          <circle cx="39" cy="11" r="3.4" fill="#f6c445" />
+        </g>
+      )}
+      {variant === 4 && (
+        <g>
+          {/* piñata de estrella */}
+          <path
+            d="M39 12l6.6 15.4 16.4 1.5-12.4 11 3.7 16.1L39 47.6 24.7 56l3.7-16.1-12.4-11 16.4-1.5z"
+            fill="#e8776a"
+          />
+          <path
+            d="M39 20l4.6 10.8 11.5 1-8.7 7.7 2.6 11.3L39 44.6 28.9 50.8l2.6-11.3-8.7-7.7 11.5-1z"
+            fill="#f6c445"
+            opacity=".55"
+          />
+          <circle cx="33" cy="33" r="2.8" fill="#5c241c" />
+          <circle cx="45" cy="33" r="2.8" fill="#5c241c" />
+          <path
+            d="M34 40q5 4.6 10 0"
+            stroke="#5c241c"
+            strokeWidth="2.2"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path d="M27 58v10M34 60v12M39 62v12M44 60v12M51 58v10" stroke="#39a06b" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M27 60l-4 5M51 60l4 5" stroke="#4a8fd6" strokeWidth="2.2" strokeLinecap="round" />
+        </g>
+      )}
+      {variant === 5 && (
+        <g>
+          {/* perrito con gorro */}
+          <ellipse cx="20" cy="40" rx="8" ry="14" fill="#a9784f" />
+          <ellipse cx="58" cy="40" rx="8" ry="14" fill="#a9784f" />
+          <circle cx="39" cy="44" r="21" fill="#d9b083" />
+          <ellipse cx="39" cy="54" rx="11" ry="8" fill="#f5e3cc" />
+          <circle cx="32" cy="40" r="3" fill="#3d2a1a" />
+          <circle cx="46" cy="40" r="3" fill="#3d2a1a" />
+          <ellipse cx="39" cy="50" rx="3.4" ry="2.6" fill="#3d2a1a" />
+          <path
+            d="M35 55q4 4 8 0"
+            stroke="#3d2a1a"
+            strokeWidth="2.1"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path d="M39 55v5" stroke="#3d2a1a" strokeWidth="1.8" strokeLinecap="round" />
+          {/* gorro de fiesta */}
+          <path d="M39 9l9.5 16H29.5z" fill="#2f8f5c" />
+          <circle cx="39" cy="8" r="3.4" fill="#f6c445" />
         </g>
       )}
     </svg>
@@ -8419,6 +8498,7 @@ function Clients({
             {displayBirthdays.length ? (
               displayBirthdays.slice(0, 4).map(r => (
                 <div className="birthday-row" key={r.id}>
+                  <PartyPal index={palIndexFor(clientKeyOf(r))} mini />
                   <span className="birthday-date">{formatBirthday(r.birthday)}</span>
                   <span>
                     <b>{r.clientName || "Cliente sin nombre"}</b>
@@ -9347,18 +9427,22 @@ function CallsHistory({
           <Pill tone="blue">SEGUIMIENTO</Pill>
           <h2>Llamadas y seguimientos.</h2>
           <p>
-            Aquí ves a quién llamaste, qué le ofreciste y cuándo volver a
-            contactarlo. El buscador de arriba también filtra esta lista.
+            A quién llamaste, qué le ofreciste y cuándo volver a contactarlo.
           </p>
         </div>
-        <div className="calls-page-note">
-          <small>
-            {plural(visible.length, "registro visible", "registros visibles")} de{" "}
-            {logs.length} guardados
-          </small>
-        </div>
+        {logs.length > 0 && (
+          <div className="calls-page-note">
+            <small>
+              {plural(visible.length, "registro visible", "registros visibles")}{" "}
+              de {logs.length} guardados
+            </small>
+          </div>
+        )}
       </div>
-      <PageHint title="Toca las tarjetas para bajar al historial." />
+      {logs.length > 0 && (
+        <PageHint title="Toca las tarjetas para bajar al historial." />
+      )}
+      {logs.length > 0 && (
       <section className="panel calls-agenda-panel">
         <div className="panel-head">
           <div>
@@ -9414,6 +9498,8 @@ function CallsHistory({
           Registrar una llamada <ChevronRight size={15} />
         </button>
       </section>
+      )}
+      {logs.length > 0 && (
       <div className="stats-grid">
         <Stat
           label="LLAMADAS"
@@ -9451,7 +9537,9 @@ function CallsHistory({
           }
         />
       </div>
+      )}
       <section className="panel calls-history-panel" id="calls-history-panel">
+        {logs.length > 0 && (
         <div className="calls-filter-row">
           <label>
             Desde
@@ -9514,6 +9602,7 @@ function CallsHistory({
             </button>
           </div>
         </div>
+        )}
         {visible.length ? (
           <div className="table-wrap calls-table-wrap">
             <table className="calls-table">
@@ -9591,8 +9680,32 @@ function CallsHistory({
               </tbody>
             </table>
           </div>
+        ) : logs.length === 0 ? (
+          <div className="calls-empty-first">
+            <div className="calls-empty-art" aria-hidden="true">
+              <svg viewBox="0 0 96 96" focusable="false">
+                <circle cx="48" cy="48" r="38" fill="#eef8f2" />
+                <path
+                  d="M34 30c-3 0-5 2-5 5 0 16 16 32 32 32 3 0 5-2 5-5v-7l-11-4-5 5c-6-3-10-7-13-13l5-5-4-11z"
+                  fill="#1d7a4c"
+                  opacity=".85"
+                />
+                <circle cx="70" cy="30" r="4" fill="#e0a12f" />
+                <circle cx="80" cy="44" r="2.6" fill="#e02f1b" opacity=".8" />
+                <circle cx="62" cy="20" r="2.2" fill="#2f8f5c" opacity=".8" />
+              </svg>
+            </div>
+            <b>Todavía no hay llamadas registradas</b>
+            <small>
+              Registra la primera y aquí verás el historial, los seguimientos
+              y qué clientes volvieron gracias a la llamada.
+            </small>
+            <button className="btn-rojo" onClick={() => onRegisterCall()}>
+              <Phone size={15} /> Registrar la primera llamada
+            </button>
+          </div>
         ) : (
-          <Empty text="Todavía no hay llamadas registradas con estos filtros." />
+          <Empty text="No hay llamadas con estos filtros. Prueba con otras fechas." />
         )}
       </section>
       {editLog && createPortal(
