@@ -7609,14 +7609,6 @@ function Priorities({
         </aside>
       </section>
 
-      <BusinessGuide
-        title="Cómo usar tus pendientes"
-        steps={[
-          "Empieza por las atrasadas: son las que ya pasaron de fecha.",
-          "Abre al cliente para revisar qué dijo o para llamarlo.",
-          "Cuando termines, marca En proceso o Resuelta. La clave la tiene el encargado.",
-        ]}
-      />
 
       <div className="priority-tabs" role="tablist" aria-label="Estado de prioridades">
         {[
@@ -7656,11 +7648,11 @@ function Priorities({
                 onClick={() => setTypeFilter(filter)}
               >
                 {filter === "Calidad"
-                  ? "Opinión"
+                  ? "Con opinión"
                   : filter === "Calidad mala"
-                    ? "Mala"
+                    ? "Calificación mala"
                     : filter === "Seguimiento"
-                      ? "Llamadas"
+                      ? "Con llamada"
                       : filter}
               </button>
             ))}
@@ -7676,28 +7668,6 @@ function Priorities({
           <span className="priority-result-count">
             {searchedItems.length} resultado{searchedItems.length === 1 ? "" : "s"}
           </span>
-        </div>
-
-        <div className="panel-head priority-queue-head">
-          <div>
-            <p className="eyebrow">PENDIENTES</p>
-            <h3>
-              {statusFilter === "Todos"
-                ? "Todos los pendientes"
-                : statusFilter === "Vencidas"
-                  ? "Atrasadas: resolver primero"
-                  : statusFilter === "Pendientes"
-                    ? "Sin vencer"
-                    : statusFilter === "En seguimiento"
-                      ? "En proceso"
-                      : statusFilter === "Atendidas"
-                        ? "Resueltas"
-                        : statusFilter}
-            </h3>
-          </div>
-          <Pill tone={overdueCount ? "red" : "green"}>
-            {overdueCount ? `${overdueCount} atrasadas` : "Sin atrasadas"}
-          </Pill>
         </div>
 
         {searchedItems.length ? (

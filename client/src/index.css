@@ -9580,3 +9580,73 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     padding: 8px 14px !important;
   }
 }
+
+/* ============================================================
+   PRIORIDADES · filas más densas
+   ============================================================ */
+
+.priority-queue {
+  gap: 7px !important;
+  margin-top: 8px !important;
+}
+
+.priority-queue-item {
+  padding: 9px 13px !important;
+}
+
+.priority-queue-row {
+  gap: 9px !important;
+}
+
+.priority-queue-index {
+  font-size: 11px !important;
+}
+
+.priority-queue-title b {
+  font-size: 13px !important;
+}
+
+.priority-queue-copy small {
+  margin-top: 1px !important;
+  font-size: 11.5px !important;
+  line-height: 1.32 !important;
+}
+
+.priority-queue-meta {
+  margin-top: 1px !important;
+  font-size: 9.5px !important;
+  line-height: 1.3 !important;
+}
+
+.priority-state-chip {
+  font-size: 9px !important;
+  padding: 2px 7px !important;
+}
+
+.priority-status,
+.priority-edit-toggle {
+  min-height: 30px !important;
+  font-size: 10.5px !important;
+  padding: 0 10px !important;
+}
+
+.priority-open {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+/* El bloque de la cabecera ya no lleva cifras extra */
+.priorities-command-kpis {
+  margin-top: 6px !important;
+  font-size: 10px !important;
+}
+
+@media (max-width: 760px) {
+  .priority-queue-item {
+    padding: 9px 11px !important;
+  }
+
+  .priority-queue-title b {
+    font-size: 12.5px !important;
+  }
+}
