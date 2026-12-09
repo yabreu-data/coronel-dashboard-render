@@ -9877,3 +9877,54 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
   max-height: min(340px, calc(100vh - 24px));
   overflow: auto;
 }
+
+/* ============================================================
+   PERMISOS · buscador, orden y acción de eliminar
+   ============================================================ */
+
+.access-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 0 10px;
+  padding: 0 11px;
+  min-height: 38px;
+  border: 1px solid #d7e8dd;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #7c8b82;
+}
+
+.access-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 12px;
+  color: #173b2b;
+  outline: none;
+}
+
+.access-search input::placeholder {
+  color: #8fa79a;
+}
+
+/* Eliminar: rojo y separado de las acciones normales */
+.access-user-actions .account-action.delete {
+  margin-left: auto;
+  border-color: #f0cfc9 !important;
+  background: #fff6f4 !important;
+  color: #b52e22 !important;
+  font-weight: 800;
+}
+
+.access-user-actions .account-action.delete:hover {
+  background: #ffe7e2 !important;
+  border-color: #e0a89f !important;
+}
+
+.access-user-actions .account-action.delete:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

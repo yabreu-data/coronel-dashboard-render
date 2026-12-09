@@ -587,6 +587,33 @@ export const appRouter = router({
           db.recordAdminAudit({ entity: "acceso", action: input.active ? "cuenta/reactivada" : "cuenta/desactivada", entityId: String(input.id), details: `${input.role} · estado:${input.active ? "activa" : "desactivada"}`, changedBy }).then(() => result)
         );
       }),
+    remove: publicProcedure
+      .input(z.object({ id: z.number().int(), adminPin: z.string().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        requirePin(input.adminPin);
+        if (ctx.user?.role !== "admin") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Solo un administrador puede eliminar cuentas" });
+        }
+        const target = await db.getAccessUserById(input.id);
+        if (!target) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "La cuenta ya no existe" });
+        }
+        // No se puede eliminar a sí mismo: dejaría el sistema sin quien administre.
+        if (ctx.user?.openId && target.openId === ctx.user.openId) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "No puedes eliminar tu propia cuenta" });
+        }
+        // Nunca dejar el sistema sin administradores activos.
+        if (target.role === "admin" && target.active) {
+          const admins = await db.countActiveAdmins();
+          if (admins <= 1) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Debe quedar al menos un administrador activo" });
+          }
+        }
+        const changedBy = currentActor(ctx, "Administrador");
+        return db.deleteAccessUser(input.id).then(result =>
+          db.recordAdminAudit({ entity: "acceso", action: "cuenta/eliminada", entityId: String(input.id), details: `${target.name || "Sin nombre"} · ${target.email || target.openId}`, changedBy }).then(() => result)
+        );
+      }),
   }),
   promotions: router({
     list: publicProcedure.query(() => db.listPromotions()),

@@ -12777,6 +12777,16 @@ function AccessAdmin({
     staleTime: 0,
     refetchOnMount: "always",
   });
+  const [search, setSearch] = useState("");
+  const remove = trpc.accessUsers.remove.useMutation({
+    onSuccess: async () => {
+      await utils.accessUsers.list.invalidate();
+      await utils.auth.adminSessions.invalidate();
+      setNotice({ tone: "success", text: "Cuenta eliminada." });
+    },
+    onError: error =>
+      setNotice({ tone: "error", text: error.message || "No se pudo eliminar." }),
+  });
   const update = trpc.accessUsers.update.useMutation({
     onSuccess: async () => {
       await Promise.all([
@@ -12937,6 +12947,23 @@ function AccessAdmin({
       active: draft.active,
       adminPin: pin,
     });
+  };
+  const removeAccount = async (account: AccessUser) => {
+    const etiqueta =
+      account.name || account.email || account.openId || "esta cuenta";
+    const escrito = window.prompt(
+      `Esto elimina la cuenta de ${etiqueta} de forma permanente.\nSus inicios de sesión quedarán en el historial, pero no podrá volver a entrar.\n\nEscribe el nombre exacto para confirmar:`
+    );
+    if (escrito === null) return;
+    if (escrito.trim().toLowerCase() !== etiqueta.trim().toLowerCase()) {
+      setNotice({
+        tone: "error",
+        text: "El nombre no coincide. No se eliminó nada.",
+      });
+      return;
+    }
+    const pin = await askPin(`Eliminar la cuenta de ${etiqueta}.`);
+    if (pin) remove.mutate({ id: account.id, adminPin: pin });
   };
   const toggleAccount = async (account: AccessUser) => {
     const pin = await askPin(
@@ -13183,12 +13210,37 @@ function AccessAdmin({
           <div>
             <p className="eyebrow">PERMISOS</p>
             <h3>Qué puede hacer cada persona</h3>
+            <small className="muted">
+              Quitar acceso bloquea la entrada y se puede devolver. Eliminar
+              borra la cuenta para siempre.
+            </small>
           </div>
           <Pill tone="purple">Clave al guardar</Pill>
         </div>
+        <label className="access-search">
+          <Search size={14} />
+          <input
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder="Buscar persona o correo…"
+          />
+        </label>
         {users.length ? (
           <div className="access-user-list">
-            {users.map(account => {
+            {[...users]
+              .filter(account => {
+                const q = normalizeText(search.trim());
+                if (!q) return true;
+                return normalizeText(
+                  `${account.name || ""} ${account.email || ""} ${account.openId || ""}`
+                ).includes(q);
+              })
+              .sort(
+                (a, b) =>
+                  Number(b.active) - Number(a.active) ||
+                  (a.name || "").localeCompare(b.name || "")
+              )
+              .map(account => {
               const draft = drafts[account.id] ?? account;
               const isEditing = editing === account.id;
               return (
@@ -13329,6 +13381,14 @@ function AccessAdmin({
                           onClick={() => resetAccountPassword(account)}
                         >
                           Nueva clave temporal
+                        </button>
+                        <button
+                          className="account-action delete"
+                          onClick={() => removeAccount(account)}
+                          disabled={remove.isPending}
+                          title="Elimina la cuenta de forma permanente"
+                        >
+                          Eliminar
                         </button>
                       </>
                     )}
