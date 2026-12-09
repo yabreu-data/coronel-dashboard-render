@@ -5671,3 +5671,33 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
 .access-user-heading {
   margin-bottom: 4px !important;
 }
+
+/* El calendario debe quedar SIEMPRE encima de tablas y tarjetas */
+.date-picker-field.is-open {
+  position: relative;
+  z-index: 120;
+}
+
+.date-picker-popover {
+  z-index: 121 !important;
+}
+
+/* Nada de recortar el calendario dentro de los paneles */
+.admin-session-panel,
+.session-admin-filters,
+.team-date-filter,
+.calls-history-panel {
+  overflow: visible !important;
+}
+
+/* Si no hay espacio abajo, el calendario se abre hacia arriba */
+.date-picker-field.drop-up .date-picker-popover {
+  top: auto !important;
+  bottom: calc(100% + 7px) !important;
+}
+
+/* Nunca más alto que la pantalla */
+.date-picker-popover {
+  max-height: min(340px, calc(100vh - 24px));
+  overflow: auto;
+}

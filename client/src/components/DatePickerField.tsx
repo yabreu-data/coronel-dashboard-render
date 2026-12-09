@@ -39,6 +39,7 @@ export default function DatePickerField({
   placeholder = "Seleccionar fecha",
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [dropUp, setDropUp] = useState(false);
   const [cursor, setCursor] = useState(() =>
     value ? new Date(`${value}T00:00:00`) : new Date()
   );
@@ -85,11 +86,24 @@ export default function DatePickerField({
   };
 
   return (
-    <span className="date-picker-field" ref={wrapperRef}>
+    <span
+      className={`date-picker-field ${open ? "is-open" : ""} ${dropUp && open ? "drop-up" : ""}`}
+      ref={wrapperRef}
+    >
       <button
         type="button"
         className="session-date-trigger"
-        onClick={() => setOpen(value => !value)}
+        onClick={() => {
+          const next = !open;
+          if (next) {
+            // Si no cabe debajo, abrimos hacia arriba para que se vea completo.
+            const rect = wrapperRef.current?.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - (rect?.bottom ?? 0);
+            const spaceAbove = rect?.top ?? 0;
+            setDropUp(spaceBelow < 320 && spaceAbove > spaceBelow);
+          }
+          setOpen(next);
+        }}
         aria-label={ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
