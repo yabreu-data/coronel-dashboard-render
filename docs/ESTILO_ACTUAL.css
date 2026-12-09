@@ -5528,3 +5528,37 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* ============================================================
+   EQUIPO · sin panel estirado ni filtro enorme
+   ============================================================ */
+
+/* La meta de delivery ocupa toda la fila y no se estira */
+.dashboard-grid.team-grid {
+  align-items: start !important;
+}
+
+.team-grid .delivery-target-panel {
+  grid-column: 1 / -1;
+}
+
+/* El filtro de período queda en una franja baja */
+.team-date-filter {
+  padding: 12px 16px !important;
+}
+
+.team-date-filter .panel-head {
+  align-items: center !important;
+  gap: 12px !important;
+  margin-bottom: 8px !important;
+}
+
+.team-date-filter .date-filter-controls {
+  gap: 10px !important;
+}
+
+@media (max-width: 760px) {
+  .team-date-filter {
+    padding: 12px !important;
+  }
+}

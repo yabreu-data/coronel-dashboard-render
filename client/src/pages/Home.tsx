@@ -11853,7 +11853,6 @@ function Team({
           </button>
         </div>
       </div>
-      <PageHint compact title="Muévete por: Resumen · Personas · Metas." />
       <div className="team-tabs" role="tablist" aria-label="Secciones de Equipo">
         {([
           ["resumen", "Resumen"],
@@ -11880,10 +11879,8 @@ function Team({
         <div className="panel-head">
           <div>
             <p className="eyebrow">PERÍODO</p>
-            <h3>Elegir fechas</h3>
             <small className="muted">
-              Período aplicado: {periodLabel} · {periodRecords.length}{" "}
-              encuesta(s)
+              {periodLabel} · {periodRecords.length} encuesta(s)
             </small>
           </div>
           <div className="period-shortcuts">
