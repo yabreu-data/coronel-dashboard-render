@@ -5562,3 +5562,39 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
     padding: 12px !important;
   }
 }
+
+/* ============================================================
+   PROMOCIONES · filas más densas
+   ============================================================ */
+
+.admin-promotion-list {
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+
+.admin-promotion-row {
+  padding: 8px 12px !important;
+  gap: 10px !important;
+}
+
+.admin-promotion-row b {
+  font-size: 12.5px !important;
+}
+
+.admin-promotion-row small {
+  font-size: 10.5px !important;
+  margin-top: 1px !important;
+}
+
+.admin-promotion-row .secondary-action,
+.admin-promotion-row button {
+  min-height: 28px !important;
+  padding: 0 9px !important;
+  font-size: 10.5px !important;
+}
+
+@media (max-width: 760px) {
+  .admin-promotion-row {
+    padding: 8px 10px !important;
+  }
+}

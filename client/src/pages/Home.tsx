@@ -8950,6 +8950,7 @@ function PromotionsAdmin({
 }) {
   const utils = trpc.useUtils();
   const askPin = useAdminPin();
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const update = trpc.promotions.update.useMutation({
     onSuccess: () => {
       utils.promotions.list.invalidate();
@@ -9037,13 +9038,10 @@ function PromotionsAdmin({
           <div className="promotion-head-actions">
             <button
               className="secondary-action"
-              onClick={() =>
-                document
-                  .getElementById("promotion-create")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
-              }
+              onClick={() => setShowCreateForm(value => !value)}
+              aria-expanded={showCreateForm}
             >
-              + Nueva promoción
+              {showCreateForm ? "Cerrar" : "+ Nueva promoción"}
             </button>
             <Pill tone="purple">
               {promotions.filter(item => item.active).length} activas de{" "}
@@ -9138,6 +9136,7 @@ function PromotionsAdmin({
           </div>
         )}
       </section>
+      {showCreateForm && (
       <section className="panel admin-add-panel" id="promotion-create">
         <div className="panel-head">
           <div>
@@ -9185,7 +9184,10 @@ function PromotionsAdmin({
           </p>
         )}
       </section>
-      <AuditPanel audit={audit.filter(item => item.entity === "promoción")} />
+      )}
+      {audit.filter(item => item.entity === "promoción").length > 0 && (
+        <AuditPanel audit={audit.filter(item => item.entity === "promoción")} />
+      )}
     </>
   );
 }
