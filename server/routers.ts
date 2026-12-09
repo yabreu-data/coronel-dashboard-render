@@ -1,4 +1,5 @@
 import { COOKIE_NAME } from "@shared/const";
+import { parseRestaurantDay } from "./restaurantDay";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { ENV } from "./_core/env";
 import { systemRouter } from "./_core/systemRouter";
@@ -355,34 +356,18 @@ export const appRouter = router({
       .input(z.object({ from: z.string().optional(), to: z.string().optional(), userQuery: z.string().max(160).optional(), page: z.number().int().min(1).default(1), pageSize: z.number().int().min(5).max(100).default(20) }))
       .query(({ input, ctx }) => {
         if (ctx.user?.role !== "admin") return { rows: [], total: 0 };
-        const parseSessionDate = (value: string | undefined, endOfDay: boolean) => {
-          if (!value) return undefined;
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: "La fecha debe tener el formato ISO YYYY-MM-DD.",
-            });
-          }
-          // Las fechas del filtro son días del restaurante (America/Bogota,
-          // UTC-5 todo el año). Si se interpretan como hora del servidor
-          // (UTC en Render) el rango se corre 5 horas y no encuentra nada.
-          const date = new Date(`${value}T00:00:00.000-05:00`);
-          if (Number.isNaN(date.getTime())) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: "La fecha enviada no es válida.",
-            });
-          }
-          date.setHours(
-            endOfDay ? 23 : 0,
-            endOfDay ? 59 : 0,
-            endOfDay ? 59 : 0,
-            endOfDay ? 999 : 0
-          );
-          return date;
-        };
-        const from = parseSessionDate(input.from, false);
-        const to = parseSessionDate(input.to, true);
+        let from;
+        let to;
+        try {
+          from = parseRestaurantDay(input.from, false);
+          to = parseRestaurantDay(input.to, true);
+        } catch (error) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message:
+              error instanceof Error ? error.message : "La fecha enviada no es válida.",
+          });
+        }
         if (from && to && from > to) return { rows: [], total: 0 };
         return db.listAdminSessionHistory({
           from,
