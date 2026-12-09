@@ -363,7 +363,10 @@ export const appRouter = router({
               message: "La fecha debe tener el formato ISO YYYY-MM-DD.",
             });
           }
-          const date = new Date(`${value}T00:00:00.000`);
+          // Las fechas del filtro son días del restaurante (America/Bogota,
+          // UTC-5 todo el año). Si se interpretan como hora del servidor
+          // (UTC en Render) el rango se corre 5 horas y no encuentra nada.
+          const date = new Date(`${value}T00:00:00.000-05:00`);
           if (Number.isNaN(date.getTime())) {
             throw new TRPCError({
               code: "BAD_REQUEST",
