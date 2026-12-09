@@ -2454,6 +2454,7 @@ function Profile({
     return saved === "sessions" ? "sessions" : "account";
   });
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(user?.name ?? "");
   const utils = trpc.useUtils();
@@ -2557,6 +2558,7 @@ function Profile({
           </span>
         </div>
       </div>
+      {sessions.length > 0 && (
       <div className="profile-tabs" role="tablist">
         <button
           className={tab === "account" ? "active" : ""}
@@ -2573,7 +2575,8 @@ function Profile({
           Historial de entradas <Pill tone="neutral">{sessions.length}</Pill>
         </button>
       </div>
-      {tab === "account" ? (
+      )}
+      {tab === "account" || !sessions.length ? (
         <>
           <section className="panel profile-panel">
             <div className="profile-avatar profile-avatar-symbol">
@@ -2678,8 +2681,15 @@ function Profile({
                     Valida tu contraseña actual antes de guardar la nueva.
                   </small>
                 </div>
-                <Pill tone="green">Tu cuenta</Pill>
+                <button
+                  className="secondary-action"
+                  onClick={() => setShowPasswordForm(value => !value)}
+                  aria-expanded={showPasswordForm}
+                >
+                  {showPasswordForm ? "Cerrar" : "Cambiar contraseña"}
+                </button>
               </div>
+              {showPasswordForm && (
               <form onSubmit={changeOwnPassword}>
                 <div className="profile-password-grid">
                   <label>
@@ -2746,6 +2756,7 @@ function Profile({
                   </button>
                 </div>
               </form>
+              )}
             </section>
           )}
           {user && (
