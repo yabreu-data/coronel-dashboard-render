@@ -10719,7 +10719,11 @@ function Voice({
   }, [comments, selectedPhrase]);
   const repeatedComments = useMemo(() => buildRepeatedComments(comments), [comments]);
   const requestComments = useMemo(() => buildRequestComments(comments), [comments]);
-  const visibleRequests = requestComments.slice(0, 10);
+  const [showAllRequests, setShowAllRequests] = useState(false);
+  const visibleRequests = requestComments.slice(
+    0,
+    showAllRequests ? requestComments.length : 5
+  );
   const requestTags = useMemo(() => {
     const counts: Record<string, number> = {};
     requestComments.forEach(record => {
@@ -10728,9 +10732,6 @@ function Voice({
     });
     return Object.entries(counts).sort((a, b) => b[1] - a[1]);
   }, [requestComments]);
-  const topPositive = positiveHighlights[0];
-  const topNegative = negativeHighlights[0];
-  const topRequest = requestTags[0];
   const openPhrase = (phrase: string) => {
     setSelectedPhrase(phrase);
     window.setTimeout(() => {
@@ -10768,75 +10769,6 @@ function Voice({
         </div>
         <QualityFace percent={positive} count={positiveCount} />
       </div>
-      <section className="insights-section">
-        <div className="insights-head">
-          <div>
-            <p className="eyebrow">INSIGHTS DE VOZ</p>
-            <h2>Lo que dicen los clientes</h2>
-          </div>
-          <p>Primero la conclusión; abajo el detalle.</p>
-        </div>
-        <div className="insights-grid">
-          <InsightCard
-            label="LO QUE FUNCIONA"
-            tone="positive"
-            icon={Sparkles}
-            title={
-              topPositive
-                ? `“${topPositive.word}” es la señal más positiva`
-                : "Aún sin muestra suficiente"
-            }
-            evidence={
-              topPositive
-                ? `${topPositive.count} menciones en ${comments.length} comentarios con texto.`
-                : "Cuando haya más comentarios, aquí aparecerá lo que más valoran."
-            }
-            action={topPositive ? "Ver menciones" : undefined}
-            onClick={topPositive ? () => setSelected(topPositive) : undefined}
-          />
-          <InsightCard
-            label="LO QUE MEJORAR"
-            tone="critical"
-            icon={AlertTriangle}
-            title={
-              topNegative
-                ? `“${topNegative.word}” es lo que más se repite`
-                : "Sin señales negativas repetidas"
-            }
-            evidence={
-              topNegative
-                ? `${topNegative.count} menciones. Revisa esos comentarios antes de actuar.`
-                : "No hay suficientes comentarios negativos para sacar una conclusión."
-            }
-            action={topNegative ? "Ver comentarios" : undefined}
-            onClick={topNegative ? () => setSelected(topNegative) : undefined}
-          />
-          <InsightCard
-            label="LO QUE PIDEN"
-            tone="warning"
-            icon={MessageSquareText}
-            title={
-              topRequest
-                ? `“${topRequest[0]}” es el pedido más frecuente`
-                : "Aún no hay pedidos detectados"
-            }
-            evidence={
-              topRequest
-                ? `${topRequest[1]} comentarios con esta petición.`
-                : "Las sugerencias aparecerán aquí cuando se repitan."
-            }
-            action={topRequest ? "Ver pedidos" : undefined}
-            onClick={
-              topRequest
-                ? () =>
-                    document
-                      .getElementById("voice-requests")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                : undefined
-            }
-          />
-        </div>
-      </section>
       <div className="stats-grid">
         <Stat
           label="COMENTARIOS"
@@ -10990,6 +10922,17 @@ function Voice({
               <Empty text="No se detectaron pedidos en los comentarios." />
             )}
           </div>
+          {requestComments.length > 5 && (
+            <button
+              className="voice-list-more"
+              onClick={() => setShowAllRequests(value => !value)}
+              aria-expanded={showAllRequests}
+            >
+              {showAllRequests
+                ? "Ver solo los principales"
+                : `Ver los ${requestComments.length} pedidos`}
+            </button>
+          )}
           <p className="micro-note">
             Detectado por palabras clave: tiempo, papas, salsa, variedad,
             promos, bebidas, ambiente.
