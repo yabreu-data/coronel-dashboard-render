@@ -6829,3 +6829,215 @@ html body .inicio-banda h2 {
   background-size: 620px auto !important;
   opacity: .22 !important;
 }
+
+/* ============================================================
+   MENÚ LATERAL · corrección de detalles
+   ============================================================ */
+
+/* 1 · encabezado sin huecos muertos y sin el guion suelto */
+html .sidebar .sidebar-logo-box {
+  margin: 0 0 6px !important;
+  padding: 0 !important;
+}
+
+html .sidebar .brand-tagline {
+  margin: 0 !important;
+  padding: 0 12px 12px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: .16em !important;
+  text-align: left !important;
+  color: #7c8b82 !important;
+}
+
+html .sidebar .brand-tagline::before,
+html .sidebar .brand .brand-tagline::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* 2 · etiquetas de sección legibles y sin flecos */
+html .sidebar .nav-section-label {
+  padding: 12px 12px 7px !important;
+  font-size: 11px !important;
+  letter-spacing: .12em !important;
+  color: #6e7f75 !important;
+}
+
+html .sidebar .nav-section-label span { font-size: 11px !important; }
+html .sidebar .nav-section-label svg { color: #9aa8a0 !important; opacity: 1; }
+html .sidebar .nav-section + .nav-section { margin-top: 4px !important; }
+
+/* 3 · ítems legibles y sin pastilla dentro de pastilla */
+html .sidebar .nav-item {
+  padding: 9px 12px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #55665c !important;
+  background: transparent !important;
+}
+
+html .sidebar .nav-item span {
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: inherit !important;
+}
+
+html .sidebar .nav-item svg { color: #2f8f5b !important; opacity: .8; }
+html .sidebar .nav-item:hover { background: #f1f8f3 !important; color: #145c36 !important; }
+html .sidebar .nav-item:hover span { color: #145c36 !important; }
+html .sidebar .nav-item:hover svg { opacity: 1; }
+
+html .sidebar .nav-item.active {
+  background: #e7f2ea !important;
+  color: #145c36 !important;
+  font-weight: 800 !important;
+  box-shadow: inset 0 0 0 1px #cfe3d6;
+}
+
+html .sidebar .nav-item.active span { color: #145c36 !important; font-weight: 800 !important; }
+html .sidebar .nav-item.active svg { color: #145c36 !important; opacity: 1; }
+
+/* 4 · la flecha del ítem activo, en verde y sin peso */
+html .sidebar .nav-item.active .nav-arrow,
+html .sidebar .nav-item .nav-arrow {
+  color: #2f8f5b !important;
+  opacity: .85;
+  margin-left: auto;
+}
+
+/* 5 · estado de conexión legible */
+html .sidebar .sidebar-bottom b {
+  color: #145c36 !important;
+  font-size: 12.5px !important;
+}
+
+html .sidebar .sidebar-bottom span {
+  color: #6e7f75 !important;
+  font-size: 11.5px !important;
+}
+
+html .sidebar .live-dot {
+  background: #2f8f5b !important;
+  box-shadow: 0 0 0 4px #e7f2ea !important;
+}
+
+/* 6 · pie sobrio: gris, con el corazón en rojo */
+html .sidebar .signature-credit {
+  color: #6e7f75 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+html .sidebar .signature-credit span[aria-hidden] { color: var(--v1-rojo) !important; }
+
+html .sidebar .signature-mail {
+  color: #7c8b82 !important;
+  font-size: 11.5px !important;
+  text-decoration: none !important;
+}
+
+html .sidebar .signature-mail:hover { color: #145c36 !important; }
+
+/* 7 · la barra no muestra la pista de scroll */
+html .sidebar { scrollbar-width: none; }
+html .sidebar::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ============================================================
+   MENÚ LATERAL · segunda pasada de detalles
+   ============================================================ */
+
+/* sin huecos muertos: el espaciado se controla a mano */
+html .sidebar { gap: 0 !important; }
+
+html .sidebar .sidebar-logo-box { margin: 0 0 10px !important; }
+
+html .sidebar .brand-tagline {
+  margin: 0 0 4px !important;
+  padding: 0 12px 0 !important;
+  font-size: 10px !important;
+}
+
+/* el nombre del ítem, en una sola línea */
+html .sidebar .nav-item { white-space: nowrap !important; }
+
+html .sidebar .nav-item span {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+}
+
+/* fuera la flecha: el verde ya indica dónde estás */
+html .sidebar .nav-item .nav-arrow,
+html .sidebar .nav-item.active .nav-arrow { display: none !important; }
+
+/* fuera la cajita dentro de la cajita */
+html .sidebar .nav-item > *:not(svg):not(.nav-badge) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+html .sidebar .nav-item > span {
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* contadores un poco más juntos al texto */
+html .sidebar .nav-badge { margin-left: auto !important; }
+
+/* separación contenida entre grupos */
+html .sidebar .grouped-sidebar-nav { gap: 0 !important; }
+html .sidebar .nav-section { margin-bottom: 2px !important; }
+
+/* el pie: que quepa completo */
+html .sidebar .signature-credit {
+  font-size: 10.5px !important;
+  line-height: 1.6 !important;
+  white-space: normal !important;
+  display: block !important;
+}
+
+html .sidebar .signature-mail {
+  font-size: 10.5px !important;
+  line-height: 1.6 !important;
+  word-break: break-word !important;
+}
+
+html .sidebar .sidebar-signature {
+  padding-top: 12px !important;
+  gap: 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+}
+
+/* el bloque de conexión, alineado y sin aire de más */
+html .sidebar .sidebar-bottom {
+  margin-top: 14px !important;
+  padding-top: 14px !important;
+  gap: 10px !important;
+  align-items: center !important;
+}
+
+/* el pie del menú, centrado y sin saltos raros */
+html .sidebar .sidebar-signature {
+  align-items: center !important;
+  text-align: center !important;
+}
+html .sidebar .signature-credit {
+  font-size: 10px !important;
+  text-align: center !important;
+  width: 100% !important;
+}
+html .sidebar .signature-mail {
+  font-size: 10px !important;
+  text-align: center !important;
+  width: 100% !important;
+}
