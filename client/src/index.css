@@ -10105,8 +10105,8 @@ button.danger:hover {
 
 .command-center .command-greeting {
   color: #ffffff !important;
-  font-size: clamp(30px, 3.3vw, 44px) !important;
-  line-height: 1.04 !important;
+  font-size: clamp(27px, 2.9vw, 38px) !important;
+  line-height: 1.08 !important;
   letter-spacing: -.03em !important;
 }
 
@@ -10388,4 +10388,124 @@ html body .inicio-banda h2 {
 /* aire interior del hero también en celular */
 @media (max-width: 900px) {
   .command-center .command-copy { padding: 24px 20px !important; }
+}
+
+/* ============================================================
+   INICIO · BARRA DE ACCESOS Y TURNO CON ETIQUETAS
+   ============================================================ */
+.overview-accesos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 16px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid var(--v1-linea);
+  border-radius: 999px;
+  box-shadow: var(--v1-sombra-suave);
+}
+
+.overview-accesos button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+
+.overview-accesos button:hover {
+  background: #f1f8f3;
+  color: var(--v1-verde);
+}
+
+.overview-accesos b {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7f2ea;
+  color: var(--v1-verde);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* ---------- turno ---------- */
+.turno-lista { display: flex; flex-direction: column; margin-top: 6px; }
+
+.turno-fila {
+  display: grid;
+  grid-template-columns: 64px 1fr auto auto;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--v1-linea);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.turno-fila:last-child { border-bottom: 0; }
+.turno-fila:hover { background: #f7fbf8; border-radius: 12px; }
+
+.turno-num {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.04em;
+  color: var(--v1-verde);
+  font-variant-numeric: tabular-nums;
+}
+
+.turno-fila.alerta .turno-num { color: var(--v1-rojo); }
+
+.turno-txt b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.turno-txt small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.turno-et {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f1f8f3;
+  color: var(--v1-verde);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.turno-fila.alerta .turno-et { background: #fdeeeb; color: #b32412; }
+.turno-et.semana, .turno-et.neutro { background: #eef1ee; color: var(--muted); }
+.turno-fila > svg { color: var(--v1-verde); flex: 0 0 auto; }
+
+/* el titular ya vive en el hero: aquí no se repite */
+.story-band .story-band-title { display: none !important; }
+
+@media (max-width: 900px) {
+  .overview-accesos { border-radius: 18px; padding: 7px; gap: 2px; }
+  .overview-accesos button { padding: 8px 11px; font-size: 12px; }
+  .turno-fila { grid-template-columns: 44px 1fr auto; gap: 14px; padding: 15px 0; }
+  .turno-num { font-size: 26px; }
+  .turno-et { display: none; }
 }

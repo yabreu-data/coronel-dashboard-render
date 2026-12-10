@@ -6342,7 +6342,7 @@ function Overview({
         <div className="command-copy">
           <p className="eyebrow">CENTRO DE ACCIÓN · {todayLabel}</p>
           <h2 className="command-greeting">
-            Hola, {firstName} <span aria-hidden="true">👋</span>
+            <UnderlinedProblem text={story.headline} problem={story.problem} />
           </h2>
           <div className="command-pills">
             <span>
@@ -6509,6 +6509,54 @@ function Overview({
           <b>{birthdays.length}</b> cumpleaños
         </span>
       </section>
+
+      <nav className="overview-accesos" aria-label="Accesos rápidos">
+        <button onClick={() => onNavigate("birthdays")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2.5" y="12" width="19" height="8.5" rx="2.5" fill="#f3b0a2"/>
+            <rect x="2.5" y="12" width="19" height="3.2" rx="1.6" fill="#e8776a"/>
+            <rect x="11" y="5.5" width="2" height="6" rx="1" fill="#e3a63a"/>
+            <ellipse cx="12" cy="4.2" rx="1.7" ry="2.5" fill="#f6c445"/>
+          </svg>
+          Cumpleaños <b>{birthdays.length}</b>
+        </button>
+        <button onClick={() => onNavigate("clients")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="8.6" cy="8.4" r="3.4" fill="#2f8f5b"/>
+            <path d="M2.2 19.4c0-3.1 2.9-5.2 6.4-5.2s6.4 2.1 6.4 5.2z" fill="#2f8f5b"/>
+            <circle cx="17.2" cy="9.8" r="2.6" fill="#84c9a3"/>
+            <path d="M13.6 19.4c0-2.4 1.7-4 4.2-4 1.5 0 2.8.6 3.6 1.5v2.5z" fill="#84c9a3"/>
+          </svg>
+          Clientes <b>{clients}</b>
+        </button>
+        <button onClick={() => onNavigate("calls")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="#d6ecdd"/>
+            <path d="M9.2 7.6c.3 0 .6.2.7.5l.4 1.3c.1.3 0 .5-.2.7l-.6.6c.5 1.1 1.4 2 2.5 2.5l.6-.6c.2-.2.4-.3.7-.2l1.3.4c.3.1.5.4.5.7v1.4c0 .5-.4.9-.9.9-3.8 0-6.9-3.1-6.9-6.9 0-.5.4-.9.9-.9z" fill="#145c36"/>
+          </svg>
+          Llamadas <b>{logs.length}</b>
+        </button>
+        <button onClick={() => onNavigate("priorities")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5.5" y="3.2" width="1.8" height="17.6" rx=".9" fill="#9aa39c"/>
+            <path d="M7.6 4.2h9.4c.7 0 1.1.8.7 1.4l-1.8 2.5 1.8 2.5c.4.6 0 1.4-.7 1.4H7.6z" fill="#e02f1b"/>
+          </svg>
+          Prioridades <b>{overdueCount}</b>
+        </button>
+        <button onClick={() => onNavigate("voice")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.3l6.1-.9z" fill="#e8b93a"/>
+          </svg>
+          Voz del cliente <b>{positivePct}%</b>
+        </button>
+        <button onClick={() => onNavigate("promotions")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 11.4V4.6c0-.6.5-1.1 1.1-1.1h6.8c.3 0 .6.1.8.3l8 8c.4.4.4 1.1 0 1.5l-6.8 6.8c-.4.4-1.1.4-1.5 0l-8-8a1 1 0 0 1-.4-.7z" fill="#e0a12f"/>
+            <circle cx="8.2" cy="8.2" r="1.8" fill="#fff"/>
+          </svg>
+          Promociones <b>{promotions.length}</b>
+        </button>
+      </nav>
       <section className="story-band">
         <div>
           <p className="eyebrow">LO QUE ESTÁ PASANDO EN TU RESTAURANTE</p>
@@ -6663,54 +6711,55 @@ function Overview({
                 : "Sin vencidas"}
             </span>
           </div>
-          <div className="today-list">
-            <TodayTask
-              tone={overdueCount ? "critical" : "success"}
-              icon={Clock3}
-              title="Prioridades vencidas"
-              detail="Compromisos que ya pasaron de fecha"
-              count={overdueCount}
-              action="Revisar"
+          <div className="turno-lista">
+            <button
+              className="turno-fila alerta"
               onClick={() => onNavigate("priorities")}
-            />
-            {overdueFollowUps > 0 && (
-              <TodayTask
-                tone="critical"
-                icon={Phone}
-                title="Llamadas atrasadas"
-                detail="Seguimientos que ya pasaron de fecha"
-                count={overdueFollowUps}
-                action="Llamar"
-                onClick={() => onNavigate("calls")}
-              />
-            )}
-            <TodayTask
-              tone={badClients ? "critical" : "success"}
-              icon={AlertTriangle}
-              title="Clientes con calidad Mala"
-              detail="Llamar y preguntar qué pasó, haya o no comentario"
-              count={badClients}
-              action="Llamar"
+            >
+              <span className="turno-num">{overdueCount}</span>
+              <span className="turno-txt">
+                <b>Prioridades atrasadas</b>
+                <small>Compromisos que ya pasaron de fecha</small>
+              </span>
+              <span className="turno-et">Atrasado</span>
+              <ChevronRight size={15} />
+            </button>
+            <button
+              className="turno-fila"
               onClick={() => onNavigate("clients", "Malo", "bad")}
-            />
-            <TodayTask
-              tone={birthdays.length ? "warning" : "success"}
-              icon={Cake}
-              title="Cumpleaños próximos"
-              detail="Enviar WhatsApp y registrar la respuesta"
-              count={birthdays.length}
-              action="Contactar"
+            >
+              <span className="turno-num">{badClients}</span>
+              <span className="turno-txt">
+                <b>Clientes por recuperar</b>
+                <small>Calificaron Malo o Regular y siguen sin llamada</small>
+              </span>
+              <span className="turno-et">Hoy</span>
+              <ChevronRight size={15} />
+            </button>
+            <button
+              className="turno-fila"
               onClick={() => onNavigate("birthdays")}
-            />
-            <TodayTask
-              tone={missingQuality ? "info" : "success"}
-              icon={MessageSquareText}
-              title="Encuestas sin calificar"
-              detail="Completar la calidad para no sesgar los indicadores"
-              count={missingQuality}
-              action="Completar"
+            >
+              <span className="turno-num">{birthdays.length}</span>
+              <span className="turno-txt">
+                <b>Cumpleaños que vienen</b>
+                <small>Enviar WhatsApp y registrar la respuesta</small>
+              </span>
+              <span className="turno-et semana">Esta semana</span>
+              <ChevronRight size={15} />
+            </button>
+            <button
+              className="turno-fila"
               onClick={() => onNavigate("voice")}
-            />
+            >
+              <span className="turno-num">{missingQuality}</span>
+              <span className="turno-txt">
+                <b>Encuestas sin calificar</b>
+                <small>Completar la calidad para no sesgar los indicadores</small>
+              </span>
+              <span className="turno-et neutro">Después</span>
+              <ChevronRight size={15} />
+            </button>
           </div>
           <button
             className="panel-link"
