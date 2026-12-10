@@ -10215,3 +10215,155 @@ button.danger:hover {
 }
 .command-center .command-copy .today-birthday-banner b { color: #ffffff !important; }
 .command-center .command-copy .today-birthday-banner small { color: rgba(255, 255, 255, .8) !important; }
+
+/* ============================================================
+   INICIO · MOTIVOS EN DOS COLUMNAS, TARJETAS Y BANDA FINAL
+   ============================================================ */
+.story-bars {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 40px;
+}
+
+/* la lista de clientes pasa a rejilla de tarjetas */
+.today-list {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px !important;
+  padding-top: 12px;
+}
+
+.today-client {
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 16px !important;
+  background: #ffffff !important;
+  padding: 12px 14px !important;
+  box-shadow: var(--v1-sombra-suave);
+  border-top: 1px solid var(--v1-linea) !important;
+}
+
+.today-client:hover {
+  background: #ffffff !important;
+  border-color: var(--v1-verde-600) !important;
+  border-radius: 16px !important;
+}
+
+/* ---------- banda final ---------- */
+.inicio-banda {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin-top: 30px;
+  border-radius: 26px;
+  min-height: 210px;
+  display: flex;
+  align-items: center;
+  background-image: url("/fotos/banda.jpg");
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 20px 44px -28px rgba(11, 46, 28, .45), 0 4px 14px -8px rgba(11, 46, 28, .12);
+}
+
+.inicio-banda::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgba(7, 32, 15, .97) 0%,
+    rgba(7, 32, 15, .90) 48%,
+    rgba(7, 32, 15, .30) 100%
+  );
+}
+
+.inicio-banda > div {
+  position: relative;
+  z-index: 1;
+  padding: 30px 36px;
+  max-width: 580px;
+}
+
+.inicio-banda h2 {
+  margin: 0;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: clamp(23px, 2.6vw, 33px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -.03em;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.inicio-banda h2 em { font-style: normal; color: #d7e9de; }
+
+.inicio-banda p {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, .84);
+  max-width: 400px;
+}
+
+.inicio-banda-cta {
+  margin-top: 20px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #fdfbf5;
+  color: var(--v1-verde);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.inicio-banda-cta:hover { background: #ffffff; }
+
+@media (max-width: 900px) {
+  .story-bars { grid-template-columns: 1fr; gap: 9px; }
+  .today-list { grid-template-columns: 1fr; gap: 9px !important; }
+  .inicio-banda { border-radius: 22px; min-height: 0; }
+  .inicio-banda > div { padding: 22px 20px; }
+  .inicio-banda h2 { font-size: 22px; }
+  .inicio-banda-cta { width: 100%; }
+}
+
+/* la banda va a todo el ancho y su texto siempre es claro */
+.inicio-banda {
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+.inicio-banda h2,
+.inicio-banda h2 em,
+.inicio-banda p {
+  color: #ffffff !important;
+}
+.inicio-banda h2 em { color: #d7e9de !important; }
+.inicio-banda p { color: rgba(255, 255, 255, .86) !important; }
+
+/* ---------- botones flotantes en celular ---------- */
+@media (max-width: 900px) {
+  .floating-tools {
+    bottom: 92px !important;
+    right: 12px !important;
+    gap: 8px !important;
+    z-index: 45 !important;
+  }
+  .floating-tools button {
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    justify-content: center !important;
+    box-shadow: 0 10px 24px -14px rgba(11, 46, 28, .55) !important;
+  }
+  /* el texto sigue existiendo para lectores de pantalla, pero no ocupa espacio */
+  .floating-tools button span {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+}

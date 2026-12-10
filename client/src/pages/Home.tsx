@@ -6813,7 +6813,28 @@ function Overview({
             Abrir agenda de cumpleaños <ChevronRight size={15} />
           </button>
         </section>
+
+
       </div>
+
+      <section className="inicio-banda">
+        <div>
+          <h2>
+            {birthdays.length} clientes cumplen años.{" "}
+            <em>Un saludo vale más</em> que un descuento.
+          </h2>
+          <p>
+            Escríbeles por WhatsApp con su promo y registra si vinieron. Los que
+            no vuelven son la mitad de tu problema.
+          </p>
+          <button
+            className="inicio-banda-cta"
+            onClick={() => onNavigate("birthdays")}
+          >
+            Ver la agenda
+          </button>
+        </div>
+      </section>
     </>
   );
 }
