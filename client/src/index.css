@@ -10206,7 +10206,7 @@ button.danger:hover {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  padding: 0 !important;
+  padding: 40px 42px !important;
 }
 .command-center .command-copy .today-birthday-banner {
   background: rgba(255, 255, 255, .12) !important;
@@ -10366,4 +10366,26 @@ button.danger:hover {
     clip-path: inset(50%) !important;
     white-space: nowrap !important;
   }
+}
+
+/* ---------- la tipografía de marca, con prioridad suficiente ---------- */
+html body h1,
+html body h2,
+html body h3,
+html body h4,
+html body .command-greeting,
+html body .story-band-title,
+html body .panel-head h3,
+html body .today-panel h3,
+html body .pulse-percent,
+html body .stat-card strong,
+html body .today-open-count,
+html body .quality-human-lead,
+html body .inicio-banda h2 {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+}
+
+/* aire interior del hero también en celular */
+@media (max-width: 900px) {
+  .command-center .command-copy { padding: 24px 20px !important; }
 }
