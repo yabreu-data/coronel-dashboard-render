@@ -11644,3 +11644,135 @@ html .bw-card-top .pill {
   /* que la barra inferior y los flotantes no tapen el final */
   html .content { padding-bottom: 96px !important; }
 }
+
+/* ============================================================
+   CUMPLEAÑOS · tarjetas como el prototipo
+   ============================================================ */
+
+/* la tarjeta: muñequito grande a la izquierda, resto a la derecha */
+html .bw-card {
+  display: grid !important;
+  grid-template-columns: 66px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 16px 18px !important;
+  border-radius: 18px !important;
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  box-shadow: var(--v1-sombra-suave) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+html .bw-card .party-pal {
+  grid-column: 1 !important;
+  position: static !important;
+  width: 66px !important;
+  height: 74px !important;
+  margin: 0 !important;
+  opacity: 1 !important;
+  transform: none !important;
+  inset: auto !important;
+}
+
+html .bw-card-top {
+  grid-column: 2 !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+
+/* la ficha de la fecha, destacada */
+html .bw-date {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 54px !important;
+  padding: 8px 6px !important;
+  border-radius: 14px !important;
+  background: #f1f8f3 !important;
+  border: 1px solid #d9e9df !important;
+  box-shadow: none !important;
+}
+
+html .bw-date b {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 21px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  letter-spacing: -.03em !important;
+  color: var(--v1-verde) !important;
+}
+
+html .bw-date small {
+  margin-top: 3px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+  color: var(--muted) !important;
+}
+
+/* la etiqueta de días */
+html .bw-days {
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  background: #eef1ee !important;
+  color: #4b5f54 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: .04em !important;
+  white-space: nowrap !important;
+}
+
+html .bw-days.is-today {
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .bw-days.is-soon {
+  background: #fdf4e3 !important;
+  color: #8a5a1f !important;
+}
+
+html .bw-days.is-overdue {
+  background: #fdeeeb !important;
+  color: #b32412 !important;
+}
+
+/* ---------- quien cumple hoy ---------- */
+html .bw-card.is-birthday-today {
+  background: linear-gradient(135deg, #eaf6ee 0%, #ffffff 62%) !important;
+  border-color: #bcdcc8 !important;
+  box-shadow: 0 18px 36px -26px rgba(11, 46, 28, .5) !important;
+}
+
+html .bw-card.is-birthday-today .bw-date {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+}
+
+html .bw-card.is-birthday-today .bw-date b,
+html .bw-card.is-birthday-today .bw-date small { color: #ffffff !important; }
+
+html .bw-card.is-birthday-today .bw-name-link b {
+  color: var(--v1-verde) !important;
+  font-size: 15px !important;
+}
+
+@media (max-width: 900px) {
+  html .bw-card {
+    grid-template-columns: 54px minmax(0, 1fr) !important;
+    gap: 12px !important;
+    padding: 14px !important;
+  }
+  html .bw-card .party-pal { width: 54px !important; height: 62px !important; }
+  html .bw-card-top {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    row-gap: 10px !important;
+  }
+  html .bw-actions { grid-column: 1 / -1 !important; }
+}
