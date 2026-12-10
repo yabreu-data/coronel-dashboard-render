@@ -11000,3 +11000,9 @@ html body .inicio-banda h2 {
 
 /* la etiqueta "REPORTE" quedaba suelta, sin nada debajo */
 .sidebar .side-label { display: none !important; }
+
+/* el patrón de Coronel, más presente en el fondo */
+.content::before {
+  background-size: 620px auto !important;
+  opacity: .22 !important;
+}
