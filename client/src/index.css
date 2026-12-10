@@ -10069,3 +10069,149 @@ button.danger:hover {
 .nav-section-label { color: var(--v1-verde) !important; border-left-color: var(--v1-verde) !important; }
 .nav-section-label::before { background: var(--v1-verde) !important; }
 .nav-section-label::after { border-color: var(--v1-verde) !important; }
+
+/* ============================================================
+   INICIO · HERO CON FOTO Y FRANJA DE CIFRAS
+   ============================================================ */
+.command-center {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  align-items: center;
+  min-height: 340px;
+  border-radius: 26px !important;
+  border: 0 !important;
+  background-image: url("/fotos/hero-pollo.jpg") !important;
+  background-size: cover !important;
+  background-position: center !important;
+  box-shadow: 0 20px 44px -28px rgba(11, 46, 28, .45), 0 4px 14px -8px rgba(11, 46, 28, .12) !important;
+}
+
+.command-center::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    96deg,
+    rgba(6, 26, 13, .96) 0%,
+    rgba(6, 26, 13, .90) 40%,
+    rgba(6, 26, 13, .48) 66%,
+    rgba(6, 26, 13, .06) 100%
+  );
+}
+
+.command-copy { position: relative; z-index: 1; }
+
+.command-center .command-greeting {
+  color: #ffffff !important;
+  font-size: clamp(30px, 3.3vw, 44px) !important;
+  line-height: 1.04 !important;
+  letter-spacing: -.03em !important;
+}
+
+.command-center .command-pills span {
+  background: rgba(255, 255, 255, .14) !important;
+  border: 1px solid rgba(255, 255, 255, .26) !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  backdrop-filter: blur(6px);
+}
+
+.command-center .command-pills b { color: #ffffff !important; }
+
+.command-center .btn-borde {
+  background: rgba(255, 255, 255, .12) !important;
+  border-color: rgba(255, 255, 255, .40) !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+}
+
+.command-center .btn-borde:hover {
+  background: rgba(255, 255, 255, .22) !important;
+}
+
+.command-center .command-primary {
+  background: #fdfbf5 !important;
+  border-color: #fdfbf5 !important;
+  color: var(--v1-verde) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, .7) !important;
+}
+
+.command-center .command-primary:hover {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+/* ---------- franja de cifras ---------- */
+.overview-datos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  margin-top: 22px;
+  border-top: 1px solid var(--v1-linea);
+  border-bottom: 1px solid var(--v1-linea);
+}
+
+.overview-datos > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 15px 28px;
+  border-right: 1px solid var(--v1-linea);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.overview-datos > span:last-child { border-right: 0; }
+
+.overview-datos b {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  color: var(--v1-verde);
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-datos b.alerta { color: var(--v1-rojo); }
+
+@media (max-width: 900px) {
+  .command-center { min-height: 0; border-radius: 22px !important; }
+  .command-center::after {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 26, 13, .60) 0%,
+      rgba(6, 26, 13, .88) 46%,
+      rgba(6, 26, 13, .97) 100%
+    );
+  }
+  .command-center .command-greeting { font-size: 27px !important; }
+  .overview-datos > span {
+    flex: 1 1 42%;
+    justify-content: center;
+    padding: 12px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--v1-linea);
+  }
+  .overview-datos > span:nth-last-child(-n+2) { border-bottom: 0; }
+  .overview-datos b { font-size: 21px; }
+}
+
+/* el bloque de texto del hero va sobre la foto, sin caja */
+.command-center .command-copy {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.command-center .command-copy .today-birthday-banner {
+  background: rgba(255, 255, 255, .12) !important;
+  border: 1px solid rgba(255, 255, 255, .26) !important;
+  color: #ffffff !important;
+}
+.command-center .command-copy .today-birthday-banner b { color: #ffffff !important; }
+.command-center .command-copy .today-birthday-banner small { color: rgba(255, 255, 255, .8) !important; }

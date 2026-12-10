@@ -6495,6 +6495,20 @@ function Overview({
           </div>
         </aside>
       </section>
+      <section className="overview-datos" aria-label="Resumen del período">
+        <span>
+          <b>{records.length}</b> encuestas
+        </span>
+        <span>
+          <b>{positivePct}%</b> positivas
+        </span>
+        <span>
+          <b className="alerta">{riskCount}</b> por recuperar
+        </span>
+        <span>
+          <b>{birthdays.length}</b> cumpleaños
+        </span>
+      </section>
       <section className="story-band">
         <div>
           <p className="eyebrow">LO QUE ESTÁ PASANDO EN TU RESTAURANTE</p>
