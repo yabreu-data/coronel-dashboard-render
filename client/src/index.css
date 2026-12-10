@@ -11218,3 +11218,76 @@ html .sidebar .signature-mail {
   text-align: center !important;
   width: 100% !important;
 }
+
+/* ============================================================
+   BOTÓN DE PLEGAR EL MENÚ · limpio y visible
+   (había reglas viejas con fondo oscuro e icono blanco)
+   ============================================================ */
+html .sidebar .sidebar-collapse {
+  position: absolute !important;
+  top: 14px !important;
+  right: 10px !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 6px 14px -8px rgba(11, 46, 28, .45) !important;
+  z-index: 5 !important;
+}
+
+html .sidebar .sidebar-collapse svg,
+html .sidebar .sidebar-collapse svg * {
+  color: #145c36 !important;
+  stroke: #145c36 !important;
+  width: 15px !important;
+  height: 15px !important;
+}
+
+html .sidebar .sidebar-collapse:hover {
+  background: #f1f8f3 !important;
+  border-color: #cfe3d6 !important;
+}
+
+html .sidebar .sidebar-collapse:hover svg,
+html .sidebar .sidebar-collapse:hover svg * {
+  color: #145c36 !important;
+  stroke: #145c36 !important;
+}
+
+/* ============================================================
+   TURNO · el número no va pegado al borde
+   ============================================================ */
+html .turno-fila {
+  padding: 18px 8px 18px 20px !important;
+}
+
+html .turno-num {
+  text-align: center !important;
+  display: block !important;
+}
+
+@media (max-width: 900px) {
+  html .turno-fila { padding: 15px 4px 15px 14px !important; }
+}
+
+/* el número, más cerca del texto (sin quedar huérfano a la izquierda) */
+html .turno-fila {
+  grid-template-columns: 48px 1fr auto auto !important;
+  gap: 16px !important;
+  padding: 18px 8px 18px 16px !important;
+}
+@media (max-width: 900px) {
+  html .turno-fila {
+    grid-template-columns: 40px 1fr auto !important;
+    gap: 12px !important;
+    padding: 15px 4px 15px 12px !important;
+  }
+}
