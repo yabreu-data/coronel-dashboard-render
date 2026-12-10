@@ -6678,3 +6678,148 @@ html body .inicio-banda h2 {
   .ini-pulse { margin: 0 14px 16px; border-radius: 18px; }
   .ini-pulse-num { font-size: 34px; }
 }
+
+/* ============================================================
+   MENÚ LATERAL · mismo idioma visual que el resto
+   La estructura no cambia: solo la piel.
+   ============================================================ */
+.sidebar {
+  background: #fdfbf5 !important;
+  border-right: 1px solid var(--v1-linea) !important;
+}
+
+.sidebar-logo-box { margin-bottom: 8px; }
+
+.brand-tagline {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: .16em !important;
+  text-transform: uppercase !important;
+  color: var(--muted) !important;
+}
+
+.side-label {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: .16em !important;
+  color: var(--muted) !important;
+  padding: 0 12px 8px !important;
+}
+
+.nav-section-label {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .13em !important;
+  text-transform: uppercase !important;
+  color: var(--muted) !important;
+  border-left: 0 !important;
+  padding-left: 12px !important;
+  background: none !important;
+}
+
+.nav-section-label:hover { color: var(--v1-verde) !important; }
+
+.nav-item {
+  gap: 10px !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  border-left: 0 !important;
+  border-radius: 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+  background: transparent !important;
+  transition: background .16s ease, color .16s ease;
+}
+
+.nav-item svg { color: var(--v1-verde-600) !important; opacity: .75; }
+
+.nav-item:hover {
+  background: #f1f8f3 !important;
+  color: var(--v1-verde) !important;
+}
+
+.nav-item.active {
+  background: #e7f2ea !important;
+  color: var(--v1-verde) !important;
+  font-weight: 800 !important;
+  box-shadow: inset 0 0 0 1px #cfe3d6;
+}
+
+.nav-item.active svg { color: var(--v1-verde) !important; opacity: 1; }
+
+/* contadores: rojo suave, no rojo eléctrico */
+.nav-badge,
+.nav-badge.alert-badge,
+.nav-badge.task-badge {
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  background: #fdeeeb !important;
+  color: #b32412 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+}
+
+.nav-badge.birthday-badge {
+  background: #f1f8f3 !important;
+  color: var(--v1-verde) !important;
+}
+
+/* el botón de plegar: círculo claro, no pastilla oscura */
+.sidebar-collapse {
+  background: #ffffff !important;
+  color: var(--v1-verde) !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 20px -14px rgba(11, 46, 28, .55) !important;
+}
+
+.sidebar-collapse:hover {
+  background: #f1f8f3 !important;
+  border-color: #cfe3d6 !important;
+}
+
+/* el contador del menú, con prioridad suficiente para ganar */
+.sidebar .nav-item .nav-badge,
+.sidebar .nav-badge,
+.sidebar .nav-badge.alert-badge,
+.sidebar .nav-badge.task-badge {
+  background: #fdeeeb !important;
+  color: #b32412 !important;
+  border: 1px solid #f3d3cd !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+}
+
+.sidebar .nav-item .nav-badge.birthday-badge {
+  background: #e7f2ea !important;
+  color: #145c36 !important;
+  border-color: #cfe3d6 !important;
+}
+
+/* --- contadores del menú: rojo suave (gana a la regla vieja) --- */
+.sidebar .nav-item .nav-badge,
+.sidebar .nav-item .nav-badge.alert-badge,
+.sidebar .nav-item .nav-badge.task-badge,
+.sidebar .nav-item.active .nav-badge,
+.sidebar .side-badge {
+  background: #fdeeeb !important;
+  color: #b32412 !important;
+}
+.sidebar .nav-item .nav-badge.birthday-badge,
+.sidebar .nav-item.active .nav-badge.birthday-badge {
+  background: #e7f2ea !important;
+  color: #145c36 !important;
+}
+
+/* la etiqueta "REPORTE" quedaba suelta, sin nada debajo */
+.sidebar .side-label { display: none !important; }
