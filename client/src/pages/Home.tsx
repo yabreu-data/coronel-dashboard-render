@@ -6015,9 +6015,13 @@ function BirthdayPage({
       <div className="page-intro birthday-page-intro">
         <div>
           <Pill tone="orange">🎂 CUMPLEAÑOS</Pill>
-          <h2>Felicita a tus clientes <span aria-hidden="true">🎂</span></h2>
+          <h2>Felicita a tus clientes antes de que se olviden de ti.</h2>
           <p>
-            Saluda por WhatsApp, registra si vino e insiste solo con quien falta.
+            {items.length} personas tienen cumpleaños registrados y{" "}
+            {items.filter(item => item.days >= 0 && item.days <= 7).length}{" "}
+            caen esta semana,{" "}
+            {items.filter(item => item.days === 0).length} de ellas hoy. Un
+            mensaje a tiempo vale más que un descuento.
           </p>
         </div>
         <div className="birthday-toolbar">

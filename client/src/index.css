@@ -11776,3 +11776,110 @@ html .bw-card.is-birthday-today .bw-name-link b {
   }
   html .bw-actions { grid-column: 1 / -1 !important; }
 }
+
+/* ============================================================
+   CUMPLEAÑOS · el hero con foto, como el inicio
+   ============================================================ */
+html .birthday-page-intro {
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-end !important;
+  gap: 18px !important;
+  min-height: 320px !important;
+  padding: 34px 36px !important;
+  margin-bottom: 18px !important;
+  border-radius: 26px !important;
+  background-image: url("/fotos/banda.jpg") !important;
+  background-size: cover !important;
+  background-position: center !important;
+  box-shadow: 0 20px 44px -28px rgba(11, 46, 28, .45) !important;
+}
+
+html .birthday-page-intro::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background: linear-gradient(
+    96deg,
+    rgba(6, 26, 13, .96) 0%,
+    rgba(6, 26, 13, .90) 42%,
+    rgba(6, 26, 13, .48) 70%,
+    rgba(6, 26, 13, .08) 100%
+  ) !important;
+}
+
+html .birthday-page-intro h2 {
+  max-width: 620px !important;
+  color: #ffffff !important;
+  font-size: clamp(26px, 3vw, 40px) !important;
+  line-height: 1.08 !important;
+  text-wrap: balance;
+}
+
+html .birthday-page-intro p {
+  max-width: 480px !important;
+  color: rgba(255, 255, 255, .86) !important;
+  font-size: 13.5px !important;
+  line-height: 1.7 !important;
+}
+
+/* la barra de meses, sobre la foto y en claro */
+html .birthday-page-intro .birthday-toolbar {
+  background: rgba(255, 255, 255, .14) !important;
+  border: 1px solid rgba(255, 255, 255, .28) !important;
+  backdrop-filter: blur(6px);
+  box-shadow: none !important;
+}
+
+html .birthday-page-intro .birthday-toolbar-month { color: #ffffff !important; }
+html .birthday-page-intro .birthday-toolbar-arrow { color: #ffffff !important; }
+html .birthday-page-intro .birthday-toolbar-arrow:hover {
+  background: rgba(255, 255, 255, .2) !important;
+}
+html .birthday-page-intro .birthday-toolbar-action { color: rgba(255, 255, 255, .84) !important; }
+html .birthday-page-intro .birthday-toolbar-action:hover {
+  background: rgba(255, 255, 255, .16) !important;
+  color: #ffffff !important;
+}
+html .birthday-page-intro .birthday-toolbar-action.active {
+  background: #fdfbf5 !important;
+  color: var(--v1-verde) !important;
+}
+
+/* la tarjeta de resumen se reemplaza por la franja de cifras */
+html .birthday-command { display: none !important; }
+
+/* ============================================================
+   FUERA LOS BOTONES FLOTANTES (compacto / arriba)
+   ============================================================ */
+html .floating-tools { display: none !important; }
+
+@media (max-width: 900px) {
+  html .birthday-page-intro {
+    min-height: 0 !important;
+    padding: 22px 20px !important;
+    border-radius: 22px !important;
+  }
+  html .birthday-page-intro::after {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 26, 13, .62) 0%,
+      rgba(6, 26, 13, .88) 46%,
+      rgba(6, 26, 13, .97) 100%
+    ) !important;
+  }
+  html .birthday-page-intro h2 { font-size: 24px !important; }
+}
+
+/* el mes del hero: sin pastilla blanca detras */
+html .birthday-page-intro .birthday-toolbar-month {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+}
