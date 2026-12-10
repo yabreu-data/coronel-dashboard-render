@@ -1419,7 +1419,6 @@ export default function Home() {
   const [exportPreview, setExportPreview] = useState<ExportPreviewData | null>(null);
   const isSearching = Boolean(search.trim());
   const showGlobalFilters = [
-    "overview",
     "priorities",
     "clients",
     "voice",
@@ -6354,8 +6353,8 @@ function Overview({
             <UnderlinedProblem text={story.headline} problem={story.problem} />
           </h2>
           <p className="ini-bajada">
-            De <b>{records.length} encuestas</b> este mes, <b>{positivePct}%</b>{" "}
-            salieron contentas. El sabor y la cocción aparecen en{" "}
+            De <b>{records.length} {records.length === 1 ? "encuesta" : "encuestas"}</b>{" "}
+            este mes, <b>{positivePct}%</b> salieron contentas. El sabor y la cocción aparecen en{" "}
             {complainTotal} comentarios, y hay <b>{riskCount} clientes</b>{" "}
             esperando tu llamada.
           </p>
@@ -6434,7 +6433,8 @@ function Overview({
 
       <section className="overview-datos" aria-label="Resumen del período">
         <span>
-          <b>{records.length}</b> encuestas
+          <b>{records.length}</b>{" "}
+          {records.length === 1 ? "encuesta" : "encuestas"}
         </span>
         <span>
           <b>{positivePct}%</b> positivas
