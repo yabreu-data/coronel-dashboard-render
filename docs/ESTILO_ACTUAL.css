@@ -5762,3 +5762,134 @@ button.bw-date b, button.bw-date small { color: #8a5717 !important; }
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* ============================================================
+   CORONEL · ESTILO APROBADO (base)
+   Tipografía, paleta y patrón. Se aplica a toda la app.
+   ============================================================ */
+:root{
+  /* fuera el marrón: lo "regular" pasa a verde salvia */
+  --yellow: #8aa79a;
+  --canvas: #fdfbf5;
+  --surface: #ffffff;
+  --line: #e8e4d8;
+
+  --v1-crema: #fdfbf5;
+  --v1-linea: #e8e4d8;
+  --v1-verde: #145c36;
+  --v1-verde-600: #1d7a4c;
+  --v1-rojo: #e02f1b;
+  --v1-salvia: #8aa79a;
+  --v1-sombra-suave: 0 10px 26px -20px rgba(11,46,28,.38);
+  --v1-sombra: 0 20px 44px -28px rgba(11,46,28,.45), 0 4px 14px -8px rgba(11,46,28,.12);
+}
+
+/* ---------- tipografía ---------- */
+body,
+.app-shell,
+button, input, select, textarea {
+  font-family: "Figtree", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif !important;
+}
+
+h1, h2, h3, h4,
+.command-greeting,
+.panel-head h3,
+.story-band-title,
+.pulse-percent,
+.stat-card strong,
+.today-open-count,
+.quality-human-lead,
+.loading-screen h2 {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  letter-spacing: -.02em;
+}
+
+/* las etiquetas pequeñas encima de los títulos ya no se usan */
+.eyebrow { display: none !important; }
+
+/* ---------- patrón de Coronel en el fondo ---------- */
+.content {
+  position: relative;
+  background-color: var(--v1-crema);
+}
+.content::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url("/patron-coronel.png");
+  background-size: 760px auto;
+  background-repeat: repeat;
+  opacity: .10;
+  mix-blend-mode: multiply;
+}
+.content > * { position: relative; z-index: 1; }
+
+/* ---------- superficies ---------- */
+.panel,
+.command-center,
+.story-band,
+.today-panel,
+.pulse-card {
+  border-radius: 20px !important;
+  border: 1px solid var(--v1-linea) !important;
+  box-shadow: var(--v1-sombra-suave) !important;
+  background: #ffffff !important;
+}
+
+.insight-warning { border-top-color: var(--v1-salvia) !important; }
+
+/* ============================================================
+   CORONEL · ACCIONES PRINCIPALES EN VERDE
+   El rojo queda solo para lo que de verdad es un problema.
+   ============================================================ */
+.btn-rojo,
+.quick-call-button,
+.command-primary,
+button[class*="bg-primary"] {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 12px 26px -18px rgba(20, 92, 54, .95) !important;
+}
+
+.btn-rojo:hover:not(:disabled),
+.btn-rojo:hover,
+.quick-call-button:hover,
+.command-primary:hover,
+button[class*="bg-primary"]:hover {
+  background: var(--v1-verde-600) !important;
+  border-color: var(--v1-verde-600) !important;
+}
+
+/* lo destructivo sí se queda rojo */
+.account-action.delete,
+.btn-rojo.delete,
+button.danger {
+  background: var(--v1-rojo) !important;
+  border-color: var(--v1-rojo) !important;
+}
+.account-action.delete:hover,
+.btn-rojo.delete:hover,
+button.danger:hover {
+  background: #b82311 !important;
+  border-color: #b82311 !important;
+}
+
+/* menú lateral: el activo se marca en verde */
+.nav-item.active {
+  border-left-color: var(--v1-verde) !important;
+  background: #f1f8f3 !important;
+}
+.nav-item.active,
+.nav-item.active svg {
+  color: var(--v1-verde) !important;
+}
+
+/* ---------- últimos toques de color ---------- */
+.pulse-bar i { background: #8aa79a !important; }
+.nav-section-label { color: var(--v1-verde) !important; border-left-color: var(--v1-verde) !important; }
+.nav-section-label::before { background: var(--v1-verde) !important; }
+.nav-section-label::after { border-color: var(--v1-verde) !important; }
