@@ -12666,3 +12666,114 @@ html .clients-birthday-panel button {
 }
 
 html .clients-birthday-panel h3 { font-size: 20px !important; }
+
+/* ============================================================
+   CLIENTES · cierre: cifras, píldora activa y frases
+   ============================================================ */
+
+/* la píldora activa (la app usa la clase "selected") */
+html .segment-tabs.clients-segments button.selected {
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .segment-tabs.clients-segments button.selected span {
+  background: rgba(255, 255, 255, .22) !important;
+  color: #ffffff !important;
+}
+
+/* la barra de cifras, como en Inicio */
+html .clientes-datos {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: baseline !important;
+  margin: 0 0 16px !important;
+  border-top: 1px solid var(--v1-linea) !important;
+  border-bottom: 1px solid var(--v1-linea) !important;
+}
+
+html .clientes-datos > span {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  padding: 14px 30px !important;
+  border-right: 1px solid var(--v1-linea) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--muted) !important;
+}
+
+html .clientes-datos > span:last-child { border-right: 0 !important; }
+
+html .clientes-datos b {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 23px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.03em !important;
+  color: var(--v1-verde) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html .clientes-datos b.alerta { color: var(--v1-rojo) !important; }
+
+/* las etiquetas MALO / REGULAR */
+html .clients-row .pill {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: .06em !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+}
+
+/* el panel de frases */
+html .clientes-frases {
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--v1-sombra-suave) !important;
+  padding: 18px 20px !important;
+}
+
+html .clientes-frases h3 {
+  margin: 0 0 12px !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: var(--ink) !important;
+}
+
+html .clientes-frases-lista {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+html .clientes-frase {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 7px 13px !important;
+  border-radius: 999px !important;
+  background: #f1f8f3 !important;
+  border: 1px solid #d9e9df !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #2c4034 !important;
+}
+
+html .clientes-frase b {
+  color: var(--v1-verde) !important;
+  font-weight: 800 !important;
+}
+
+@media (max-width: 900px) {
+  html .clientes-datos > span {
+    flex: 1 1 44% !important;
+    justify-content: center !important;
+    padding: 11px 0 !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--v1-linea) !important;
+  }
+  html .clientes-datos b { font-size: 20px !important; }
+}

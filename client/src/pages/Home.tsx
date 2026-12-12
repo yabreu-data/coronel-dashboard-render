@@ -8232,6 +8232,25 @@ function Clients({
         </div>
       </section>
 
+      <section className="clientes-datos" aria-label="Resumen de clientes">
+        <span>
+          <b>{profiles.length}</b> clientes
+        </span>
+        <span>
+          <b className="alerta">
+            {profiles.filter(p => p.segment === "En riesgo").length}
+          </b>{" "}
+          por recuperar
+        </span>
+        <span>
+          <b>{profiles.filter(p => p.segment === "Recurrente").length}</b>{" "}
+          repiten
+        </span>
+        <span>
+          <b>{profiles.filter(p => p.segment === "Nuevo").length}</b> primera vez
+        </span>
+      </section>
+
       <BusinessGuide
         title="Cómo usar tus clientes"
         steps={[
@@ -8303,16 +8322,22 @@ function Clients({
                             <b>{profile.name}</b>
                             <Pill
                               tone={
-                                profile.segment === "En riesgo"
+                                clean(profile.quality) === "malo"
                                   ? "red"
-                                  : profile.segment === "Fiel"
-                                    ? "green"
-                                    : profile.segment === "Recurrente"
-                                      ? "purple"
+                                  : clean(profile.quality) === "regular"
+                                    ? "orange"
+                                    : clean(profile.quality) === "bueno"
+                                      ? "green"
                                       : "blue"
                               }
                             >
-                              {segmentLabelFor(profile.segment)}
+                              {clean(profile.quality) === "malo"
+                                ? "MALO"
+                                : clean(profile.quality) === "regular"
+                                  ? "REGULAR"
+                                  : clean(profile.quality) === "bueno"
+                                    ? "BUENO"
+                                    : "SIN DATO"}
                             </Pill>
                           </span>
                           <small>
@@ -8336,7 +8361,7 @@ function Clients({
                         </span>
                         <span className="clients-row-action">
                           <Phone size={14} />
-                          <span className="clients-row-action-label">Registrar</span>
+                          <span className="clients-row-action-label">Llamar</span>
                         </span>
                       </button>
                     );
@@ -8432,7 +8457,51 @@ function Clients({
             ))}
           </section>
           )}
-        </aside>
+        
+          <section className="panel clientes-frases">
+            <div className="panel-head">
+              <div>
+                <h3>Frases que se repiten</h3>
+              </div>
+            </div>
+            <div className="clientes-frases-lista">
+              {(() => {
+                const frasesClave = [
+                  "buena atención",
+                  "buen servicio",
+                  "mucha higiene",
+                  "estoy contenta",
+                  "muy rico",
+                  "mala atención",
+                  "demora",
+                  "sabor",
+                ];
+                const cuenta = new Map<string, number>();
+                profiles.forEach(p => {
+                  const texto = (p.comment || "").toLowerCase();
+                  if (!texto) return;
+                  frasesClave.forEach(frase => {
+                    if (texto.includes(frase)) {
+                      cuenta.set(frase, (cuenta.get(frase) ?? 0) + 1);
+                    }
+                  });
+                });
+                const top = Array.from(cuenta.entries())
+                  .filter(([, n]) => n >= 2)
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 4);
+                if (!top.length) {
+                  return <small className="muted">Aún no hay frases repetidas.</small>;
+                }
+                return top.map(([frase, n]) => (
+                  <span className="clientes-frase" key={frase}>
+                    {frase} <b>{n}</b>
+                  </span>
+                ));
+              })()}
+            </div>
+          </section>
+</aside>
       </div>
       {selected && (
         <CallLogForm
