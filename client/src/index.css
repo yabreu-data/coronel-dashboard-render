@@ -12067,3 +12067,101 @@ html .birthday-playbook-col b {
     border-radius: 20px !important;
   }
 }
+
+/* ============================================================
+   CUMPLEAÑOS · tarjeta con el muñequito a la derecha
+   y los botones abajo, como el prototipo
+   ============================================================ */
+html .bw-card {
+  grid-template-columns: minmax(0, 1fr) 52px !important;
+  align-items: start !important;
+  gap: 10px !important;
+}
+
+html .bw-card .party-pal {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: end !important;
+  align-self: start !important;
+  width: 52px !important;
+  height: 58px !important;
+}
+
+html .bw-card-top {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: start !important;
+  row-gap: 10px !important;
+}
+
+html .bw-actions {
+  grid-column: 1 / -1 !important;
+  margin-top: 6px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid var(--v1-linea) !important;
+}
+
+html .bw-action { flex: 1 1 auto !important; justify-content: center !important; }
+
+/* ============================================================
+   CUMPLEAÑOS · la barra de insight, visible
+   ============================================================ */
+html .birthday-command {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+  flex-wrap: wrap !important;
+  margin: 0 0 16px !important;
+  padding: 16px 22px !important;
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--v1-sombra-suave);
+}
+
+html .birthday-command-copy h3,
+html .birthday-command-copy b {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  color: var(--ink) !important;
+  letter-spacing: -.02em !important;
+}
+
+html .birthday-command-copy p,
+html .birthday-command-copy small {
+  margin: 3px 0 0 !important;
+  font-size: 12px !important;
+  color: var(--muted) !important;
+}
+
+html .birthday-command-stats {
+  display: flex !important;
+  gap: 0 !important;
+  border: 0 !important;
+}
+
+html .birthday-command-stats > * {
+  min-width: 96px !important;
+  padding: 2px 20px !important;
+  border: 0 !important;
+  border-right: 1px solid var(--v1-linea) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+html .birthday-command-stats > *:last-child { border-right: 0 !important; }
+
+/* ============================================================
+   el patrón del fondo, un poco más visible
+   ============================================================ */
+html .content::before { opacity: .30 !important; }
+
+@media (max-width: 900px) {
+  html .bw-actions { flex-wrap: wrap !important; }
+  html .birthday-command { padding: 14px 16px !important; }
+  html .birthday-command-stats > * { min-width: 0 !important; padding: 2px 12px !important; }
+}

@@ -5866,10 +5866,10 @@ function BirthdayPlaybook() {
       <div className="panel-head birthday-playbook-head">
         <div>
           <p className="eyebrow">PROTOCOLO DE CUMPLEAÑOS</p>
-          <h3>Qué hacer en cada momento: mes, semana y día</h3>
+          <h3>Qué decir en cada momento sin sonar a promoción</h3>
           <small className="muted">
-            Guía para el equipo: cuándo contactar, por qué canal, qué decir y qué
-            evitar. Responsable: cajera en horario de baja demanda.
+            Mes: recordar. Semana: reservar. Día: felicitar. Después: agradecer y
+              registrar si vino.
           </small>
         </div>
         <button
