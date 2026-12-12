@@ -12528,3 +12528,8 @@ html .bw-card-foot button:not(.bw-action) {
   color: #145c36 !important;
   font-weight: 700 !important;
 }
+
+/* la segunda parte del titular, en un tono mas suave */
+html .birthday-page-intro h2 .titular-suave {
+  color: #a9cdb8 !important;
+}

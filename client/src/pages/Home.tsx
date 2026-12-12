@@ -6044,7 +6044,12 @@ function BirthdayPage({
       <div className="page-intro birthday-page-intro">
         <div>
           <Pill tone="orange">🎂 CUMPLEAÑOS</Pill>
-          <h2>Felicita a tus clientes antes de que se olviden de ti.</h2>
+          <h2>
+            Felicita a tus clientes{" "}
+            <span className="titular-suave">
+              antes de que se olviden de ti.
+            </span>
+          </h2>
           <p>
             {items.length} personas tienen cumpleaños registrados y{" "}
             {items.filter(item => item.days >= 0 && item.days <= 7).length}{" "}
