@@ -12533,3 +12533,136 @@ html .bw-card-foot button:not(.bw-action) {
 html .birthday-page-intro h2 .titular-suave {
   color: #a9cdb8 !important;
 }
+
+/* ============================================================
+   CLIENTES · ajustes para igualar el prototipo
+   ============================================================ */
+
+/* 1 · en Clientes el panel de cumpleaños va sin muñequitos */
+html .clients-birthday-panel .party-pal,
+html .clients-side .party-pal { display: none !important; }
+
+/* 2 · la barra de filtros, en un contenedor blanco redondeado */
+html .segment-tabs.clients-segments {
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 999px !important;
+  padding: 6px !important;
+  gap: 4px !important;
+  box-shadow: var(--v1-sombra-suave) !important;
+  display: inline-flex !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+}
+
+html .segment-tabs.clients-segments::-webkit-scrollbar { height: 0; }
+
+html .segment-tabs.clients-segments button {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  padding: 8px 14px !important;
+  white-space: nowrap !important;
+}
+
+html .segment-tabs.clients-segments button.active,
+html .segment-tabs.clients-segments button.is-active,
+html .segment-tabs.clients-segments button[aria-selected="true"],
+html .segment-tabs.clients-segments button[aria-pressed="true"] {
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+/* el contador dentro de la píldora activa, en claro */
+html .segment-tabs.clients-segments button.active *,
+html .segment-tabs.clients-segments button.is-active * {
+  background: rgba(255, 255, 255, .22) !important;
+  color: #ffffff !important;
+}
+
+/* 3 · las tarjetas: etiqueta arriba a la derecha y botón pequeño debajo */
+html .clients-row {
+  position: relative !important;
+  padding-right: 96px !important;
+}
+
+html .clients-row-title { align-items: baseline !important; gap: 8px !important; }
+
+html .clients-row-title > span,
+html .clients-row .clients-row-badge {
+  margin-left: auto !important;
+  text-transform: uppercase !important;
+  letter-spacing: .05em !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+}
+
+/* la cita del cliente, en cursiva como el prototipo */
+html .clients-last-comment {
+  font-style: italic !important;
+  color: #4a5d53 !important;
+}
+
+/* el botón de llamar, pequeño y claro */
+html .clients-row-action {
+  position: absolute !important;
+  right: 12px !important;
+  bottom: 12px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 7px 16px !important;
+  background: #f1f8f3 !important;
+  color: var(--v1-verde) !important;
+  border: 1px solid #cfe3d6 !important;
+  box-shadow: none !important;
+}
+
+html .clients-row-action:hover {
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .clients-row-action,
+html .clients-row-action * { color: var(--v1-verde) !important; }
+
+html .clients-row-action:hover,
+html .clients-row-action:hover * { color: #ffffff !important; }
+
+/* 4 · menos ruido: fuera la guía "¿Cómo uso esta página?" */
+html .business-guide { display: none !important; }
+
+/* 5 · el título de la lista */
+html .clients-list-panel h3 {
+  font-size: 23px !important;
+  font-weight: 700 !important;
+}
+
+html .clients-list-note { font-size: 11.5px !important; color: var(--muted) !important; }
+
+@media (max-width: 900px) {
+  html .clients-row { padding-right: 14px !important; }
+  html .clients-row-action {
+    position: static !important;
+    margin-top: 8px !important;
+  }
+}
+
+/* el selector Semana / Mes del panel, en una sola linea */
+html .clients-birthday-panel .panel-head,
+html .clients-birthday-panel > div:first-child {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  flex-wrap: nowrap !important;
+}
+
+html .clients-birthday-panel button {
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+html .clients-birthday-panel h3 { font-size: 20px !important; }
