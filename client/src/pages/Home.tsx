@@ -5957,6 +5957,18 @@ function BirthdayPage({
   );
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
+  const calendarRef = useRef<HTMLElement | null>(null);
+
+  // al abrir el calendario, se baja solo para que se vea
+  useEffect(() => {
+    if (!showCalendar) return;
+    const el = calendarRef.current;
+    if (!el) return;
+    const id = window.setTimeout(() => {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [showCalendar]);
   const [showAllBirthdays, setShowAllBirthdays] = useState(true);
   const items = useMemo(
     () =>
@@ -6086,7 +6098,10 @@ function BirthdayPage({
       />
 
       {showCalendar && (
-        <section className="panel birthday-calendar-panel birthday-calendar-compact">
+        <section
+          className="panel birthday-calendar-panel birthday-calendar-compact"
+          ref={calendarRef}
+        >
           <div className="panel-head birthday-calendar-head">
             <div>
               <p className="eyebrow">CALENDARIO DEL MES</p>
