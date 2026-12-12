@@ -954,7 +954,8 @@ export default function Home() {
     {}
   );
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const compactMode = Boolean(compactByPage[page]);
+  // la vista compacta se retiró: nunca debe ocultar bloques como el calendario
+  const compactMode = Boolean(compactByPage[page]) && false;
   const setCompactMode = (value: boolean) => {
     setCompactByPage(current => ({ ...current, [page]: value }));
   };

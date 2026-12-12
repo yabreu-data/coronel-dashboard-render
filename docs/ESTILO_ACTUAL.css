@@ -7988,3 +7988,236 @@ html .content::before { opacity: .30 !important; }
   html .birthday-command { padding: 14px 16px !important; }
   html .birthday-command-stats > * { min-width: 0 !important; padding: 2px 12px !important; }
 }
+
+/* el calendario debe abrirse aunque la vista compacta esté activa */
+html .app-shell.is-compact .birthday-calendar-panel {
+  display: block !important;
+}
+
+/* ============================================================
+   CLIENTES · el estilo del prototipo
+   ============================================================ */
+
+/* 1 · el hero con foto */
+html .clients-command {
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  min-height: 220px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 30px 34px !important;
+  margin-bottom: 16px !important;
+  border: 0 !important;
+  border-radius: 26px !important;
+  background-image: url("/fotos/banda.jpg") !important;
+  background-size: cover !important;
+  background-position: center !important;
+  box-shadow: 0 20px 44px -28px rgba(11, 46, 28, .45) !important;
+}
+
+html .clients-command::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background: linear-gradient(
+    96deg,
+    rgba(6, 26, 13, .95) 0%,
+    rgba(6, 26, 13, .88) 44%,
+    rgba(6, 26, 13, .42) 72%,
+    rgba(6, 26, 13, .05) 100%
+  ) !important;
+}
+
+html .clients-command h2,
+html .clients-command .clients-command-copy h2,
+html .clients-command .clients-command-copy b {
+  margin: 0 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: clamp(26px, 3vw, 38px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -.03em !important;
+  line-height: 1.1 !important;
+  color: #ffffff !important;
+  text-wrap: balance;
+}
+
+html .clients-command p,
+html .clients-command small {
+  max-width: 500px !important;
+  margin: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+  color: rgba(255, 255, 255, .86) !important;
+}
+
+html .clients-command .eyebrow,
+html .clients-command .pill { display: none !important; }
+
+/* 2 · las píldoras de filtro */
+html .segment-tabs.clients-segments {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin: 0 0 16px !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+}
+
+html .segment-tabs.clients-segments button {
+  padding: 9px 16px !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  color: var(--muted) !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+
+html .segment-tabs.clients-segments button:hover {
+  border-color: #cfe3d6 !important;
+  color: var(--v1-verde) !important;
+}
+
+html .segment-tabs.clients-segments button.active {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .segment-tabs.clients-segments button.active * { color: #ffffff !important; }
+
+/* 3 · cada cliente, como tarjeta */
+html .clients-list { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+
+html .clients-row {
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 16px !important;
+  padding: 12px 14px !important;
+  box-shadow: var(--v1-sombra-suave) !important;
+  gap: 12px !important;
+}
+
+html .clients-row.is-risk { border-color: #f0d9d3 !important; }
+
+html .clients-row:hover { border-color: #cfe3d6 !important; }
+
+/* la foto del cliente en vez de las iniciales */
+html .clients-avatar {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 50% !important;
+  background-size: cover !important;
+  background-position: center !important;
+  color: transparent !important;
+  font-size: 0 !important;
+  box-shadow: 0 0 0 1px var(--v1-linea) !important;
+  text-indent: -999px !important;
+  overflow: hidden !important;
+}
+
+html .clients-row:nth-child(4n + 1) .clients-avatar { background-image: url("/fotos/cliente-1.jpg") !important; }
+html .clients-row:nth-child(4n + 2) .clients-avatar { background-image: url("/fotos/cliente-2.jpg") !important; }
+html .clients-row:nth-child(4n + 3) .clients-avatar { background-image: url("/fotos/cliente-3.jpg") !important; }
+html .clients-row:nth-child(4n + 4) .clients-avatar { background-image: url("/fotos/cliente-4.jpg") !important; }
+
+html .clients-row-title b { font-size: 14.5px !important; color: var(--ink) !important; }
+html .clients-row-meta,
+html .clients-last-comment { font-size: 12px !important; color: var(--muted) !important; }
+html .clients-last-comment { font-style: italic !important; }
+
+/* el botón de llamar, en verde */
+html .clients-row-action {
+  padding: 9px 15px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+
+html .clients-row-action:hover { background: var(--v1-verde-600) !important; }
+html .clients-row-action,
+html .clients-row-action * { color: #ffffff !important; }
+
+/* 4 · el panel de cumpleaños al costado */
+html .clients-birthday-panel {
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--v1-sombra-suave) !important;
+}
+
+html .clients-birthday-panel h3,
+html .clients-birthday-panel b {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  color: var(--ink) !important;
+}
+
+html .clients-side { gap: 14px !important; }
+
+html .clients-list-panel {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+html .clients-list-panel h3 {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 24px !important;
+  letter-spacing: -.025em !important;
+  color: var(--ink) !important;
+}
+
+@media (max-width: 900px) {
+  html .clients-command {
+    min-height: 0 !important;
+    padding: 22px 20px !important;
+    border-radius: 22px !important;
+  }
+  html .clients-command h2 { font-size: 24px !important; }
+  html .clients-row { padding: 11px 12px !important; }
+}
+
+/* el texto del hero va sobre la foto, sin caja blanca */
+html .clients-command .clients-command-copy,
+html .clients-command > div {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  max-width: 640px !important;
+}
+
+html .clients-command .clients-command-copy * { color: #ffffff !important; }
+html .clients-command .clients-command-copy p,
+html .clients-command .clients-command-copy small { color: rgba(255, 255, 255, .86) !important; }
+
+/* la píldora activa, bien marcada */
+html .segment-tabs.clients-segments button.active,
+html .segment-tabs.clients-segments button.is-active,
+html .segment-tabs.clients-segments button[aria-selected="true"],
+html .segment-tabs.clients-segments button[aria-pressed="true"] {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .segment-tabs.clients-segments button.active *,
+html .segment-tabs.clients-segments button.is-active *,
+html .segment-tabs.clients-segments button[aria-selected="true"] *,
+html .segment-tabs.clients-segments button[aria-pressed="true"] * {
+  color: #ffffff !important;
+  background: transparent !important;
+}
