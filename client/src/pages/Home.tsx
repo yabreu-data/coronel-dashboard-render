@@ -5960,13 +5960,22 @@ function BirthdayPage({
   const calendarRef = useRef<HTMLElement | null>(null);
 
   // al abrir el calendario, se baja solo para que se vea
+  // (el dashboard usa un contenedor propio con scroll, no la ventana)
   useEffect(() => {
     if (!showCalendar) return;
-    const el = calendarRef.current;
-    if (!el) return;
     const id = window.setTimeout(() => {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 120);
+      const el = calendarRef.current;
+      if (!el) return;
+      const destino = el.getBoundingClientRect().top;
+      const scroller = document.querySelector(".main-area");
+      if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
+        scroller.scrollBy({ top: destino - 10, behavior: "smooth" });
+      } else {
+        window.scrollBy({ top: destino - 10, behavior: "smooth" });
+      }
+      el.classList.add("calendario-nuevo");
+      window.setTimeout(() => el.classList.remove("calendario-nuevo"), 1400);
+    }, 160);
     return () => window.clearTimeout(id);
   }, [showCalendar]);
   const [showAllBirthdays, setShowAllBirthdays] = useState(true);
