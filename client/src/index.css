@@ -12777,3 +12777,68 @@ html .clientes-frase b {
   }
   html .clientes-datos b { font-size: 20px !important; }
 }
+
+/* ============================================================
+   CUMPLEAÑOS · diseño festivo de fondo, sin dibujos de ositos
+   ============================================================ */
+
+/* 1 · fuera los muñequitos de las tarjetas */
+html .bw-card .party-pal { display: none !important; }
+
+/* 2 · la tarjeta ocupa todo el ancho (ya no hay columna del muñeco) */
+html .bw-card {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+html .bw-card-top { grid-column: 1 !important; }
+
+/* 3 · el fondo festivo: confeti y destellos muy suaves */
+html .bw-card::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background-image:
+    radial-gradient(circle at 14px 16px, rgba(32, 141, 86, .20) 0 2.6px, transparent 3.2px),
+    radial-gradient(circle at 62px 38px, rgba(224, 47, 27, .16) 0 2.2px, transparent 2.8px),
+    radial-gradient(circle at 104px 14px, rgba(217, 155, 43, .22) 0 2.6px, transparent 3.2px),
+    radial-gradient(circle at 38px 74px, rgba(32, 141, 86, .14) 0 2px, transparent 2.6px),
+    radial-gradient(circle at 128px 62px, rgba(32, 141, 86, .16) 0 2.4px, transparent 3px),
+    radial-gradient(circle at 86px 92px, rgba(224, 47, 27, .12) 0 2px, transparent 2.6px);
+  background-size: 148px 112px;
+  background-repeat: repeat;
+  opacity: .9;
+}
+
+/* las serpentinas: dos arcos tenues en la esquina */
+html .bw-card::after {
+  content: "" !important;
+  position: absolute !important;
+  top: -34px !important;
+  right: -34px !important;
+  width: 128px !important;
+  height: 128px !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  border-radius: 50% !important;
+  border: 10px solid rgba(32, 141, 86, .07) !important;
+  box-shadow: 0 0 0 16px rgba(217, 155, 43, .05) !important;
+  background: none !important;
+}
+
+/* el contenido, por encima del festivo */
+html .bw-card > * { position: relative !important; z-index: 1 !important; }
+
+/* en la tarjeta del día, el festivo se nota un poco más */
+html .bw-card.bw-card-dia::before,
+html .bw-card.is-birthday-today::before { opacity: 1; }
+
+html .bw-card.is-birthday-today::after {
+  border-color: rgba(20, 92, 54, .10) !important;
+  box-shadow: 0 0 0 16px rgba(32, 141, 86, .07) !important;
+}
+
+/* los bloques internos no deben tapar el festivo */
+html .bw-card .bw-main,
+html .bw-card .bw-card-foot { background: transparent !important; }
