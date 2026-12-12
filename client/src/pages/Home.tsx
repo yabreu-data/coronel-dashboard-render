@@ -5959,19 +5959,26 @@ function BirthdayPage({
   const [showCalendar, setShowCalendar] = useState(false);
   const calendarRef = useRef<HTMLElement | null>(null);
 
-  // al abrir el calendario, se baja solo para que se vea
-  // (el dashboard usa un contenedor propio con scroll, no la ventana)
+  // al abrir el calendario, se baja solo para que se vea.
+  // Brave ignora el desplazamiento suave dentro de contenedores, así que se
+  // mueve el scroll de forma directa: funciona igual en todos los navegadores.
   useEffect(() => {
     if (!showCalendar) return;
     const id = window.setTimeout(() => {
       const el = calendarRef.current;
       if (!el) return;
-      const destino = el.getBoundingClientRect().top;
       const scroller = document.querySelector(".main-area");
-      if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
-        scroller.scrollBy({ top: destino - 10, behavior: "smooth" });
+      const usaContenedor =
+        scroller instanceof HTMLElement &&
+        scroller.scrollHeight > scroller.clientHeight + 4;
+      if (usaContenedor && scroller instanceof HTMLElement) {
+        const caja = scroller.getBoundingClientRect();
+        const destino =
+          scroller.scrollTop + el.getBoundingClientRect().top - caja.top - 10;
+        scroller.scrollTop = Math.max(0, destino);
       } else {
-        window.scrollBy({ top: destino - 10, behavior: "smooth" });
+        const destino = window.scrollY + el.getBoundingClientRect().top - 10;
+        window.scrollTo(0, Math.max(0, destino));
       }
       el.classList.add("calendario-nuevo");
       window.setTimeout(() => el.classList.remove("calendario-nuevo"), 1400);
