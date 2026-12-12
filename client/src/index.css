@@ -12398,3 +12398,133 @@ html .segment-tabs.clients-segments button[aria-pressed="true"] * {
   color: #ffffff !important;
   background: transparent !important;
 }
+
+/* ============================================================
+   CUMPLEAÑOS · jerarquía por urgencia
+   Antes todo era blanco y plano: ahora el color dice qué atender
+   primero. Cuanto más cerca el cumpleaños, más verde la tarjeta.
+   ============================================================ */
+
+/* CUMPLE HOY · el que manda */
+html .bw-card.is-birthday-today {
+  background: linear-gradient(135deg, #cfe9d9 0%, #e9f6ee 46%, #ffffff 100%) !important;
+  border-color: #6bb689 !important;
+  border-left: 5px solid #145c36 !important;
+  box-shadow: 0 18px 34px -22px rgba(11, 46, 28, .6) !important;
+}
+
+/* 0-3 DÍAS · verde claro pero presente */
+html .bw-card.bw-card-dia {
+  background: linear-gradient(135deg, #e6f4eb 0%, #f5fbf7 58%, #ffffff 100%) !important;
+  border-color: #bcdcc8 !important;
+  border-left: 5px solid #2f8f5b !important;
+}
+
+/* 4-7 DÍAS · un paso más suave */
+html .bw-card.bw-card-semana {
+  background: linear-gradient(135deg, #f2faf5 0%, #fbfefc 60%, #ffffff 100%) !important;
+  border-color: #d5e8dc !important;
+  border-left: 5px solid #8fc7a5 !important;
+}
+
+/* 8-30 DÍAS · sobrio, para que destaque lo urgente */
+html .bw-card.bw-card-mes {
+  background: #ffffff !important;
+  border-color: var(--v1-linea) !important;
+  border-left: 5px solid #dfe4e0 !important;
+}
+
+/* SEGUIMIENTO · ámbar, porque ya pasó */
+html .bw-card.bw-card-seguimiento {
+  background: linear-gradient(135deg, #fdf4e4 0%, #fffdf9 60%, #ffffff 100%) !important;
+  border-color: #eddcba !important;
+  border-left: 5px solid #d99b2b !important;
+}
+
+/* ---------- más contraste en el texto ---------- */
+html .bw-card .bw-name-link b {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #0a120d !important;
+}
+
+html .bw-card.is-birthday-today .bw-name-link b {
+  color: #0f4a2c !important;
+  font-size: 15.5px !important;
+}
+
+html .bw-card .bw-meta {
+  font-size: 12.5px !important;
+  color: #3d5147 !important;
+  font-weight: 500 !important;
+}
+
+/* ---------- la ficha de fecha, según la urgencia ---------- */
+html .bw-card.is-birthday-today .bw-date,
+html .bw-card.bw-card-dia .bw-date {
+  background: #145c36 !important;
+  border-color: #145c36 !important;
+}
+
+html .bw-card.is-birthday-today .bw-date b,
+html .bw-card.is-birthday-today .bw-date small,
+html .bw-card.bw-card-dia .bw-date b,
+html .bw-card.bw-card-dia .bw-date small {
+  color: #ffffff !important;
+}
+
+html .bw-card.bw-card-seguimiento .bw-date {
+  background: #fdefd6 !important;
+  border-color: #e8cf9f !important;
+}
+
+html .bw-card.bw-card-seguimiento .bw-date b { color: #8a5a1f !important; }
+
+/* ---------- etiquetas con peso ---------- */
+html .bw-days {
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: .05em !important;
+  text-transform: uppercase !important;
+  border: 1px solid transparent !important;
+}
+
+html .bw-days.is-today {
+  background: #145c36 !important;
+  border-color: #145c36 !important;
+  color: #ffffff !important;
+}
+
+html .bw-days.is-soon {
+  background: #fdefd6 !important;
+  border-color: #e8cf9f !important;
+  color: #8a5a1f !important;
+}
+
+html .bw-days.is-overdue {
+  background: #fdeeeb !important;
+  border-color: #f3d3cd !important;
+  color: #b32412 !important;
+}
+
+/* el encabezado de cada grupo, con su color */
+html .bw-group-dia > b,
+html .bw-group-dia .bw-group-title { color: #145c36 !important; }
+html .bw-group-seguimiento > b,
+html .bw-group-seguimiento .bw-group-title { color: #8a5a1f !important; }
+
+/* la fila de estado se lee mejor */
+html .bw-card .bw-status-select {
+  color: #2c4034 !important;
+  border-color: #d9e4dd !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+}
+
+html .bw-card-foot a,
+html .bw-card-foot button:not(.bw-action) {
+  color: #145c36 !important;
+  font-weight: 700 !important;
+}
