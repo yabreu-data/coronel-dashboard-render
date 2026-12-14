@@ -13577,3 +13577,6 @@ html .llamadas-filtros button.activo b {
   html .llamadas-filtros::-webkit-scrollbar { height: 0; }
   html .llamadas-filtros button { flex: 0 0 auto !important; }
 }
+
+/* el prototipo no tiene estos bloques: fuera para acercarnos */
+html .calls-agenda-panel { display: none !important; }
