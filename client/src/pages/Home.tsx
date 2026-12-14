@@ -8057,7 +8057,7 @@ function Clients({
           </button>
         </section>
         {selected && (
-          <CallLogForm
+          <ClientSheet
             profile={selected}
             logs={logs}
             onClose={() => setSelected(null)}
@@ -8112,7 +8112,7 @@ function Clients({
           )}
         </section>
         {selected && (
-          <CallLogForm
+          <ClientSheet
             profile={selected}
             logs={logs}
             onClose={() => setSelected(null)}
@@ -8165,7 +8165,7 @@ function Clients({
           )}
         </section>
         {selected && (
-          <CallLogForm
+          <ClientSheet
             profile={selected}
             logs={logs}
             onClose={() => setSelected(null)}
@@ -8215,7 +8215,7 @@ function Clients({
           )}
         </section>
         {selected && (
-          <CallLogForm
+          <ClientSheet
             profile={selected}
             logs={logs}
             onClose={() => setSelected(null)}
@@ -8547,11 +8547,11 @@ function Clients({
 </aside>
       </div>
       {selected && (
-        <CallLogForm
-          profile={selected}
-          logs={logs}
-          onClose={() => setSelected(null)}
-        />
+        <ClientSheet
+            profile={selected}
+            logs={logs}
+            onClose={() => setSelected(null)}
+          />
       )}
     </>
   );
@@ -8694,6 +8694,172 @@ function QuickCallPicker({
       </div>
     </div>,
     document.body
+  );
+}
+
+/**
+ * Ficha del cliente: primero quién es y qué dijo, después el historial y al
+ * final la acción. Antes se abría el formulario directamente y el equipo tenía
+ * que anotar una llamada sin saber qué había pasado antes.
+ */
+function ClientSheet({
+  profile,
+  logs,
+  onClose,
+}: {
+  profile: ClientProfile;
+  logs: CallLog[];
+  onClose: () => void;
+}) {
+  const [showForm, setShowForm] = useState(false);
+  const dialogRef = useDialogFocus(true, onClose);
+
+  const historial = logs
+    .filter(log => log.clientKey === profile.key)
+    .slice()
+    .sort(
+      (a, b) =>
+        new Date(b.callDate).getTime() - new Date(a.callDate).getTime()
+    )
+    .slice(0, 6);
+
+  const fecha = (valor: Date | string) =>
+    new Intl.DateTimeFormat("es-PE", {
+      day: "2-digit",
+      month: "short",
+    })
+      .format(new Date(valor))
+      .replace(".", "");
+
+  const iniciales =
+    profile.name
+      .split(" ")
+      .slice(0, 2)
+      .map(parte => parte.charAt(0))
+      .join("")
+      .toUpperCase() || "?";
+
+  const calidad = clean(profile.quality);
+  const etiquetaCalidad =
+    calidad === "malo"
+      ? "Malo"
+      : calidad === "regular"
+        ? "Regular"
+        : calidad === "bueno"
+          ? "Bueno"
+          : "Sin dato";
+
+  const telefono = (profile.phone || "").replace(/[^0-9]/g, "");
+  const waHref = telefono ? `https://wa.me/51${telefono}` : null;
+
+  if (showForm) {
+    return (
+      <CallLogForm
+        profile={profile}
+        logs={logs}
+        onClose={onClose}
+        onSaved={() => setShowForm(false)}
+      />
+    );
+  }
+
+  return (
+    <div
+      className="client-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Ficha de ${profile.name || "cliente"}`}
+      ref={dialogRef}
+    >
+      <div className="client-sheet-top">
+        <span className={`client-sheet-avatar ${calidad}`}>{iniciales}</span>
+        <div className="client-sheet-id">
+          <b>{profile.name || "Cliente sin nombre"}</b>
+          <small>
+            {profile.phone || "Sin teléfono"} · {profile.count}{" "}
+            {profile.count === 1 ? "visita" : "visitas"}
+          </small>
+        </div>
+        <button
+          type="button"
+          className="client-sheet-close"
+          onClick={onClose}
+          aria-label="Cerrar la ficha"
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      <div className="client-sheet-tags">
+        <span className={`client-sheet-tag ${calidad}`}>{etiquetaCalidad}</span>
+        <span className="client-sheet-tag neutro">{profile.segment}</span>
+        {profile.birthday ? (
+          <span className="client-sheet-tag neutro">
+            Cumpleaños {profile.birthday}
+          </span>
+        ) : null}
+        {profile.dish ? (
+          <span className="client-sheet-tag neutro">{profile.dish}</span>
+        ) : null}
+      </div>
+
+      <div className="client-sheet-block">
+        <h4>Lo que dijo</h4>
+        {profile.comment?.trim() ? (
+          <p className="client-sheet-quote">“{profile.comment}”</p>
+        ) : (
+          <p className="client-sheet-quote vacio">
+            No dejó comentario. Vale preguntarle cómo le fue.
+          </p>
+        )}
+      </div>
+
+      <div className="client-sheet-block">
+        <h4>Llamadas anteriores</h4>
+        {historial.length ? (
+          <ul className="client-sheet-historial">
+            {historial.map(log => (
+              <li key={log.id}>
+                <span className="cs-fecha">{fecha(log.callDate)}</span>
+                <span className="cs-detalle">
+                  <b>{log.outcome}</b>
+                  {log.promotion ? ` · ${log.promotion}` : ""}
+                  {log.promotionRedeemed ? " · sí usó la promo" : ""}
+                  {log.recoveryResult ? ` · ${log.recoveryResult}` : ""}
+                  {log.notes ? (
+                    <small>“{log.notes}”</small>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="client-sheet-vacio">
+            Todavía no lo has llamado. Esta sería la primera.
+          </p>
+        )}
+      </div>
+
+      <div className="client-sheet-acciones">
+        {waHref ? (
+          <a
+            className="client-sheet-btn fantasma"
+            href={waHref}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <MessageSquareText size={15} /> WhatsApp
+          </a>
+        ) : null}
+        <button
+          type="button"
+          className="client-sheet-btn principal"
+          onClick={() => setShowForm(true)}
+        >
+          <Phone size={15} /> Registrar llamada
+        </button>
+      </div>
+    </div>
   );
 }
 

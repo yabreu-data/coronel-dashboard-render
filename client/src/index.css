@@ -13176,3 +13176,212 @@ html .birthday-calendar-day.today strong { color: #145c36 !important; }
     font-size: 9.5px !important;
   }
 }
+
+/* ============================================================
+   FICHA DEL CLIENTE
+   Arriba quién es y qué dijo · en medio el historial · abajo la acción
+   ============================================================ */
+html .client-sheet {
+  position: fixed !important;
+  z-index: 120 !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(520px, calc(100vw - 28px)) !important;
+  max-height: min(86vh, 760px) !important;
+  overflow-y: auto !important;
+  padding: 22px 24px !important;
+  margin: 0 !important;
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 30px 70px -30px rgba(11, 46, 28, .55) !important;
+  color: var(--ink) !important;
+}
+
+html .client-sheet::backdrop { background: rgba(6, 26, 13, .45) !important; }
+
+/* cabecera */
+html .client-sheet-top {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+html .client-sheet-avatar {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 50% !important;
+  background: #e7f2ea !important;
+  color: var(--v1-verde) !important;
+  font-family: "Bricolage Grotesque", sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 0 0 1px #cfe3d6 !important;
+}
+
+html .client-sheet-avatar.malo { background: #fdeeeb !important; color: #b32412 !important; box-shadow: 0 0 0 1px #f3d3cd !important; }
+html .client-sheet-avatar.regular { background: #fdf4e3 !important; color: #8a5a1f !important; box-shadow: 0 0 0 1px #e8d3a8 !important; }
+
+html .client-sheet-id { min-width: 0 !important; flex: 1 !important; }
+
+html .client-sheet-id b {
+  display: block !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.02em !important;
+  color: var(--ink) !important;
+}
+
+html .client-sheet-id small { display: block !important; margin-top: 3px !important; font-size: 12px !important; color: var(--muted) !important; }
+
+html .client-sheet-close {
+  width: 30px !important;
+  height: 30px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 999px !important;
+  background: #ffffff !important;
+  color: var(--muted) !important;
+  cursor: pointer !important;
+}
+
+html .client-sheet-close:hover { background: #f1f8f3 !important; color: var(--v1-verde) !important; }
+
+/* etiquetas */
+html .client-sheet-tags { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; margin-top: 12px !important; }
+
+html .client-sheet-tag {
+  padding: 4px 11px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: .04em !important;
+  text-transform: uppercase !important;
+  background: #eef1ee !important;
+  color: #4b5f54 !important;
+}
+
+html .client-sheet-tag.malo { background: #fdeeeb !important; color: #b32412 !important; }
+html .client-sheet-tag.regular { background: #fdf4e3 !important; color: #8a5a1f !important; }
+html .client-sheet-tag.bueno { background: #e7f2ea !important; color: #145c36 !important; }
+html .client-sheet-tag.neutro { text-transform: none !important; letter-spacing: 0 !important; font-weight: 700 !important; }
+
+/* bloques */
+html .client-sheet-block { margin-top: 18px !important; }
+
+html .client-sheet-block h4 {
+  margin: 0 0 8px !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  color: var(--muted) !important;
+}
+
+html .client-sheet-quote {
+  margin: 0 !important;
+  padding: 12px 14px !important;
+  border-left: 3px solid var(--v1-verde) !important;
+  border-radius: 0 12px 12px 0 !important;
+  background: #f6fbf8 !important;
+  font-size: 13.5px !important;
+  font-style: italic !important;
+  line-height: 1.55 !important;
+  color: #2c4034 !important;
+}
+
+html .client-sheet-quote.vacio {
+  font-style: normal !important;
+  color: var(--muted) !important;
+  border-left-color: #d9e4dd !important;
+  background: #fafbfa !important;
+}
+
+html .client-sheet-vacio { margin: 0 !important; font-size: 12.5px !important; color: var(--muted) !important; }
+
+/* historial */
+html .client-sheet-historial { margin: 0 !important; padding: 0 !important; list-style: none !important; }
+
+html .client-sheet-historial li {
+  display: flex !important;
+  gap: 12px !important;
+  padding: 9px 0 !important;
+  border-bottom: 1px solid var(--v1-linea) !important;
+}
+
+html .client-sheet-historial li:last-child { border-bottom: 0 !important; }
+
+html .cs-fecha {
+  min-width: 62px !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  color: var(--v1-verde) !important;
+  text-transform: capitalize !important;
+}
+
+html .cs-detalle { font-size: 12.5px !important; line-height: 1.5 !important; color: #2c4034 !important; }
+html .cs-detalle b { font-weight: 700 !important; color: var(--ink) !important; }
+html .cs-detalle small { display: block !important; margin-top: 2px !important; font-style: italic !important; color: var(--muted) !important; }
+
+/* acciones */
+html .client-sheet-acciones {
+  display: flex !important;
+  gap: 8px !important;
+  margin-top: 20px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid var(--v1-linea) !important;
+}
+
+html .client-sheet-btn {
+  flex: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  padding: 11px 16px !important;
+  border-radius: 999px !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+}
+
+html .client-sheet-btn.principal {
+  background: var(--v1-verde) !important;
+  border: 1px solid var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .client-sheet-btn.principal:hover { background: var(--v1-verde-600) !important; }
+
+html .client-sheet-btn.fantasma {
+  background: #ffffff !important;
+  border: 1px solid #cfe3d6 !important;
+  color: var(--v1-verde) !important;
+}
+
+html .client-sheet-btn.fantasma:hover { background: #f1f8f3 !important; }
+
+@media (max-width: 600px) {
+  html .client-sheet {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-height: 88vh !important;
+    border-radius: 22px 22px 0 0 !important;
+  }
+  html .client-sheet-acciones { flex-direction: column-reverse !important; }
+}
