@@ -8466,40 +8466,50 @@ function Clients({
             </div>
             <div className="clientes-frases-lista">
               {(() => {
-                const frasesClave = [
-                  "buena atención",
-                  "buen servicio",
-                  "mucha higiene",
-                  "estoy contenta",
-                  "muy rico",
-                  "mala atención",
-                  "demora",
-                  "sabor",
+                const frases: { texto: string; tipo: "bien" | "mal" }[] = [
+                  { texto: "buena atención", tipo: "bien" },
+                  { texto: "buen servicio", tipo: "bien" },
+                  { texto: "muy rico", tipo: "bien" },
+                  { texto: "estoy contenta", tipo: "bien" },
+                  { texto: "mucha higiene", tipo: "bien" },
+                  { texto: "sabor", tipo: "bien" },
+                  { texto: "mala atención", tipo: "mal" },
+                  { texto: "demora", tipo: "mal" },
                 ];
-                const cuenta = new Map<string, number>();
-                profiles.forEach(p => {
-                  const texto = (p.comment || "").toLowerCase();
+                const cuenta = new Map<string, { n: number; tipo: "bien" | "mal" }>();
+                profiles.forEach(profile => {
+                  const texto = (profile.comment || "").toLowerCase();
                   if (!texto) return;
-                  frasesClave.forEach(frase => {
-                    if (texto.includes(frase)) {
-                      cuenta.set(frase, (cuenta.get(frase) ?? 0) + 1);
-                    }
+                  frases.forEach(({ texto: frase, tipo }) => {
+                    if (!texto.includes(frase)) return;
+                    const actual = cuenta.get(frase);
+                    cuenta.set(frase, { n: (actual?.n ?? 0) + 1, tipo });
                   });
                 });
                 const top = Array.from(cuenta.entries())
-                  .filter(([, n]) => n >= 2)
-                  .sort((a, b) => b[1] - a[1])
-                  .slice(0, 4);
+                  .filter(([, valor]) => valor.n >= 2)
+                  .sort((a, b) => b[1].n - a[1].n)
+                  .slice(0, 5);
                 if (!top.length) {
-                  return <small className="muted">Aún no hay frases repetidas.</small>;
+                  return (
+                    <small className="muted">
+                      Aún no hay comentarios que se repitan.
+                    </small>
+                  );
                 }
-                return top.map(([frase, n]) => (
-                  <span className="clientes-frase" key={frase}>
-                    {frase} <b>{n}</b>
+                return top.map(([frase, valor]) => (
+                  <span className={`clientes-frase ${valor.tipo}`} key={frase}>
+                    <span className="frase-texto">
+                      {frase.charAt(0).toUpperCase() + frase.slice(1)}
+                    </span>
+                    <b>{valor.n}</b>
                   </span>
                 ));
               })()}
             </div>
+            <small className="clientes-frases-nota">
+              Contado sobre los comentarios de tus clientes.
+            </small>
           </section>
 </aside>
       </div>
