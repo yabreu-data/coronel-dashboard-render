@@ -9398,6 +9398,7 @@ function CallsHistory({
 }) {
   const [outcome, setOutcome] = useState("Todos");
   const [redeemed, setRedeemed] = useState("Todos");
+  const [vistaRapida, setVistaRapida] = useState("Todas");
   const [promotion, setPromotion] = useState("Todas");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -9503,7 +9504,27 @@ function CallsHistory({
     const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     return (!from || day >= from) && (!to || day <= to);
   };
-  const visible = logs.filter(
+  const isoDe = (valor: Date | string) => {
+    const fecha = valor instanceof Date ? valor : new Date(valor);
+    if (Number.isNaN(fecha.getTime())) return "";
+    return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+  };
+  const hoyIso = isoDe(new Date());
+  const lunes = new Date();
+  lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7));
+  const lunesIso = isoDe(lunes);
+
+  const logsVista = logs.filter(log => {
+    if (vistaRapida === "Todas") return true;
+    const iso = isoDe(log.callDate);
+    if (vistaRapida === "Hoy") return iso === hoyIso;
+    if (vistaRapida === "Semana") return iso >= lunesIso && iso <= hoyIso;
+    if (vistaRapida === "Contesto") return /^contactado$/i.test(log.outcome);
+    if (vistaRapida === "SinRespuesta") return /no contest/i.test(log.outcome);
+    return true;
+  });
+
+  const visible = logsVista.filter(
     log =>
       (!query ||
         normalizeText(
@@ -9611,6 +9632,51 @@ function CallsHistory({
           </div>
         )}
       </div>
+
+      <section className="llamadas-datos" aria-label="Resumen de llamadas">
+        <span>
+          <b>{logs.length}</b> registradas
+        </span>
+        <span>
+          <b>{llamadasHoy}</b> hoy
+        </span>
+        <span>
+          <b>{logs.filter(log => isoDe(log.callDate) >= lunesIso).length}</b>{" "}
+          esta semana
+        </span>
+        <span>
+          <b className="alerta">{sinRespuesta}</b> sin respuesta
+        </span>
+      </section>
+
+      <nav className="llamadas-filtros" aria-label="Filtros de llamadas">
+        {[
+          ["Todas", "Todas", logs.length],
+          ["Hoy", "Hoy", llamadasHoy],
+          [
+            "Semana",
+            "Esta semana",
+            logs.filter(log => isoDe(log.callDate) >= lunesIso).length,
+          ],
+          [
+            "Contesto",
+            "Contestó",
+            logs.filter(log => /^contactado$/i.test(log.outcome)).length,
+          ],
+          ["SinRespuesta", "Sin respuesta", sinRespuesta],
+        ].map(([clave, etiqueta, cuenta]) => (
+          <button
+            key={String(clave)}
+            type="button"
+            className={vistaRapida === clave ? "activo" : ""}
+            onClick={() => setVistaRapida(String(clave))}
+            aria-pressed={vistaRapida === clave}
+          >
+            {etiqueta} <b>{cuenta}</b>
+          </button>
+        ))}
+      </nav>
+
       {logs.length > 0 && (
         <PageHint title="Toca las tarjetas para bajar al historial." />
       )}
