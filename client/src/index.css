@@ -13033,3 +13033,72 @@ html .clientes-frases-nota {
   html .clientes-frases { padding: 16px !important; }
   html .clientes-frase { font-size: 11.5px !important; }
 }
+
+/* las frases se pueden pulsar: parecen botones y filtran la lista */
+html .clientes-frase {
+  cursor: pointer !important;
+  font-family: inherit !important;
+  transition: background .16s ease, border-color .16s ease, transform .12s ease, color .16s ease !important;
+}
+
+html .clientes-frase:hover {
+  background: #e7f2ea !important;
+  border-color: #8fc7a5 !important;
+}
+
+html .clientes-frase:active { transform: scale(.97) !important; }
+
+html .clientes-frase:focus-visible {
+  outline: 2px solid var(--v1-verde) !important;
+  outline-offset: 2px !important;
+}
+
+/* cuando el filtro está puesto por esa frase */
+html .clientes-frase.activa {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 18px -12px rgba(11, 46, 28, .6) !important;
+}
+
+html .clientes-frase.activa b {
+  background: #ffffff !important;
+  color: var(--v1-verde) !important;
+}
+
+html .clientes-frase.mal:hover { background: #fbe6e1 !important; border-color: #e3b6ac !important; }
+
+html .clientes-frase.mal.activa {
+  background: #b32412 !important;
+  border-color: #b32412 !important;
+  color: #ffffff !important;
+}
+
+html .clientes-frase.mal.activa b {
+  background: #ffffff !important;
+  color: #b32412 !important;
+}
+
+/* el aviso de filtro por frase */
+html .clients-frase-filtro {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 5px 11px !important;
+  border: 1px solid #cfe3d6 !important;
+  border-radius: 999px !important;
+  background: #e7f2ea !important;
+  color: var(--v1-verde) !important;
+  font-family: inherit !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+html .clients-frase-filtro:hover {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .clients-frase-filtro:hover svg { color: #ffffff !important; }

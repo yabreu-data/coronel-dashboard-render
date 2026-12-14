@@ -7888,11 +7888,15 @@ function Clients({
   const [birthdayView, setBirthdayView] = useState<"week" | "month">("week");
   const [showAllClients, setShowAllClients] = useState(false);
   const [selected, setSelected] = useState<ClientProfile | null>(null);
+  const [fraseActiva, setFraseActiva] = useState<string | null>(null);
   const repeated = profiles.filter(p => p.count > 1).length;
   const newClients = profiles.filter(p => p.segment === "Nuevo");
   const risk = profiles.filter(p => p.segment === "En riesgo");
   const visible = profiles
     .filter(p => segment === "Todos" || p.segment === segment)
+    .filter(
+      p => !fraseActiva || (p.comment || "").toLowerCase().includes(fraseActiva)
+    )
     .filter(p => {
       const query = normalizeText(search.trim());
       if (!query) return true;
@@ -8293,7 +8297,19 @@ function Clients({
               <h3>{visible.length} clientes</h3>
             </div>
             <span className="clients-list-note">
-              {repeated} han venido más de una vez
+              {fraseActiva ? (
+                <button
+                  type="button"
+                  className="clients-frase-filtro"
+                  onClick={() => setFraseActiva(null)}
+                  title="Quitar el filtro"
+                >
+                  Dijeron «{fraseActiva}» · quitar
+                  <X size={13} />
+                </button>
+              ) : (
+                `${repeated} han venido más de una vez`
+              )}
             </span>
           </div>
           {visible.length ? (
@@ -8497,18 +8513,35 @@ function Clients({
                     </small>
                   );
                 }
-                return top.map(([frase, valor]) => (
-                  <span className={`clientes-frase ${valor.tipo}`} key={frase}>
-                    <span className="frase-texto">
-                      {frase.charAt(0).toUpperCase() + frase.slice(1)}
-                    </span>
-                    <b>{valor.n}</b>
-                  </span>
-                ));
+                return top.map(([frase, valor]) => {
+                  const esActiva = fraseActiva === frase;
+                  return (
+                    <button
+                      type="button"
+                      className={`clientes-frase ${valor.tipo} ${esActiva ? "activa" : ""}`}
+                      key={frase}
+                      onClick={() =>
+                        setFraseActiva(fraseActiva === frase ? null : frase)
+                      }
+                      title={
+                        esActiva
+                          ? "Quitar el filtro"
+                          : `Ver quiénes dijeron "${frase}"`
+                      }
+                      aria-pressed={esActiva}
+                    >
+                      <span className="frase-texto">
+                        {frase.charAt(0).toUpperCase() + frase.slice(1)}
+                      </span>
+                      <b>{valor.n}</b>
+                    </button>
+                  );
+                });
               })()}
             </div>
             <small className="clientes-frases-nota">
-              Contado sobre los comentarios de tus clientes.
+              Contado sobre los comentarios de tus clientes. Pulsa una frase para
+              ver quiénes la dijeron.
             </small>
           </section>
 </aside>
