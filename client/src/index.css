@@ -12842,3 +12842,105 @@ html .bw-card.is-birthday-today::after {
 /* los bloques internos no deben tapar el festivo */
 html .bw-card .bw-main,
 html .bw-card .bw-card-foot { background: transparent !important; }
+
+/* ============================================================
+   CLIENTES · panel de cumpleaños optimizado
+   La fecha parecía un campo de texto vacío: ahora es una ficha
+   compacta, y la fila queda ordenada y baja de altura.
+   ============================================================ */
+
+/* la ficha de la fecha, pequeña y sólida */
+html .clients-birthday-panel .birthday-date {
+  flex: 0 0 auto !important;
+  width: 56px !important;
+  min-width: 56px !important;
+  max-width: 56px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #e7f2ea !important;
+  border: 1px solid #cfe3d6 !important;
+  border-radius: 12px !important;
+  color: #145c36 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.01em !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  box-shadow: none !important;
+}
+
+/* las filas: bajas, separadas por una línea fina */
+html .clients-birthday-panel .birthday-row,
+html .clients-birthday-panel > div > div {
+  padding: 9px 0 !important;
+  gap: 10px !important;
+}
+
+html .clients-birthday-panel hr,
+html .clients-birthday-panel .divider { display: none !important; }
+
+/* el nombre y el teléfono, juntos y alineados */
+html .clients-birthday-panel b {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: var(--ink) !important;
+  line-height: 1.2 !important;
+}
+
+html .clients-birthday-panel small,
+html .clients-birthday-panel span:not(.birthday-date) {
+  font-size: 11.5px !important;
+  color: var(--muted) !important;
+}
+
+/* el botón de llamar, en verde y pequeño */
+html .clients-birthday-panel .clients-mini-call {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  background: #f1f8f3 !important;
+  border: 1px solid #cfe3d6 !important;
+  color: #145c36 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+html .clients-birthday-panel .clients-mini-call:hover {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .clients-birthday-panel .clients-mini-call svg { color: inherit !important; }
+
+/* el título y el selector, más contenidos */
+html .clients-birthday-panel h3 {
+  font-size: 18px !important;
+  margin: 0 !important;
+}
+
+html .clients-birthday-panel { padding: 16px 18px !important; }
+
+html .clients-birthday-panel .panel-head {
+  margin-bottom: 8px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid var(--v1-linea) !important;
+}
+
+/* el enlace del final */
+html .clients-birthday-panel .panel-link {
+  margin-top: 6px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid var(--v1-linea) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: var(--v1-verde) !important;
+}
