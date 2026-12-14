@@ -13385,3 +13385,89 @@ html .client-sheet-btn.fantasma:hover { background: #f1f8f3 !important; }
   }
   html .client-sheet-acciones { flex-direction: column-reverse !important; }
 }
+
+/* ============================================================
+   LLAMADAS · hero con foto y titular en dos tonos
+   ============================================================ */
+html .admin-page-intro {
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  min-height: 260px !important;
+  padding: 32px 36px !important;
+  margin-bottom: 18px !important;
+  border: 0 !important;
+  border-left: 0 !important;
+  border-radius: 26px !important;
+  background-image: url("/fotos/banda.jpg") !important;
+  background-size: cover !important;
+  background-position: center !important;
+  box-shadow: 0 20px 44px -28px rgba(11, 46, 28, .45) !important;
+}
+
+html .admin-page-intro::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  background: linear-gradient(
+    96deg,
+    rgba(6, 26, 13, .96) 0%,
+    rgba(6, 26, 13, .90) 44%,
+    rgba(6, 26, 13, .46) 72%,
+    rgba(6, 26, 13, .05) 100%
+  ) !important;
+}
+
+html .admin-page-intro::before { display: none !important; }
+
+html .admin-page-intro .pill,
+html .admin-page-intro .eyebrow { display: none !important; }
+
+html .admin-page-intro h2 {
+  margin: 0 !important;
+  max-width: 640px !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: clamp(26px, 2.9vw, 38px) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -.03em !important;
+  color: #ffffff !important;
+  text-wrap: balance;
+}
+
+html .admin-page-intro h2 .titular-suave { color: #a9cdb8 !important; }
+
+html .admin-page-intro p {
+  margin: 0 !important;
+  max-width: 520px !important;
+  font-size: 13.5px !important;
+  line-height: 1.7 !important;
+  color: rgba(255, 255, 255, .88) !important;
+}
+
+html .admin-page-intro p b { color: #ffffff !important; font-weight: 800 !important; }
+
+html .admin-page-intro .calls-page-note small { color: rgba(255, 255, 255, .78) !important; }
+
+@media (max-width: 900px) {
+  html .admin-page-intro {
+    min-height: 0 !important;
+    padding: 22px 20px !important;
+    border-radius: 22px !important;
+  }
+  html .admin-page-intro h2 { font-size: 24px !important; }
+  html .admin-page-intro::after {
+    background: linear-gradient(
+      180deg,
+      rgba(6, 26, 13, .62) 0%,
+      rgba(6, 26, 13, .88) 46%,
+      rgba(6, 26, 13, .97) 100%
+    ) !important;
+  }
+}

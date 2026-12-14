@@ -9582,14 +9582,24 @@ function CallsHistory({
       dates: visible.map(log => parseDate(String(log.callDate))),
       filename: `historial-llamadas-coronel-${new Date().toISOString().slice(0, 10)}.pdf`,
     });
+  const hoyISO = new Date().toDateString();
+  const llamadasHoy = logs.filter(
+    log => new Date(log.callDate).toDateString() === hoyISO
+  ).length;
+  const sinRespuesta = logs.filter(log => /no contest/i.test(log.outcome)).length;
+
   return (
     <>
       <div className="page-intro admin-page-intro">
         <div>
-          <Pill tone="blue">SEGUIMIENTO</Pill>
-          <h2>Llamadas y seguimientos.</h2>
+          <h2>
+            Registra la llamada{" "}
+            <span className="titular-suave">antes de que se enfríe</span>.
+          </h2>
           <p>
-            A quién llamaste, qué le ofreciste y cuándo volver a contactarlo.
+            Llevas <b>{logs.length} llamadas</b> registradas. Hoy hiciste{" "}
+            <b>{llamadasHoy}</b> y quedan <b>{sinRespuesta}</b> clientes que no
+            contestaron.
           </p>
         </div>
         {logs.length > 0 && (
