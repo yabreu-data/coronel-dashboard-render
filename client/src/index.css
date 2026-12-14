@@ -13102,3 +13102,77 @@ html .clients-frase-filtro:hover {
 }
 
 html .clients-frase-filtro:hover svg { color: #ffffff !important; }
+
+/* ============================================================
+   CUMPLEAÑOS · la tarjeta del que cumple HOY, con marco propio
+   ============================================================ */
+
+/* la tarjeta de hoy: doble borde verde y halo */
+html .bw-today-card {
+  position: relative !important;
+  border: 2px solid #2f8f5b !important;
+  border-left: 7px solid #145c36 !important;
+  border-radius: 18px !important;
+  background: linear-gradient(135deg, #dff1e6 0%, #f4fbf7 52%, #ffffff 100%) !important;
+  box-shadow:
+    0 0 0 4px rgba(47, 143, 91, .12),
+    0 20px 38px -24px rgba(11, 46, 28, .55) !important;
+}
+
+/* la etiqueta HOY, arriba a la derecha */
+html .bw-today-card::after {
+  content: "HOY" !important;
+  position: absolute !important;
+  top: 10px !important;
+  right: 12px !important;
+  padding: 4px 11px !important;
+  border-radius: 999px !important;
+  background: #145c36 !important;
+  color: #ffffff !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .1em !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+}
+
+/* la misma idea cuando la tarjeta normal sale marcada como hoy */
+html .bw-card.is-birthday-today {
+  border: 2px solid #2f8f5b !important;
+  border-left: 7px solid #145c36 !important;
+  box-shadow:
+    0 0 0 4px rgba(47, 143, 91, .12),
+    0 20px 38px -24px rgba(11, 46, 28, .55) !important;
+}
+
+/* el badge "Hoy" del nombre, mas contundente */
+html .bw-days.is-today {
+  background: #145c36 !important;
+  color: #ffffff !important;
+  border-color: #145c36 !important;
+  box-shadow: 0 0 0 3px rgba(20, 92, 54, .14) !important;
+}
+
+/* tambien el dia de hoy en el calendario */
+html .birthday-calendar-day.today {
+  border: 2px solid #145c36 !important;
+  background: #e7f2ea !important;
+}
+
+html .birthday-calendar-day.today strong { color: #145c36 !important; }
+
+@media (max-width: 900px) {
+  html .bw-today-card,
+  html .bw-card.is-birthday-today {
+    border-left-width: 5px !important;
+    box-shadow:
+      0 0 0 3px rgba(47, 143, 91, .12),
+      0 16px 30px -22px rgba(11, 46, 28, .5) !important;
+  }
+  html .bw-today-card::after {
+    top: 8px !important;
+    right: 10px !important;
+    font-size: 9.5px !important;
+  }
+}
