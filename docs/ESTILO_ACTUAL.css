@@ -13632,13 +13632,13 @@ html .prio-hero-caja {
   max-width: 720px;
 }
 
-html .prio-hero-caja h2 {
-  margin: 0;
-  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
-  font-size: clamp(28px, 3.1vw, 42px);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -.035em;
+html body .prio-hero-caja h2 {
+  margin: 0 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: clamp(30px, 3.3vw, 44px) !important;
+  font-weight: 800 !important;
+  line-height: 1.05 !important;
+  letter-spacing: -.035em !important;
   color: #ffffff !important;
   text-wrap: balance;
 }
@@ -13733,10 +13733,10 @@ html .prio-datos > span {
 html .prio-datos > span:last-child { border-right: 0; }
 
 html .prio-datos b {
-  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: -.03em;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 23px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.03em !important;
   color: var(--v1-verde);
   font-variant-numeric: tabular-nums;
 }
@@ -13799,13 +13799,13 @@ html .prio-sec-cab {
   margin-bottom: 14px;
 }
 
-html .prio-sec-cab h3 {
-  margin: 0;
-  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -.03em;
-  color: var(--ink);
+html body .prio-sec-cab h3 {
+  margin: 0 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.03em !important;
+  color: var(--ink) !important;
 }
 
 html .prio-sec-sub {
@@ -13979,9 +13979,9 @@ html .prio-paso-num {
   place-items: center;
   background: #e7f2ea;
   color: var(--v1-verde);
-  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
-  font-size: 13px;
-  font-weight: 800;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
 }
 
 html .prio-guia-paso b { display: block; font-size: 13px; font-weight: 700; color: var(--ink); }
@@ -14145,10 +14145,10 @@ html .prio-cola-fila {
 html .prio-cola-fila:hover { background: rgba(241, 248, 243, .45); }
 
 html .prio-cola-num {
-  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -.03em;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  letter-spacing: -.03em !important;
   color: var(--v1-verde);
   text-align: center;
 }
@@ -14273,13 +14273,13 @@ html .prio-banda::after {
 
 html .prio-banda-caja { padding: 30px 36px; max-width: 600px; }
 
-html .prio-banda-caja h3 {
-  margin: 0;
-  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
-  font-size: clamp(22px, 2.5vw, 31px);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -.03em;
+html body .prio-banda-caja h3 {
+  margin: 0 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: clamp(24px, 2.7vw, 34px) !important;
+  font-weight: 700 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -.03em !important;
   color: #ffffff !important;
   text-wrap: balance;
 }
@@ -14305,7 +14305,7 @@ html .prio-banda-caja p {
     );
   }
   html .prio-hero-caja { padding: 22px 20px 24px; }
-  html .prio-hero-caja h2 { font-size: 25px; }
+  html body .prio-hero-caja h2 { font-size: 27px !important; }
   html .prio-hero-acciones { flex-direction: column; align-items: stretch; }
   html .prio-cta-claro, html .prio-cta-suave { justify-content: center; }
 
@@ -14322,7 +14322,7 @@ html .prio-banda-caja p {
   html .prio-estados button { padding: 8px 11px; font-size: 12px; }
 
   html .prio-sec-cab { flex-wrap: wrap; gap: 6px; }
-  html .prio-sec-cab h3 { font-size: 20px; }
+  html body .prio-sec-cab h3 { font-size: 20px !important; }
 
   html .prio-criticos { grid-template-columns: 1fr; gap: 12px; }
   html .prio-guia-flujo { grid-template-columns: 1fr; gap: 10px; }
@@ -14338,7 +14338,7 @@ html .prio-banda-caja p {
 
   html .prio-banda { border-radius: 22px; min-height: 0; }
   html .prio-banda-caja { padding: 22px 20px; }
-  html .prio-banda-caja h3 { font-size: 22px; }
+  html body .prio-banda-caja h3 { font-size: 23px !important; }
 }
 
 /* ============================================================
