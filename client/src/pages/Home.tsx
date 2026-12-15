@@ -5374,7 +5374,7 @@ function BirthdayWorkspace({
                             <CheckCircle2 size={13} /> Ya saludé
                           </button>
                         )}
-                        {row.contacted && !row.redeemed && (
+                        {!row.redeemed && (
                           <button
                             type="button"
                             className="bw-action bw-action-redeem"
