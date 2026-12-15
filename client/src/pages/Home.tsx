@@ -11652,16 +11652,22 @@ function Voice({
         <div className="voz-duelo">
           <article className="voz-card-ama">
             <div className="voz-duelo-top">
-              <span className="voz-duelo-eyebrow">SIGUE HACIENDO ESTO</span>
+              <div className="voz-duelo-titulo">
+                <span className="voz-duelo-ico" aria-hidden="true">
+                  <Sparkles size={15} />
+                </span>
+                <h4>SIGUE HACIENDO ESTO</h4>
+              </div>
               <span className="voz-duelo-badge-dark">
                 {praiseComments.length} elogios
               </span>
             </div>
-            <p className="voz-duelo-cita">“{featuredPraise}”</p>
-            <p className="voz-duelo-sub">
-              El sabor de la brasa y el trato en salón sostienen tu nota. Toca
-              una señal para leer las citas.
-            </p>
+            <blockquote className="voz-duelo-cita-box">
+              <p className="voz-duelo-cita">“{featuredPraise}”</p>
+            </blockquote>
+            <span className="voz-chips-lbl">
+              Lo que más repiten (toca una señal para ver citas):
+            </span>
             <div className="voz-chips">
               {positiveHighlights.length ? (
                 positiveHighlights.map(item => (
@@ -11700,13 +11706,20 @@ function Voice({
 
           <article className="voz-card-duele">
             <div className="voz-duelo-top">
-              <span className="voz-duelo-eyebrow alerta">CORRIGE ESTO HOY</span>
+              <div className="voz-duelo-titulo alerta">
+                <span className="voz-duelo-ico alerta" aria-hidden="true">
+                  <AlertTriangle size={15} />
+                </span>
+                <h4>CORRIGE ESTO HOY</h4>
+              </div>
               <span className="voz-et rojo">{alertComments.length} alertas</span>
             </div>
-            <p className="voz-duelo-cita oscuro">“{featuredAlert}”</p>
-            <p className="voz-duelo-sub oscuro">
-              Focos concretos que concentran las observaciones de esta semana.
-            </p>
+            <blockquote className="voz-duelo-cita-box oscuro">
+              <p className="voz-duelo-cita oscuro">“{featuredAlert}”</p>
+            </blockquote>
+            <span className="voz-chips-lbl oscuro">
+              Focos que más restan hoy (toca para leer):
+            </span>
             <div className="voz-chips">
               {negativeHighlights.length ? (
                 negativeHighlights.map(item => (

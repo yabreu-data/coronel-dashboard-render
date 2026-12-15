@@ -15204,31 +15204,78 @@ html .voz-duelo {
 html .voz-card-ama {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
   padding: 26px 28px;
   border-radius: 26px;
-  background: linear-gradient(145deg, #0c3520 0%, #145c36 100%);
+  background:
+    radial-gradient(circle at 92% 8%, rgba(52, 196, 113, .22), transparent 46%),
+    linear-gradient(145deg, #0b331e 0%, #145c36 100%);
+  border: 1px solid rgba(255, 255, 255, .10);
   color: #ffffff;
   box-shadow: var(--v1-sombra);
+  transition: transform .18s ease, box-shadow .18s ease;
 }
+
+html .voz-card-ama:hover { transform: translateY(-2px); }
 
 html .voz-card-duele {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 15px;
   padding: 26px 28px;
   border-radius: 26px;
-  background: linear-gradient(150deg, #fff5f3 0%, #ffffff 55%);
-  border: 1px solid rgba(224, 47, 27, .26);
-  border-left: 5px solid var(--v1-rojo);
+  background:
+    radial-gradient(circle at 92% 8%, rgba(224, 47, 27, .10), transparent 46%),
+    linear-gradient(155deg, #fff6f4 0%, #ffffff 62%);
+  border: 1px solid rgba(224, 47, 27, .24);
+  border-top: 4px solid var(--v1-rojo);
   box-shadow: var(--v1-sombra-suave);
+  transition: transform .18s ease, box-shadow .18s ease;
 }
+
+html .voz-card-duele:hover { transform: translateY(-2px); }
 
 html .voz-duelo-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+html .voz-duelo-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+html body .voz-duelo-titulo h4 {
+  margin: 0 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: .07em !important;
+  text-transform: uppercase;
+  color: #ffffff !important;
+}
+
+html body .voz-duelo-titulo.alerta h4 { color: #b32412 !important; }
+
+html .voz-duelo-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(52, 196, 113, .22);
+  border: 1px solid rgba(143, 240, 182, .35);
+  color: #8ff0b6;
+  flex: 0 0 auto;
+}
+
+html .voz-duelo-ico.alerta {
+  background: #fde5e0;
+  border-color: rgba(224, 47, 27, .28);
+  color: #d62b17;
 }
 
 html .voz-duelo-eyebrow {
@@ -15252,12 +15299,27 @@ html .voz-duelo-badge-dark {
   text-transform: uppercase;
 }
 
+html .voz-duelo-cita-box {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .09);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-left: 3px solid #34c471;
+}
+
+html .voz-duelo-cita-box.oscuro {
+  background: #fffaf8;
+  border-color: rgba(224, 47, 27, .16);
+  border-left: 3px solid var(--v1-rojo);
+}
+
 html .voz-duelo-cita {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: 18px !important;
+  font-size: 17.5px !important;
   font-weight: 700 !important;
-  line-height: 1.3 !important;
+  line-height: 1.32 !important;
   letter-spacing: -.02em !important;
   color: #ffffff !important;
 }
@@ -15272,6 +15334,15 @@ html .voz-duelo-sub {
 }
 
 html .voz-duelo-sub.oscuro { color: var(--muted) !important; }
+
+html .voz-chips-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .80);
+  margin-bottom: -6px;
+}
+
+html .voz-chips-lbl.oscuro { color: var(--muted); }
 
 html .voz-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -15326,18 +15397,28 @@ html .voz-duelo-foot.oscuro {
 }
 
 html .voz-duelo-link {
-  border: 0;
-  background: none;
-  padding: 0;
+  border: 1px solid rgba(224, 47, 27, .24);
+  background: #fff5f3;
+  padding: 7px 13px;
+  border-radius: 999px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
   color: #b32412;
   cursor: pointer;
   white-space: nowrap;
+  transition: background .15s ease;
 }
 
-html .voz-duelo-link.claro { color: #d7e9de; }
+html .voz-duelo-link:hover { background: #fde5e0; }
+
+html .voz-duelo-link.claro {
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .24);
+  color: #ffffff;
+}
+
+html .voz-duelo-link.claro:hover { background: rgba(255, 255, 255, .24); }
 
 /* Explorador unificado */
 html .voz-explorador { padding: 0 !important; overflow: hidden; }
