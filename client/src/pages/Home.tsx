@@ -1420,7 +1420,6 @@ export default function Home() {
   const [exportPreview, setExportPreview] = useState<ExportPreviewData | null>(null);
   const isSearching = Boolean(search.trim());
   const showGlobalFilters = [
-    "priorities",
     "clients",
     "voice",
     "team",
@@ -1910,6 +1909,10 @@ export default function Home() {
                   audit={(auditQuery.data ?? []) as AuditItem[]}
                   onNavigate={navigate}
                   onOpenClient={openPriorityClient}
+                  onRegisterCall={(query?: string) => {
+                    setQuickCallQuery(query || "");
+                    setQuickCallOpen(true);
+                  }}
                 />
               )}
               {page === "clients" && (
@@ -7173,6 +7176,7 @@ function Priorities({
   logs,
   onNavigate,
   onOpenClient,
+  onRegisterCall,
 }: {
   records: RecordItem[];
   birthdays: RecordItem[];
@@ -7183,7 +7187,10 @@ function Priorities({
   logs: CallLog[];
   onNavigate: (page: Page, filter?: string, focus?: OverviewFocus) => void;
   onOpenClient: (key: string) => void;
+  onRegisterCall: (query?: string) => void;
 }) {
+  void audit;
+  const askAdminPin = useAdminPin();
   const [typeFilter, setTypeFilter] = useState<
     "Todos" | "Calidad" | "Calidad mala" | "Cumpleaños" | "Seguimiento"
   >("Todos");
@@ -7204,16 +7211,6 @@ function Priorities({
   const priorityPageSize = 8;
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [priorityQuery, setPriorityQuery] = useState("");
-  const [pendingSave, setPendingSave] = useState<{
-    item: (typeof items)[number];
-    patch: {
-      status: "pending" | "in_progress" | "done";
-      responsible: string;
-      dueDate: string;
-    };
-  } | null>(null);
-  const [pinDraft, setPinDraft] = useState("");
-  const [pinError, setPinError] = useState("");
   const [notice, setNotice] = useState("");
   const utils = trpc.useUtils();
   const saveMutation = trpc.priorities.save.useMutation({
@@ -7230,7 +7227,7 @@ function Priorities({
       ? String(value).slice(0, 10)
       : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   };
-  const items = useMemo(() => {
+  const allItems = useMemo(() => {
     const profileByKey = new Map(
       profiles.map(profile => [profile.key, profile])
     );
@@ -7239,9 +7236,10 @@ function Priorities({
       score: number;
       type: "Calidad" | "Cumpleaños" | "Seguimiento";
       tone: "bad" | "orange";
-      icon: string;
       label: string;
       title: string;
+      phone: string;
+      quote: string;
       detail: string;
       defaultDueDate: string;
       defaultResponsible: string;
@@ -7263,15 +7261,17 @@ function Priorities({
         const deadline = latestDate
           ? new Date(latestDate.getTime() + (isBad ? 2 : 4) * 86400000)
           : new Date();
+        const signal = clientSignal(profile);
         priorities.push({
           key: `risk-${profile.key}`,
           score: isBad ? 100 : 70,
           type: "Calidad",
           tone: isBad ? "bad" : "orange",
-          icon: isBad ? "😞" : "😐",
           label: isBad ? "CALIFICACIÓN MALA" : "CALIFICACIÓN REGULAR",
           title: profile.name,
-          detail: `${profile.phone || "Sin teléfono"} · ${clientSignal(profile)}`,
+          phone: profile.phone || "Sin teléfono",
+          quote: signal,
+          detail: `${profile.phone || "Sin teléfono"} · ${signal}`,
           defaultDueDate: toDateInput(deadline),
           defaultResponsible:
             latest && channelOf(latest) === "Salón"
@@ -7291,15 +7291,18 @@ function Priorities({
             birthday.getDate()
           )
         : new Date();
+      const phone = record.phone || profile?.phone || "Sin teléfono";
+      const bdayText = `Cumpleaños ${formatBirthday(record.birthday)}`;
       priorities.push({
         key: `birthday-${clientKeyOf(record)}`,
         score: 85,
         type: "Cumpleaños",
         tone: "orange",
-        icon: "🎂",
         label: "CUMPLEAÑOS",
         title: profile?.name || record.clientName || "Cliente sin nombre",
-        detail: `${record.phone || profile?.phone || "Sin teléfono"} · Cumpleaños ${formatBirthday(record.birthday)}`,
+        phone,
+        quote: `${bdayText}. Saluda por WhatsApp y ofrece la promoción de cumpleaños.`,
+        detail: `${phone} · ${bdayText}`,
         defaultDueDate: toDateInput(deadline),
         defaultResponsible: "Equipo de fidelización",
         action: "Llamar y ofrecer promoción",
@@ -7310,15 +7313,18 @@ function Priorities({
       .filter(log => log.nextCallDate)
       .forEach(log => {
         const due = toDateInput(log.nextCallDate);
+        const phone = log.phone || "Sin teléfono";
+        const promoText = log.promotion || "Sin promoción";
         priorities.push({
           key: `followup-${log.id}`,
           score: 92,
           type: "Seguimiento",
           tone: "orange",
-          icon: "📞",
-          label: "LLAMADA PENDIENTE",
+          label: "SEGUIMIENTO",
           title: log.clientName || "Cliente sin nombre",
-          detail: `${log.phone || "Sin teléfono"} · ${log.promotion || "Sin promoción"} · próxima llamada ${formatDate(due)}`,
+          phone,
+          quote: `${promoText} · próxima llamada ${formatDate(due)}.`,
+          detail: `${phone} · ${promoText} · próxima llamada ${formatDate(due)}`,
           defaultDueDate: due,
           defaultResponsible:
             log.assignedTo || log.createdBy || "Equipo de fidelización",
@@ -7326,9 +7332,13 @@ function Priorities({
           clientKey: log.clientKey,
         });
       });
-    return priorities
-      .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, "es"))
-      .filter(
+    return priorities.sort(
+      (a, b) => b.score - a.score || a.title.localeCompare(b.title, "es")
+    );
+  }, [birthdays, profiles, records, logs]);
+  const items = useMemo(
+    () =>
+      allItems.filter(
         item =>
           typeFilter === "Todos" ||
           (typeFilter === "Calidad mala"
@@ -7340,9 +7350,10 @@ function Priorities({
                 : typeFilter === "Seguimiento"
                   ? item.type === "Seguimiento"
                   : item.type === typeFilter)
-      );
-  }, [birthdays, profiles, records, typeFilter, logs]);
-  const stateFor = (item: (typeof items)[number]) => {
+      ),
+    [allItems, typeFilter]
+  );
+  const stateFor = (item: (typeof allItems)[number]) => {
     const saved = persisted.find(priority => priority.priorityKey === item.key);
     const draft = drafts[item.key];
     return (
@@ -7354,7 +7365,7 @@ function Priorities({
     );
   };
   const updateDraft = (
-    item: (typeof items)[number],
+    item: (typeof allItems)[number],
     patch: Partial<{
       status: "pending" | "in_progress" | "done";
       responsible: string;
@@ -7365,8 +7376,8 @@ function Priorities({
       ...current,
       [item.key]: { ...stateFor(item), ...patch },
     }));
-  const saveItem = (
-    item: (typeof items)[number],
+  const saveItem = async (
+    item: (typeof allItems)[number],
     patch: Partial<{
       status: "pending" | "in_progress" | "done";
       responsible: string;
@@ -7374,42 +7385,33 @@ function Priorities({
     }>
   ) => {
     const next = { ...stateFor(item), ...patch };
-    setPendingSave({ item, patch: next });
-    setPinDraft("");
-    setPinError("");
-  };
-  const cancelSave = () => {
-    if (pendingSave) {
+    const statusLabel =
+      next.status === "done"
+        ? "Resuelta"
+        : next.status === "in_progress"
+          ? "En proceso"
+          : "Sin empezar";
+    const pin = await askAdminPin(
+      `Se guardará ${item.title} como ${statusLabel}.`
+    );
+    if (!pin) {
       setDrafts(current => {
-        const next = { ...current };
-        delete next[pendingSave.item.key];
-        return next;
+        const copy = { ...current };
+        delete copy[item.key];
+        return copy;
       });
-    }
-    setPendingSave(null);
-    setPinDraft("");
-    setPinError("");
-  };
-  const confirmSave = () => {
-    if (!pendingSave) return;
-    if (pinDraft.trim() !== "5956") {
-      setPinError("Clave incorrecta. Intenta de nuevo.");
       return;
     }
-    const { item, patch } = pendingSave;
-    setDrafts(current => ({ ...current, [item.key]: patch }));
+    setDrafts(current => ({ ...current, [item.key]: next }));
     saveMutation.mutate({
       priorityKey: item.key,
-      status: patch.status,
-      responsible: patch.responsible || undefined,
-      dueDate: patch.dueDate
-        ? new Date(`${patch.dueDate}T12:00:00`).toISOString()
+      status: next.status,
+      responsible: next.responsible || undefined,
+      dueDate: next.dueDate
+        ? new Date(`${next.dueDate}T12:00:00`).toISOString()
         : null,
-      adminPin: pinDraft.trim(),
+      adminPin: pin,
     });
-    setPendingSave(null);
-    setPinDraft("");
-    setPinError("");
   };
   const filteredItems = items.filter(item => {
     const state = stateFor(item);
@@ -7447,20 +7449,20 @@ function Priorities({
     1,
     Math.ceil(searchedItems.length / priorityPageSize)
   );
-  const attendedCount = items.filter(
+  const attendedCount = allItems.filter(
     item => stateFor(item).status === "done"
   ).length;
-  const pendingOnlyCount = items.filter(item => {
+  const pendingOnlyCount = allItems.filter(item => {
     const state = stateFor(item);
     const due = state.dueDate
       ? new Date(`${state.dueDate}T23:59:59`).getTime()
       : 0;
     return state.status === "pending" && !(due && due < Date.now());
   }).length;
-  const followupCount = items.filter(
+  const followupCount = allItems.filter(
     item => stateFor(item).status === "in_progress"
   ).length;
-  const overdueCount = items.filter(item => {
+  const overdueCount = allItems.filter(item => {
     const state = stateFor(item);
     return (
       state.status !== "done" &&
@@ -7468,26 +7470,91 @@ function Priorities({
       new Date(`${state.dueDate}T23:59:59`).getTime() < Date.now()
     );
   }).length;
-  const riskCount = profiles.filter(
-    profile => profile.segment === "En riesgo"
+  const badOpenCount = allItems.filter(
+    item =>
+      stateFor(item).status !== "done" &&
+      item.type === "Calidad" &&
+      item.tone === "bad"
   ).length;
+  const birthdayOpenCount = allItems.filter(
+    item => stateFor(item).status !== "done" && item.type === "Cumpleaños"
+  ).length;
+  const openShiftCount = overdueCount + pendingOnlyCount + followupCount;
+  const topUrgentItems = allItems
+    .filter(item => stateFor(item).status !== "done")
+    .sort((a, b) => {
+      const aState = stateFor(a);
+      const bState = stateFor(b);
+      const aDue = aState.dueDate
+        ? new Date(`${aState.dueDate}T23:59:59`).getTime()
+        : 0;
+      const bDue = bState.dueDate
+        ? new Date(`${bState.dueDate}T23:59:59`).getTime()
+        : 0;
+      const aOverdue = Boolean(aDue) && aDue < Date.now() ? 1 : 0;
+      const bOverdue = Boolean(bDue) && bDue < Date.now() ? 1 : 0;
+      if (bOverdue !== aOverdue) return bOverdue - aOverdue;
+      return b.score - a.score || a.title.localeCompare(b.title, "es");
+    })
+    .slice(0, 3);
+  const nextStepFor = (item: (typeof allItems)[number]) => {
+    if (item.type === "Calidad" && item.tone === "bad") {
+      return "Llama, pide disculpas por lo ocurrido y ofrece una cortesía para su próxima visita.";
+    }
+    if (item.type === "Cumpleaños") {
+      return "Envía el saludo por WhatsApp antes de las 5 p. m. con la promo de cumpleaños.";
+    }
+    if (item.type === "Seguimiento") {
+      return "Retoma la conversación anterior y confirma cuándo piensa volver al local.";
+    }
+    return "Contacta al cliente, agradece su visita y pregunta cómo podemos mejorar.";
+  };
+  const urgentPhotos = [
+    "/fotos/cliente-1.jpg",
+    "/fotos/cliente-2.jpg",
+    "/fotos/cliente-3.jpg",
+  ];
   return (
     <>
-      <section className="priorities-command">
-        <div className="priorities-command-copy">
-          <p className="eyebrow">PENDIENTES DEL NEGOCIO</p>
-          <h2>¿Qué hago primero hoy?</h2>
+      <section className="prio-hero">
+        <img className="prio-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="prio-hero-caja">
+          {overdueCount > 0 ? (
+            <h2>
+              Atiende <span className="prio-problema">lo atrasado</span>{" "}
+              <span className="titular-suave">antes de que se enfríe</span>.
+            </h2>
+          ) : (
+            <h2>
+              Todo al día{" "}
+              <span className="titular-suave">para atender el turno</span>.
+            </h2>
+          )}
           <p>
-            {overdueCount
-              ? `Tienes ${plural(overdueCount, "pendiente atrasado", "pendientes atrasados")}. Primero atiende a los clientes con calificación Mala; después los cumpleaños y las llamadas.`
-              : "No tienes pendientes atrasados. Revisa los cumpleaños y las llamadas de esta semana."}
+            {openShiftCount > 0 ? (
+              <>
+                Hoy tienes{" "}
+                <b>{plural(openShiftCount, "cliente esperando respuesta", "clientes esperando respuesta")}</b>
+                {badOpenCount > 0 || birthdayOpenCount > 0
+                  ? ` — ${badOpenCount} con calificación mala y ${birthdayOpenCount} de cumpleaños.`
+                  : "."}{" "}
+                Si atiendes primero los {topUrgentItems.length} casos de abajo,{" "}
+                <b>resuelves lo más urgente del turno en menos de 15 minutos</b>.
+              </>
+            ) : (
+              "No hay pendientes abiertos ahora mismo. Revisa los resueltos o vuelve cuando lleguen nuevas encuestas."
+            )}
           </p>
-          <div className="priorities-command-actions">
+          <div className="prio-hero-acciones">
             <button
-              className="btn-rojo"
-              onClick={() =>
-                setStatusFilter(overdueCount ? "Vencidas" : "Pendientes")
-              }
+              type="button"
+              className="prio-cta-claro"
+              onClick={() => {
+                setStatusFilter(overdueCount ? "Vencidas" : "Pendientes");
+                document
+                  .getElementById("prio-cola")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
             >
               <Clock3 size={15} />{" "}
               {overdueCount
@@ -7495,338 +7562,536 @@ function Priorities({
                 : "Ver pendientes"}
             </button>
             <button
-              className="btn-borde"
-              onClick={() => setStatusFilter("Todos")}
+              type="button"
+              className="prio-cta-suave"
+              onClick={() => {
+                const el = document.getElementById(
+                  "regla-prioridad"
+                ) as HTMLDetailsElement | null;
+                if (el) {
+                  el.open = true;
+                  el.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+              }}
             >
-              Ver todos
+              Cómo priorizamos
             </button>
           </div>
-          <div className="priorities-command-kpis">
-            <span className="priority-kpi-danger"><b>{overdueCount}</b> atrasadas</span>
-            <span><b>{pendingOnlyCount}</b> para hoy</span>
-            <span><b>{followupCount}</b> en proceso</span>
-            <span><b>{attendedCount}</b> resueltas</span>
-          </div>
         </div>
-        <aside className="priorities-rule-card">
-          <p className="eyebrow">ORDEN PARA ATENDER</p>
-          <h3>Qué hacer primero</h3>
-          <ol>
-            <li><span>1</span> Calificación Mala: llama y pregunta qué pasó.</li>
-            <li><span>2</span> Cumpleaños: saluda y ofrece la promo.</li>
-            <li><span>3</span> Llamada pendiente: cumple el seguimiento.</li>
-            <li><span>4</span> Cliente regular: busca mejorar su experiencia.</li>
-          </ol>
-          <small>La lista se actualiza con cada encuesta nueva.</small>
-        </aside>
       </section>
 
+      <section className="prio-datos" aria-label="Resumen de prioridades">
+        <span>
+          <b className="num alerta">{overdueCount}</b> atrasadas
+        </span>
+        <span>
+          <b className="num">{pendingOnlyCount}</b> para hoy
+        </span>
+        <span>
+          <b className="num">{followupCount}</b> en proceso
+        </span>
+        <span>
+          <b className="num">{attendedCount}</b> resueltas
+        </span>
+      </section>
 
-      <div className="priority-tabs" role="tablist" aria-label="Estado de prioridades">
+      <nav
+        className="prio-estados"
+        role="tablist"
+        aria-label="Estado de prioridades"
+      >
         {[
           { key: "Vencidas" as const, label: "Atrasadas", count: overdueCount },
-          { key: "Pendientes" as const, label: "Sin vencer", count: pendingOnlyCount },
-          { key: "En seguimiento" as const, label: "En proceso", count: followupCount },
-          { key: "Atendidas" as const, label: "Resueltas", count: attendedCount },
-          { key: "Todos" as const, label: "Todas", count: items.length },
+          {
+            key: "Pendientes" as const,
+            label: "Sin vencer",
+            count: pendingOnlyCount,
+          },
+          {
+            key: "En seguimiento" as const,
+            label: "En proceso",
+            count: followupCount,
+          },
+          {
+            key: "Atendidas" as const,
+            label: "Resueltas",
+            count: attendedCount,
+          },
+          { key: "Todos" as const, label: "Todas", count: allItems.length },
         ].map(tab => (
           <button
             key={tab.key}
+            type="button"
             role="tab"
             aria-selected={statusFilter === tab.key}
-            className={statusFilter === tab.key ? "selected" : ""}
+            className={statusFilter === tab.key ? "activo" : ""}
             onClick={() => setStatusFilter(tab.key)}
           >
-            {tab.label} <span>{tab.count}</span>
+            {tab.label} <b>{tab.count}</b>
           </button>
         ))}
-      </div>
+      </nav>
 
-      <section className="panel priority-queue-panel">
-        <div className="priority-toolbar">
-          <div className="priority-type-chips">
-            {(
-              [
-                "Todos",
-                "Calidad",
-                "Calidad mala",
-                "Cumpleaños",
-                "Seguimiento",
-              ] as const
-            ).map(filter => (
-              <button
-                key={filter}
-                className={typeFilter === filter ? "selected" : ""}
-                onClick={() => setTypeFilter(filter)}
-              >
-                {filter === "Calidad"
-                  ? "Con opinión"
-                  : filter === "Calidad mala"
-                    ? "Calificación mala"
-                    : filter === "Seguimiento"
-                      ? "Con llamada"
-                      : filter}
-              </button>
-            ))}
+      {topUrgentItems.length > 0 && (
+        <section className="prio-criticos-sec">
+          <div className="prio-sec-cab">
+            <div>
+              <h3>Empieza por aquí</h3>
+              <p className="prio-sec-sub">
+                Resuelve estos {topUrgentItems.length} primero: son los clientes
+                donde una llamada hoy define si vuelven o no.
+              </p>
+            </div>
+            <span className="prio-sec-cuenta">
+              Los {topUrgentItems.length} casos más urgentes de hoy
+            </span>
           </div>
-          <label className="priority-search">
-            <Search size={14} />
-            <input
-              value={priorityQuery}
-              onChange={event => setPriorityQuery(event.target.value)}
-              placeholder="Buscar cliente, encargado o detalle…"
-            />
-          </label>
-          <span className="priority-result-count">
-            {searchedItems.length} resultado{searchedItems.length === 1 ? "" : "s"}
-          </span>
-        </div>
-
-        {searchedItems.length ? (
-          <div className="priority-queue">
-            {visiblePriorityItems.map((item, index) => {
-              const globalIndex = (priorityPage - 1) * priorityPageSize + index;
+          <div className="prio-criticos">
+            {topUrgentItems.map((item, idx) => {
               const state = stateFor(item);
-              const done = state.status === "done";
-              const inProgress = state.status === "in_progress";
-              const isFollowup = item.type === "Seguimiento";
               const due = state.dueDate
                 ? new Date(`${state.dueDate}T23:59:59`).getTime()
                 : 0;
-              const overdue = Boolean(due) && due < Date.now() && !done;
-              const dueSoon =
-                !done &&
-                Boolean(due) &&
-                due >= Date.now() &&
-                due - Date.now() <= 86400000;
-              const expanded = expandedKey === item.key;
+              const overdue = Boolean(due) && due < Date.now();
+              const isBad = item.type === "Calidad" && item.tone === "bad";
+              const isBirthday = item.type === "Cumpleaños";
+              const inProgress = state.status === "in_progress";
               return (
                 <article
-                  className={`priority-queue-item ${item.tone === "bad" ? "is-critical" : ""} ${done ? "is-done" : ""} ${overdue ? "is-overdue" : ""}`}
                   key={item.key}
+                  className={`prio-critico ${isBad || overdue ? "urgente" : ""} ${isBirthday && !overdue ? "cumple-hoy" : ""}`}
                 >
-                  <div className="priority-queue-row">
-                    <span className="priority-queue-index">{globalIndex + 1}</span>
-                    <span className="priority-queue-icon">{item.icon}</span>
-                    <button
-                      className="priority-queue-copy"
-                      onClick={() =>
-                        item.clientKey
-                          ? onOpenClient(item.clientKey)
-                          : onNavigate("birthdays")
-                      }
-                    >
-                      <span className="priority-queue-title">
-                        <span className="priority-type-label">{item.label}</span>
-                        <b>{item.title}</b>
-                        {overdue && <span className="priority-overdue-badge">ATRASADA</span>}
-                        {dueSoon && <span className="priority-soon-badge">PRÓXIMA</span>}
-                        {done && <span className="priority-done-badge">RESUELTA</span>}
+                  <div className="prio-critico-top">
+                    <div className="prio-critico-tags">
+                      <span
+                        className={`prio-et ${isBad ? "rojo" : isBirthday ? "verde" : "neutro"}`}
+                      >
+                        {item.label}
                       </span>
-                      <small>{item.detail}</small>
-                      <span className="priority-queue-meta">
-                        <span>Para: {formatDate(state.dueDate)}</span>
-                        <span>Encargado: {state.responsible || "Sin encargado"}</span>
-                        {isFollowup && <span>Llamada pendiente</span>}
-                      </span>
-                    </button>
-                    <div className="priority-queue-actions">
-                      <span className={`priority-state-chip ${done ? "done" : inProgress ? "in-progress" : ""}`}>
-                        {done ? "Resuelta" : inProgress ? "En proceso" : "Sin empezar"}
-                      </span>
+                      {overdue && <span className="prio-et rojo">Atrasada</span>}
+                    </div>
+                    <span className="prio-critico-vence">
+                      {overdue ? `Venció ${formatDate(state.dueDate)}` : `Para ${formatDate(state.dueDate)}`}
+                    </span>
+                  </div>
+                  <div className="prio-critico-cliente">
+                    <img
+                      className="prio-critico-retrato"
+                      src={urgentPhotos[idx % urgentPhotos.length]}
+                      alt=""
+                    />
+                    <div>
+                      <b>{item.title}</b>
+                      <small>
+                        {item.phone} · {state.responsible || "Sin encargado"}
+                      </small>
+                    </div>
+                  </div>
+                  <p className="prio-critico-cita">“{item.quote}”</p>
+                  <div className="prio-critico-paso">
+                    <b>Qué hacer:</b> {nextStepFor(item)}
+                  </div>
+                  <div className="prio-critico-acciones">
+                    {isBirthday ? (
                       <button
-                        className={`priority-status ${done ? "done" : inProgress ? "in-progress" : ""}`}
+                        type="button"
+                        className="prio-btn-pri"
+                        onClick={() => onNavigate("birthdays")}
+                      >
+                        Saludar
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="prio-btn-pri"
                         disabled={saveMutation.isPending}
                         onClick={() =>
                           saveItem(item, {
                             status: nextPriorityStatus(state.status),
                           })
                         }
-                        title="Avanzar el estado de este pendiente"
                       >
-                        {done ? "Reabrir" : inProgress ? "Resolver" : "Empezar"}
+                        {inProgress ? "Resolver" : "Empezar"}
                       </button>
-                      <button
-                        className="priority-edit-toggle"
-                        onClick={() =>
-                          setExpandedKey(expanded ? null : item.key)
-                        }
-                        aria-expanded={expanded}
+                    )}
+                    <button
+                      type="button"
+                      className="prio-btn-sec"
+                      onClick={() =>
+                        item.clientKey
+                          ? onOpenClient(item.clientKey)
+                          : onNavigate("birthdays")
+                      }
+                    >
+                      Ver ficha
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="prio-cola-sec" id="prio-cola">
+        <div className="prio-sec-cab">
+          <div>
+            <h3>Toda la cola</h3>
+            <p className="prio-sec-sub">
+              Si ya atendiste los casos de arriba, sigue por orden desde el
+              número 01.
+            </p>
+          </div>
+          <span className="prio-sec-cuenta">
+            Ordenada automáticamente por urgencia
+          </span>
+        </div>
+
+        <div className="prio-guia-flujo" aria-label="Cómo trabajar esta lista">
+          <div className="prio-guia-paso">
+            <span className="prio-paso-num">1</span>
+            <div>
+              <b>Empieza por lo rojo</b>
+              <p>
+                Primero las calificaciones malas y atrasadas: una llamada a
+                tiempo recupera al cliente.
+              </p>
+            </div>
+          </div>
+          <div className="prio-guia-paso">
+            <span className="prio-paso-num">2</span>
+            <div>
+              <b>Pulsa “Empezar” al tomar un caso</b>
+              <p>
+                Así queda marcado en proceso y nadie más del equipo llama al
+                mismo cliente dos veces.
+              </p>
+            </div>
+          </div>
+          <div className="prio-guia-paso">
+            <span className="prio-paso-num">3</span>
+            <div>
+              <b>Registra la llamada para cerrar</b>
+              <p>
+                Al guardar el resultado, el pendiente pasa a resuelto y se
+                guarda en su historial.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <details className="prio-regla-details" id="regla-prioridad">
+          <summary>
+            <span>Ver orden automático · 4 criterios</span>
+            <ChevronDown size={14} className="prio-chev" />
+          </summary>
+          <div className="prio-regla-pasos">
+            <div className="prio-regla-paso">
+              <span>1</span>
+              <div>
+                <b>Calificación mala</b>Llama y pregunta qué pasó.
+              </div>
+            </div>
+            <div className="prio-regla-paso">
+              <span>2</span>
+              <div>
+                <b>Cumpleaños</b>Saluda y ofrece la promo.
+              </div>
+            </div>
+            <div className="prio-regla-paso">
+              <span>3</span>
+              <div>
+                <b>Llamada pendiente</b>Cumple el seguimiento.
+              </div>
+            </div>
+            <div className="prio-regla-paso">
+              <span>4</span>
+              <div>
+                <b>Cliente regular</b>Busca mejorar su visita.
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div className="panel prio-cola-panel">
+          <div className="prio-cola-barra">
+            <div
+              className="prio-cola-chips"
+              role="group"
+              aria-label="Filtrar por tipo"
+            >
+              {(
+                [
+                  "Todos",
+                  "Calidad mala",
+                  "Cumpleaños",
+                  "Seguimiento",
+                  "Calidad",
+                ] as const
+              ).map(filter => (
+                <button
+                  key={filter}
+                  type="button"
+                  className={typeFilter === filter ? "activo" : ""}
+                  onClick={() => setTypeFilter(filter)}
+                >
+                  {filter === "Calidad"
+                    ? "Con opinión"
+                    : filter === "Calidad mala"
+                      ? "Calificación mala"
+                      : filter === "Seguimiento"
+                        ? "Con llamada"
+                        : filter}
+                </button>
+              ))}
+            </div>
+            <label className="prio-cola-buscar">
+              <Search size={14} />
+              <input
+                type="search"
+                value={priorityQuery}
+                onChange={event => setPriorityQuery(event.target.value)}
+                placeholder="Buscar cliente, encargado o detalle…"
+                aria-label="Buscar en prioridades"
+              />
+            </label>
+            <span className="prio-cola-cuenta">
+              {searchedItems.length} resultado
+              {searchedItems.length === 1 ? "" : "s"}
+            </span>
+          </div>
+
+          {searchedItems.length ? (
+            <div className="prio-cola-lista">
+              {visiblePriorityItems.map((item, index) => {
+                const globalIndex = (priorityPage - 1) * priorityPageSize + index;
+                const state = stateFor(item);
+                const done = state.status === "done";
+                const inProgress = state.status === "in_progress";
+                const isFollowup = item.type === "Seguimiento";
+                const isBirthday = item.type === "Cumpleaños";
+                const due = state.dueDate
+                  ? new Date(`${state.dueDate}T23:59:59`).getTime()
+                  : 0;
+                const overdue = Boolean(due) && due < Date.now() && !done;
+                const dueSoon =
+                  !done &&
+                  Boolean(due) &&
+                  due >= Date.now() &&
+                  due - Date.now() <= 86400000;
+                const expanded = expandedKey === item.key;
+                return (
+                  <article
+                    className={`prio-cola-item ${done ? "is-done" : ""}`}
+                    key={item.key}
+                  >
+                    <div className="prio-cola-fila">
+                      <span
+                        className={`prio-cola-num num ${item.tone === "bad" || overdue ? "alerta" : ""}`}
                       >
-                        {expanded ? "Cerrar" : "Editar"}
-                      </button>
+                        {String(globalIndex + 1).padStart(2, "0")}
+                      </span>
                       <button
-                        className="priority-open"
+                        type="button"
+                        className="prio-cola-info"
                         onClick={() =>
                           item.clientKey
                             ? onOpenClient(item.clientKey)
                             : onNavigate("birthdays")
                         }
-                        aria-label={`Abrir ${item.title}`}
                       >
-                        <ArrowUpRight size={17} />
-                      </button>
-                    </div>
-                  </div>
-                  {expanded && (
-                    <div className="priority-expanded">
-                      <div className="priority-edit-row">
-                        <label>
-                          Encargado
-                          <select
-                            value={state.responsible}
-                            onChange={event =>
-                              updateDraft(item, {
-                                responsible: event.target.value,
-                              })
-                            }
+                        <div className="prio-cola-tit">
+                          <span
+                            className={`prio-et ${item.tone === "bad" ? "rojo" : isBirthday ? "verde" : "neutro"}`}
                           >
-                            <option value="">Sin encargado</option>
-                            {systemUsers.map(user => (
-                              <option
-                                key={user.id}
-                                value={
-                                  user.name ||
-                                  user.email ||
-                                  `Usuario ${user.id}`
-                                }
-                              >
-                                {user.name ||
-                                  user.email ||
-                                  `Usuario ${user.id}`}
-                              </option>
-                            ))}
-                            {!systemUsers.some(
-                              user =>
-                                (user.name || user.email) === state.responsible
-                            ) &&
-                              state.responsible && (
-                                <option value={state.responsible}>
-                                  {state.responsible}
-                                </option>
-                              )}
-                          </select>
-                        </label>
-                        <label>
-                          Para cuándo
-                          <DatePickerField
-                            value={state.dueDate}
-                            onChange={value =>
-                              updateDraft(item, { dueDate: value })
-                            }
-                            ariaLabel="Para cuándo"
-                          />
-                        </label>
-                        <button
-                          className="priority-save"
-                          disabled={saveMutation.isPending}
-                          onClick={() => saveItem(item, {})}
+                            {item.label}
+                          </span>
+                          <b>{item.title}</b>
+                          {overdue && <span className="prio-et rojo">Atrasada</span>}
+                          {dueSoon && !overdue && (
+                            <span className="prio-et verde">Próxima</span>
+                          )}
+                          {done && <span className="prio-et verde">Resuelta</span>}
+                        </div>
+                        <p className="prio-cola-det">{item.detail}</p>
+                        <div className="prio-cola-meta">
+                          Para: {formatDate(state.dueDate)} · Encargado:{" "}
+                          {state.responsible || "Sin encargado"}
+                          {isFollowup ? " · Llamada pendiente" : ""}
+                        </div>
+                      </button>
+                      <div className="prio-cola-acciones">
+                        <span
+                          className={`prio-et ${done || inProgress ? "verde" : "neutro"}`}
                         >
-                          {saveMutation.isPending ? "Guardando…" : "Guardar"}
+                          {done
+                            ? "Resuelta"
+                            : inProgress
+                              ? "En proceso"
+                              : "Sin empezar"}
+                        </span>
+                        <button
+                          type="button"
+                          className={`prio-btn-cola-pri ${done ? "es-reabrir" : ""}`}
+                          disabled={saveMutation.isPending}
+                          onClick={() =>
+                            saveItem(item, {
+                              status: nextPriorityStatus(state.status),
+                            })
+                          }
+                          title="Avanzar el estado de este pendiente"
+                        >
+                          {done ? "Reabrir" : inProgress ? "Resolver" : "Empezar"}
+                        </button>
+                        <button
+                          type="button"
+                          className="prio-btn-cola-sec"
+                          onClick={() =>
+                            setExpandedKey(expanded ? null : item.key)
+                          }
+                          aria-expanded={expanded}
+                        >
+                          {expanded ? "Cerrar" : "Editar"}
+                        </button>
+                        <button
+                          type="button"
+                          className="prio-btn-ir"
+                          onClick={() =>
+                            item.clientKey
+                              ? onOpenClient(item.clientKey)
+                              : onNavigate("birthdays")
+                          }
+                          aria-label={`Abrir ficha de ${item.title}`}
+                        >
+                          <ArrowUpRight size={16} />
                         </button>
                       </div>
-                      <PriorityHistory priorityKey={item.key} />
                     </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <Empty text="No hay prioridades con este filtro." />
-        )}
+                    {expanded && (
+                      <div className="priority-expanded">
+                        <div className="priority-edit-row">
+                          <label>
+                            Encargado
+                            <select
+                              value={state.responsible}
+                              onChange={event =>
+                                updateDraft(item, {
+                                  responsible: event.target.value,
+                                })
+                              }
+                            >
+                              <option value="">Sin encargado</option>
+                              {systemUsers.map(user => (
+                                <option
+                                  key={user.id}
+                                  value={
+                                    user.name ||
+                                    user.email ||
+                                    `Usuario ${user.id}`
+                                  }
+                                >
+                                  {user.name ||
+                                    user.email ||
+                                    `Usuario ${user.id}`}
+                                </option>
+                              ))}
+                              {!systemUsers.some(
+                                user =>
+                                  (user.name || user.email) === state.responsible
+                              ) &&
+                                state.responsible && (
+                                  <option value={state.responsible}>
+                                    {state.responsible}
+                                  </option>
+                                )}
+                            </select>
+                          </label>
+                          <label>
+                            Para cuándo
+                            <DatePickerField
+                              value={state.dueDate}
+                              onChange={value =>
+                                updateDraft(item, { dueDate: value })
+                              }
+                              ariaLabel="Para cuándo"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="priority-save"
+                            disabled={saveMutation.isPending}
+                            onClick={() => saveItem(item, {})}
+                          >
+                            {saveMutation.isPending ? "Guardando…" : "Guardar"}
+                          </button>
+                        </div>
+                        <PriorityHistory priorityKey={item.key} />
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <Empty text="No hay prioridades con este filtro." />
+          )}
 
-        {notice && (
-          <div className="success-notice" role="status">
-            ✓ {notice}
-          </div>
-        )}
-        {searchedItems.length > priorityPageSize && (
-          <div className="priority-pagination">
-            <button
-              disabled={priorityPage === 1}
-              onClick={() => setPriorityPage(value => Math.max(1, value - 1))}
-            >
-              Anterior
-            </button>
-            <span>
-              Página {priorityPage} de {priorityPages} · {searchedItems.length}{" "}
-              prioridades
-            </span>
-            <button
-              disabled={priorityPage === priorityPages}
-              onClick={() =>
-                setPriorityPage(value => Math.min(priorityPages, value + 1))
-              }
-            >
-              Siguiente
-            </button>
-          </div>
-        )}
-      </section>
-
-      {pendingSave && (
-        <div
-          className="priority-pin-backdrop"
-          onClick={cancelSave}
-        >
-          <div
-            className="priority-pin-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Confirmar cambio de prioridad"
-            onClick={event => event.stopPropagation()}
-          >
-            <p className="eyebrow">CONFIRMAR</p>
-            <h3>Escribe la clave del administrador</h3>
-            <p className="muted">
-              Se guardará <b>{pendingSave.item.title}</b> como{" "}
-              {pendingSave.patch.status === "done"
-                ? "Atendida"
-                : pendingSave.patch.status === "in_progress"
-                  ? "En seguimiento"
-                  : "Pendiente"}
-              .
-            </p>
-            <small className="priority-pin-help">
-              Es la clave de 4 dígitos que usa el encargado. Si no la tienes,
-              pídesela.
-            </small>
-            <input
-              type="password"
-              inputMode="numeric"
-              autoFocus
-              value={pinDraft}
-              onChange={event => {
-                setPinDraft(event.target.value);
-                setPinError("");
-              }}
-              onKeyDown={event => {
-                if (event.key === "Enter") confirmSave();
-                if (event.key === "Escape") cancelSave();
-              }}
-              placeholder="Clave"
-              aria-label="Clave del administrador"
-            />
-            {pinError && <small className="priority-pin-error">{pinError}</small>}
-            <div className="priority-pin-actions">
+          {notice && (
+            <div className="success-notice" role="status">
+              ✓ {notice}
+            </div>
+          )}
+          {searchedItems.length > priorityPageSize && (
+            <div className="priority-pagination">
               <button
-                className="btn-borde"
-                onClick={cancelSave}
+                type="button"
+                disabled={priorityPage === 1}
+                onClick={() => setPriorityPage(value => Math.max(1, value - 1))}
               >
-                Cancelar
+                Anterior
               </button>
+              <span>
+                Página {priorityPage} de {priorityPages} ·{" "}
+                {searchedItems.length} prioridades
+              </span>
               <button
-                className="btn-rojo"
-                disabled={saveMutation.isPending}
-                onClick={confirmSave}
+                type="button"
+                disabled={priorityPage === priorityPages}
+                onClick={() =>
+                  setPriorityPage(value => Math.min(priorityPages, value + 1))
+                }
               >
-                {saveMutation.isPending ? "Guardando…" : "Confirmar"}
+                Siguiente
               </button>
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </section>
+
+      <section className="prio-banda">
+        <img className="prio-banda-fondo" src="/fotos/hero-pollo.jpg" alt="" />
+        <div className="prio-banda-caja">
+          <h3>
+            Una llamada hoy vale más{" "}
+            <span className="titular-suave">
+              que un descuento la próxima semana
+            </span>
+            .
+          </h3>
+          <p>
+            Cuando llamas dentro de las primeras 24 horas tras una mala
+            experiencia, la mayoría de los clientes vuelve a darte una
+            oportunidad. Al registrar la llamada, su prioridad se cierra sola.
+          </p>
+          <button
+            type="button"
+            className="prio-cta-claro"
+            onClick={() => onRegisterCall()}
+          >
+            Registrar una llamada
+          </button>
+        </div>
+      </section>
     </>
   );
 }
