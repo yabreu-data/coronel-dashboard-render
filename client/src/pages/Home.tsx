@@ -35,11 +35,13 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquareText,
+  Pencil,
   Phone,
   RefreshCw,
   Rows3,
   Search,
   Sparkles,
+  Trash2,
   UserRoundCheck,
   Users,
   X,
@@ -10237,42 +10239,79 @@ function PromotionsAdmin({
   const utils = trpc.useUtils();
   const askPin = useAdminPin();
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<
+    "todas" | PromotionItem["category"]
+  >("todas");
+  const [promoSearch, setPromoSearch] = useState("");
+  const [notice, setNotice] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const invalidateAll = async () => {
+    await Promise.all([
+      utils.promotions.list.invalidate(),
+      utils.promotions.adminList.invalidate(),
+      utils.adminAudit.list.invalidate(),
+    ]);
+  };
+  const showNotice = (msg: string) => {
+    setNotice(msg);
+    window.setTimeout(() => setNotice(""), 4000);
+  };
   const update = trpc.promotions.update.useMutation({
-    onSuccess: () => {
-      utils.promotions.list.invalidate();
-      utils.promotions.adminList.invalidate();
+    onSuccess: async () => {
+      await invalidateAll();
+      showNotice("✓ Promoción actualizada.");
     },
   });
   const save = trpc.promotions.save.useMutation({
-    onSuccess: () => {
-      utils.promotions.list.invalidate();
-      utils.promotions.adminList.invalidate();
+    onSuccess: async () => {
+      await invalidateAll();
       setName("");
+      setCreateActive(1);
+      setShowCreateForm(false);
+      showNotice("✓ Promoción creada. Ya está disponible para ofrecer.");
+    },
+  });
+  const remove = trpc.promotions.delete.useMutation({
+    onSuccess: async () => {
+      await invalidateAll();
+      setConfirmDeleteId(null);
+      setEditing(null);
+      showNotice("✓ Promoción eliminada.");
     },
   });
   const [editing, setEditing] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<
-    Record<number, { name: string; category: PromotionItem["category"] }>
+    Record<
+      number,
+      { name: string; category: PromotionItem["category"]; active: number }
+    >
   >({});
   const [name, setName] = useState("");
   const [category, setCategory] =
     useState<PromotionItem["category"]>("general");
-  const startEdit = (item: PromotionItem) =>
+  const [createActive, setCreateActive] = useState<number>(1);
+  const startEdit = (item: PromotionItem) => {
+    setConfirmDeleteId(null);
     setDrafts(current => ({
       ...current,
-      [item.id]: { name: item.name, category: item.category },
+      [item.id]: {
+        name: item.name,
+        category: item.category,
+        active: item.active ? 1 : 0,
+      },
     }));
+  };
   const saveEdit = async (item: PromotionItem) => {
     const draft = drafts[item.id];
-    if (!draft?.name.trim()) return;
-    const pin = await askPin("Guardar el cambio de esta promoción.");
+    if (!draft?.name.trim() || draft.name.trim().length < 2) return;
+    const pin = await askPin("Guardar los cambios de esta promoción.");
     if (!pin) return;
     update.mutate(
       {
         id: item.id,
         name: draft.name.trim(),
         category: draft.category,
-        active: item.active,
+        active: draft.active,
         adminPin: pin,
       },
       { onSuccess: () => setEditing(null) }
@@ -10293,184 +10332,395 @@ function PromotionsAdmin({
       adminPin: pin,
     });
   };
+  const handleDelete = async (item: PromotionItem) => {
+    const pin = await askPin(
+      `Eliminar permanentemente la promoción "${item.name}".`
+    );
+    if (!pin) return;
+    remove.mutate({ id: item.id, adminPin: pin });
+  };
+  const activeCount = promotions.filter(item => item.active).length;
+  const pausedCount = promotions.length - activeCount;
+  const visiblePromotions = promotions.filter(item => {
+    if (categoryFilter !== "todas" && item.category !== categoryFilter)
+      return false;
+    const query = normalizeText(promoSearch.trim());
+    if (!query) return true;
+    return normalizeText(`${item.name} ${categoryLabel(item.category)}`).includes(
+      query
+    );
+  });
+  const actionError =
+    save.error?.message || update.error?.message || remove.error?.message;
   return (
     <>
-      <div className="page-intro admin-page-intro">
-        <div>
-          <Pill tone="purple">PROMOCIONES</Pill>
-          <h2>Tus promociones.</h2>
-          <p>
-            Elige qué ofrecer cuando llamas o escribes a un cliente. Puedes
-            cambiarlas en cualquier momento.
+      <section className="eq-hero promo-hero">
+        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="eq-hero-caja">
+          <h2>
+            Promociones listas{" "}
+            <span className="titular-suave">para ofrecer</span>.
+          </h2>
+          <p className="eq-hero-sub">
+            Crea, edita cualquier detalle o elimina los beneficios que tu equipo
+            ofrece en llamadas y cumpleaños. Al guardar te pediremos tu clave de
+            administrador.
           </p>
         </div>
-        <div className="intro-note">
-          <Sparkles size={17} />
-          <span>
-            <b>Solo el administrador puede cambiarlas</b>
-            <small>
-              Al guardar te pediremos la clave. El cambio se ve en todos los
-              dispositivos.
-            </small>
-          </span>
-        </div>
-      </div>
-      <section className="panel admin-table-panel">
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">PROMOCIONES DISPONIBLES</p>
-            <h3>Lo que puedes ofrecer</h3>
-          </div>
-          <div className="promotion-head-actions">
+        <aside className="eq-pulso" aria-label="Resumen de promociones">
+          <div className="eq-pulso-cab">
+            <span>ACTIVAS AHORA</span>
             <button
-              className="secondary-action"
+              type="button"
+              className="promo-hero-cta"
               onClick={() => setShowCreateForm(value => !value)}
               aria-expanded={showCreateForm}
             >
-              {showCreateForm ? "Cerrar" : "+ Nueva promoción"}
+              {showCreateForm ? "Cerrar formulario" : "+ Nueva promoción"}
             </button>
-            <Pill tone="purple">
-              {promotions.filter(item => item.active).length} activas de{" "}
-              {promotions.length}
-            </Pill>
           </div>
-        </div>
-        <div className="admin-promotion-list">
-          {promotions.map(item => {
-            const draft = drafts[item.id] ?? {
-              name: item.name,
-              category: item.category,
-            };
-            return (
-              <div
-                className={`admin-promotion-row ${item.active ? "" : "inactive-row"}`}
-                key={item.id}
-              >
-                <span className="admin-promotion-main">
-                  {editing === item.id ? (
-                    <input
-                      value={draft.name}
-                      onChange={event =>
-                        setDrafts(current => ({
-                          ...current,
-                          [item.id]: { ...draft, name: event.target.value },
-                        }))
-                      }
-                    />
-                  ) : (
-                    <b>{item.name}</b>
-                  )}
-                  <small>
-                    {editing === item.id
-                      ? "Edición pendiente"
-                      : categoryLabel(item.category)}
-                  </small>
-                </span>
-                {editing === item.id ? (
-                  <select
-                    value={draft.category}
-                    onChange={event =>
-                      setDrafts(current => ({
-                        ...current,
-                        [item.id]: {
-                          ...draft,
-                          category: event.target
-                            .value as PromotionItem["category"],
-                        },
-                      }))
-                    }
-                  >
-                    <option value="recuperacion">Para recuperar clientes</option>
-                    <option value="cumpleanos">Para cumpleaños</option>
-                    <option value="fidelidad">Para clientes fieles</option>
-                    <option value="general">Para cualquier cliente</option>
-                  </select>
-                ) : (
-                  <Pill tone={item.active ? "green" : "neutral"}>
-                    {item.active ? "Activa" : "Pausada"}
-                  </Pill>
-                )}
-                <div className="admin-row-actions">
-                  {editing === item.id ? (
-                    <>
-                      <button onClick={() => saveEdit(item)}>Guardar</button>
-                      <button onClick={() => setEditing(null)}>Cancelar</button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        onClick={() => {
-                          startEdit(item);
-                          setEditing(item.id);
-                        }}
-                      >
-                        Editar
-                      </button>
-                      <button onClick={() => toggle(item)}>
-                        {item.active ? "Desactivar" : "Activar"}
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {(save.isSuccess || update.isSuccess) && (
-          <div className="success-notice">
-            ✓ Promoción guardada. Ya está disponible para ofrecer.
+          <div className="eq-pulso-num">
+            <b>{activeCount}</b>
+            <span>de {promotions.length} totales</span>
           </div>
-        )}
+          <p className="eq-pulso-texto">
+            {pausedCount > 0
+              ? `${pausedCount} pausada${pausedCount === 1 ? "" : "s"} · visibles solo aquí hasta reactivarlas.`
+              : "Todas tus promociones están activas para el equipo."}
+          </p>
+        </aside>
       </section>
+
+      <section className="eq-datos" aria-label="Conteo de promociones">
+        <span>
+          <b className="num">{activeCount}</b> activas
+        </span>
+        <span>
+          <b className="num">{pausedCount}</b> pausadas
+        </span>
+        <span>
+          <b className="num">
+            {promotions.filter(p => p.category === "recuperacion").length}
+          </b>{" "}
+          recuperación
+        </span>
+        <span>
+          <b className="num">
+            {promotions.filter(p => p.category === "cumpleanos").length}
+          </b>{" "}
+          cumpleaños
+        </span>
+      </section>
+
       {showCreateForm && (
-      <section className="panel admin-add-panel" id="promotion-create">
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">NUEVA PROMOCIÓN</p>
-            <h3>Crear una promoción</h3>
+        <section className="panel eq-panel-aire promo-create-panel" id="promotion-create">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">NUEVA PROMOCIÓN</p>
+              <h3>Crear una promoción</h3>
+            </div>
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={() => setShowCreateForm(false)}
+            >
+              Cancelar
+            </button>
           </div>
+          <div className="promo-edit-grid">
+            <label>
+              <span>¿Qué ofreces?</span>
+              <input
+                value={name}
+                onChange={event => setName(event.target.value)}
+                placeholder="Ej. 20% en la próxima visita"
+              />
+            </label>
+            <label>
+              <span>¿Para quién es?</span>
+              <select
+                value={category}
+                onChange={event =>
+                  setCategory(event.target.value as PromotionItem["category"])
+                }
+              >
+                <option value="recuperacion">Para recuperar clientes</option>
+                <option value="cumpleanos">Para cumpleaños</option>
+                <option value="fidelidad">Para clientes fieles</option>
+                <option value="general">Para cualquier cliente</option>
+              </select>
+            </label>
+            <label>
+              <span>Estado inicial</span>
+              <select
+                value={createActive}
+                onChange={event => setCreateActive(Number(event.target.value))}
+              >
+                <option value={1}>Activa (visible para el equipo)</option>
+                <option value={0}>Pausada (solo borrador)</option>
+              </select>
+            </label>
+          </div>
+          <div className="promo-edit-actions">
+            <Button
+              disabled={name.trim().length < 2 || save.isPending}
+              onClick={async () => {
+                const pin = await askPin("Crear esta promoción.");
+                if (pin)
+                  save.mutate({
+                    name: name.trim(),
+                    category,
+                    active: createActive,
+                    adminPin: pin,
+                  });
+              }}
+            >
+              {save.isPending ? "Guardando…" : "Crear promoción"}
+            </Button>
+          </div>
+        </section>
+      )}
+
+      <section className="panel eq-panel-aire">
+        <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
+          <div>
+            <h3>Lo que puedes ofrecer</h3>
+            <p className="eq-sec-sub">
+              Pulsa <b>Editar</b> para cambiar nombre, categoría o estado, o{" "}
+              <b>Eliminar</b> para quitarla definitivamente.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="small-action"
+            onClick={() => setShowCreateForm(value => !value)}
+          >
+            {showCreateForm ? "Cerrar creación" : "+ Nueva promoción"}
+          </button>
         </div>
-        <div className="admin-form-grid">
-          <label>
-            ¿Qué ofreces?
+
+        <div className="promo-toolbar">
+          <div className="eq-periodo-btns" role="group" aria-label="Filtrar por categoría">
+            {(
+              [
+                ["todas", `Todas (${promotions.length})`],
+                ["recuperacion", "Recuperación"],
+                ["cumpleanos", "Cumpleaños"],
+                ["fidelidad", "Fidelidad"],
+                ["general", "General"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={categoryFilter === key ? "activo" : ""}
+                onClick={() => setCategoryFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="prio-cola-buscar">
+            <Search size={14} />
             <input
-              value={name}
-              onChange={event => setName(event.target.value)}
-              placeholder="Ej. 20% en la próxima visita"
+              type="search"
+              value={promoSearch}
+              onChange={event => setPromoSearch(event.target.value)}
+              placeholder="Buscar promoción…"
+              aria-label="Buscar promoción"
             />
           </label>
-          <label>
-            ¿Para quién es?
-            <select
-              value={category}
-              onChange={event =>
-                setCategory(event.target.value as PromotionItem["category"])
-              }
-            >
-              <option value="recuperacion">Para recuperar clientes</option>
-              <option value="cumpleanos">Para cumpleaños</option>
-              <option value="fidelidad">Para clientes fieles</option>
-              <option value="general">Para cualquier cliente</option>
-            </select>
-          </label>
-          <Button
-            disabled={!name.trim() || save.isPending}
-            onClick={async () => {
-              const pin = await askPin("Crear esta promoción.");
-              if (pin)
-                save.mutate({ name: name.trim(), category, adminPin: pin });
-            }}
-          >
-            {save.isPending ? "Guardando…" : "Crear promoción"}
-          </Button>
         </div>
-        {(save.error || update.error) && (
-          <p className="form-error">
-            {save.error?.message || update.error?.message}
-          </p>
+
+        {notice && <div className="success-notice">{notice}</div>}
+        {actionError && <p className="form-error">{actionError}</p>}
+
+        {visiblePromotions.length ? (
+          <div className="promo-cards-list">
+            {visiblePromotions.map(item => {
+              const draft = drafts[item.id] ?? {
+                name: item.name,
+                category: item.category,
+                active: item.active ? 1 : 0,
+              };
+              const isEditing = editing === item.id;
+              const isConfirmingDelete = confirmDeleteId === item.id;
+              return (
+                <article
+                  className={`promo-card ${item.active ? "" : "is-paused"} ${isEditing ? "is-editing" : ""}`}
+                  key={item.id}
+                >
+                  {isEditing ? (
+                    <div className="promo-edit-box">
+                      <div className="promo-edit-grid">
+                        <label>
+                          <span>Nombre / beneficio</span>
+                          <input
+                            value={draft.name}
+                            onChange={event =>
+                              setDrafts(current => ({
+                                ...current,
+                                [item.id]: {
+                                  ...draft,
+                                  name: event.target.value,
+                                },
+                              }))
+                            }
+                            placeholder="Ej. Postre gratis por cumpleaños"
+                          />
+                        </label>
+                        <label>
+                          <span>¿Para quién es?</span>
+                          <select
+                            value={draft.category}
+                            onChange={event =>
+                              setDrafts(current => ({
+                                ...current,
+                                [item.id]: {
+                                  ...draft,
+                                  category: event.target
+                                    .value as PromotionItem["category"],
+                                },
+                              }))
+                            }
+                          >
+                            <option value="recuperacion">
+                              Para recuperar clientes
+                            </option>
+                            <option value="cumpleanos">Para cumpleaños</option>
+                            <option value="fidelidad">
+                              Para clientes fieles
+                            </option>
+                            <option value="general">
+                              Para cualquier cliente
+                            </option>
+                          </select>
+                        </label>
+                        <label>
+                          <span>Estado</span>
+                          <select
+                            value={draft.active}
+                            onChange={event =>
+                              setDrafts(current => ({
+                                ...current,
+                                [item.id]: {
+                                  ...draft,
+                                  active: Number(event.target.value),
+                                },
+                              }))
+                            }
+                          >
+                            <option value={1}>Activa</option>
+                            <option value={0}>Pausada</option>
+                          </select>
+                        </label>
+                      </div>
+                      <div className="promo-edit-actions">
+                        <button
+                          type="button"
+                          className="promo-btn-save"
+                          disabled={
+                            draft.name.trim().length < 2 || update.isPending
+                          }
+                          onClick={() => saveEdit(item)}
+                        >
+                          {update.isPending ? "Guardando…" : "Guardar cambios"}
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          onClick={() => {
+                            setEditing(null);
+                            setConfirmDeleteId(null);
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-danger"
+                          onClick={() => setConfirmDeleteId(item.id)}
+                        >
+                          <Trash2 size={13} /> Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="promo-card-row">
+                      <div className="promo-card-info">
+                        <div className="promo-card-title">
+                          <b>{item.name}</b>
+                          <Pill tone={item.active ? "green" : "neutral"}>
+                            {item.active ? "Activa" : "Pausada"}
+                          </Pill>
+                        </div>
+                        <small>{categoryLabel(item.category)}</small>
+                      </div>
+                      <div className="promo-card-actions">
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          onClick={() => {
+                            startEdit(item);
+                            setEditing(item.id);
+                          }}
+                        >
+                          <Pencil size={13} /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          disabled={update.isPending}
+                          onClick={() => toggle(item)}
+                        >
+                          {item.active ? "Desactivar" : "Activar"}
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-danger"
+                          disabled={remove.isPending}
+                          onClick={() => setConfirmDeleteId(item.id)}
+                          title="Eliminar promoción"
+                        >
+                          <Trash2 size={13} /> Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {isConfirmingDelete && (
+                    <div className="promo-delete-confirm">
+                      <span>
+                        ¿Eliminar <b>“{item.name}”</b> definitivamente?
+                      </span>
+                      <div>
+                        <button
+                          type="button"
+                          className="promo-btn-danger-solid"
+                          disabled={remove.isPending}
+                          onClick={() => handleDelete(item)}
+                        >
+                          {remove.isPending ? "Eliminando…" : "Sí, eliminar"}
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <Empty text="No hay promociones que coincidan con este filtro." />
         )}
       </section>
-      )}
+
       {audit.filter(item => item.entity === "promoción").length > 0 && (
         <AuditPanel audit={audit.filter(item => item.entity === "promoción")} />
       )}

@@ -351,15 +351,39 @@ export async function listPromotions() {
 }
 export async function listAllPromotions() { const db = await getDb(); if (!db) return []; return db.select().from(promotions).orderBy(promotions.name); }
 
+export async function getPromotionById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const rows = await db.select().from(promotions).where(eq(promotions.id, id)).limit(1);
+  return rows[0];
+}
+
 export async function savePromotion(input: InsertPromotion) {
   const db = await getDb();
   if (!db) throw new Error("La base de datos no está disponible");
-  await db.insert(promotions).values(input).onConflictDoUpdate({ target: promotions.name, set: { category: input.category, active: 1 } });
+  const nextActive = input.active ?? 1;
+  await db
+    .insert(promotions)
+    .values({ ...input, active: nextActive })
+    .onConflictDoUpdate({
+      target: promotions.name,
+      set: { category: input.category, active: nextActive },
+    });
   return listPromotions();
 }
 export async function updatePromotion(input: { id: number; name: string; category: "recuperacion" | "cumpleanos" | "fidelidad" | "general"; active: number }) {
   const db = await getDb(); if (!db) throw new Error("La base de datos no está disponible");
+  const existing = await db.select().from(promotions).where(eq(promotions.name, input.name)).limit(1);
+  if (existing[0] && existing[0].id !== input.id) {
+    throw new Error("PROMOTION_DUPLICATE_NAME");
+  }
   await db.update(promotions).set({ name: input.name, category: input.category, active: input.active }).where(eq(promotions.id, input.id));
+  return listPromotions();
+}
+export async function deletePromotion(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("La base de datos no está disponible");
+  await db.delete(promotions).where(eq(promotions.id, id));
   return listPromotions();
 }
 export async function listResponsibleUsers() { const db = await getDb(); if (!db) return []; return db.select().from(responsibleUsers).where(eq(responsibleUsers.active, 1)).orderBy(responsibleUsers.name); }

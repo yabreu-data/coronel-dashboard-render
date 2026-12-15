@@ -633,22 +633,58 @@ export const appRouter = router({
     list: publicProcedure.query(() => db.listPromotions()),
     adminList: publicProcedure.query(() => db.listAllPromotions()),
     save: publicProcedure
-      .input(z.object({ name: z.string().min(2).max(180), category: z.enum(["recuperacion", "cumpleanos", "fidelidad", "general"]), adminPin: z.string().min(1) }))
+      .input(z.object({ name: z.string().min(2).max(180), category: z.enum(["recuperacion", "cumpleanos", "fidelidad", "general"]), active: z.number().int().min(0).max(1).default(1), adminPin: z.string().min(1) }))
       .mutation(({ input, ctx }) => {
         requirePin(input.adminPin);
         const changedBy = currentActor(ctx);
-        return db.savePromotion({ name: input.name, category: input.category, active: 1 }).then(result =>
-          db.recordAdminAudit({ entity: "promoción", action: "creada", details: `${input.name} · ${input.category}`, changedBy }).then(() => result)
+        const cleanName = input.name.trim();
+        return db.savePromotion({ name: cleanName, category: input.category, active: input.active }).then(result =>
+          db.recordAdminAudit({ entity: "promoción", action: "creada", details: `${cleanName} · ${input.category}`, changedBy }).then(() => result)
         );
       }),
     update: publicProcedure
       .input(z.object({ id: z.number().int(), name: z.string().min(2).max(180), category: z.enum(["recuperacion", "cumpleanos", "fidelidad", "general"]), active: z.number().int().min(0).max(1), adminPin: z.string().min(1) }))
-      .mutation(({ input, ctx }) => {
+      .mutation(async ({ input, ctx }) => {
         requirePin(input.adminPin);
         const changedBy = currentActor(ctx);
-        return db.updatePromotion(input).then(result =>
-          db.recordAdminAudit({ entity: "promoción", action: input.active ? "activada/editada" : "pausada", entityId: String(input.id), details: `${input.name} · ${input.category}`, changedBy }).then(() => result)
-        );
+        const cleanName = input.name.trim();
+        try {
+          const result = await db.updatePromotion({
+            id: input.id,
+            name: cleanName,
+            category: input.category,
+            active: input.active,
+          });
+          await db.recordAdminAudit({
+            entity: "promoción",
+            action: input.active ? "activada/editada" : "pausada",
+            entityId: String(input.id),
+            details: `${cleanName} · ${input.category}`,
+            changedBy,
+          });
+          return result;
+        } catch (error) {
+          if (error instanceof Error && error.message === "PROMOTION_DUPLICATE_NAME") {
+            throw new TRPCError({ code: "CONFLICT", message: "Ya existe otra promoción con ese nombre." });
+          }
+          throw error;
+        }
+      }),
+    delete: publicProcedure
+      .input(z.object({ id: z.number().int(), adminPin: z.string().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        requirePin(input.adminPin);
+        const changedBy = currentActor(ctx);
+        const existing = await db.getPromotionById(input.id);
+        const result = await db.deletePromotion(input.id);
+        await db.recordAdminAudit({
+          entity: "promoción",
+          action: "eliminada",
+          entityId: String(input.id),
+          details: existing ? `${existing.name} · ${existing.category}` : `ID ${input.id}`,
+          changedBy,
+        });
+        return result;
       }),
   }),
   responsibleUsers: router({
