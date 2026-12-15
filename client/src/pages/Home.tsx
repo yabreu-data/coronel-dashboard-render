@@ -152,6 +152,7 @@ type ExportPreviewData = {
   rows: unknown[][];
   dates?: (Date | null)[];
   filename?: string;
+  groupFirstColumn?: boolean;
 };
 
 type PriorityPersisted = {
@@ -3135,9 +3136,22 @@ function ExportPreviewModal({
     .map((_, index) => index)
     .filter(index => visibleColumns[index]);
   const selectedColumns = selectedIndexes.map(index => data.columns[index]);
-  const selectedRows = filteredRows.map(row =>
-    selectedIndexes.map(index => row[index])
+  const showGroupedFirst = Boolean(
+    data.groupFirstColumn && selectedIndexes[0] === 0
   );
+  let previousGroupLabel = "";
+  const rowStartsGroup: boolean[] = [];
+  const selectedRows = filteredRows.map((row, rowIndex) => {
+    const firstRaw = String(row[0] ?? "");
+    const startsGroup =
+      showGroupedFirst && (rowIndex === 0 || firstRaw !== previousGroupLabel);
+    if (showGroupedFirst) previousGroupLabel = firstRaw;
+    rowStartsGroup.push(startsGroup);
+    return selectedIndexes.map((index, pos) => {
+      if (showGroupedFirst && pos === 0 && !startsGroup) return "";
+      return row[index];
+    });
+  });
   const download = () => {
     downloadTablePdf(
       data.title,
@@ -3358,9 +3372,25 @@ function ExportPreviewModal({
                   </thead>
                   <tbody>
                     {selectedRows.map((row, index) => (
-                      <tr key={index}>
+                      <tr
+                        key={index}
+                        className={
+                          rowStartsGroup[index] && index > 0
+                            ? "export-group-start"
+                            : undefined
+                        }
+                      >
                         {row.map((value, cellIndex) => (
-                          <td key={cellIndex}>{String(value ?? "")}</td>
+                          <td
+                            key={cellIndex}
+                            className={
+                              showGroupedFirst && cellIndex === 0 && value
+                                ? "export-group-cell"
+                                : undefined
+                            }
+                          >
+                            {String(value ?? "")}
+                          </td>
                         ))}
                       </tr>
                     ))}
@@ -11420,6 +11450,35 @@ function TargetHistory({
         : analyzedRows.filter(row => row.status === statusFilter),
     [analyzedRows, statusFilter]
   );
+  const groupedHistoryMonths = useMemo(() => {
+    const groups: {
+      month: string;
+      surveys: number;
+      answered: number;
+      good: number;
+      items: typeof filteredHistoryRows;
+    }[] = [];
+    const byMonth = new Map<string, (typeof groups)[number]>();
+    filteredHistoryRows.forEach(row => {
+      let group = byMonth.get(row.month);
+      if (!group) {
+        group = {
+          month: row.month,
+          surveys: 0,
+          answered: 0,
+          good: 0,
+          items: [],
+        };
+        byMonth.set(row.month, group);
+        groups.push(group);
+      }
+      group.surveys += row.surveys;
+      group.answered += row.answered;
+      group.good += row.good;
+      group.items.push(row);
+    });
+    return groups;
+  }, [filteredHistoryRows]);
   const historyInitials = (name: string) => {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -11445,6 +11504,7 @@ function TargetHistory({
       columns: historyExportColumns,
       rows: historyExportRows,
       filename: `historial-metas-coronel-${new Date().toISOString().slice(0, 10)}.pdf`,
+      groupFirstColumn: true,
     });
   return (
     <>
@@ -11771,73 +11831,110 @@ function TargetHistory({
           ))}
         </div>
 
-        {filteredHistoryRows.length ? (
-          <div className="eq-lista">
-            {filteredHistoryRows.map((row, index) => {
-              const volPct = Math.round(
-                (row.surveys / Math.max(row.rowGoalSurveys, 1)) * 100
-              );
-              const qualPct = row.positive ?? 0;
+        {groupedHistoryMonths.length ? (
+          <div className="th-meses-lista">
+            {groupedHistoryMonths.map(group => {
+              const monthPct = group.answered
+                ? Math.round((group.good / group.answered) * 100)
+                : null;
               return (
-                <article
-                  className={`eq-fila ${row.status === "cumple" ? "cumple" : ""}`}
-                  key={`${row.month}-${row.server}-${index}`}
-                >
-                  <span className="eq-rank">#{index + 1}</span>
-                  <span className="eq-avatar" aria-hidden="true">
-                    {historyInitials(row.server)}
-                  </span>
-                  <div className="eq-nombre">
-                    <b>
-                      {row.server} · {row.month}
-                    </b>
-                    <small>
-                      {row.surveys} encuestas · {row.answered} con calificación
-                    </small>
-                    <span className={`eq-accion-linea ${row.actionTone}`}>
-                      {row.action}
-                    </span>
-                  </div>
-                  <div className="eq-metric">
-                    <div className="eq-metric-top">
-                      <span>Encuestas logradas</span>
-                      <b>
-                        {row.surveys} / {row.rowGoalSurveys} ({volPct}%)
-                      </b>
-                    </div>
-                    <div className="eq-bar">
-                      <i
-                        className={row.surveys < row.rowGoalSurveys ? "ambar" : ""}
-                        style={{ width: `${Math.min(100, volPct)}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="eq-metric">
-                    <div className="eq-metric-top">
-                      <span>Opiniones buenas</span>
+                <div className="th-mes-grupo" key={group.month}>
+                  <div className="th-mes-cab">
+                    <h4>
+                      {group.month.charAt(0).toUpperCase() +
+                        group.month.slice(1)}
+                    </h4>
+                    <div className="th-mes-resumen">
+                      <span>{group.items.length} personas</span>
+                      <span>{group.surveys} encuestas</span>
                       <b
                         className={
-                          row.positive !== null && row.positive < goalQuality
+                          monthPct !== null && monthPct < goalQuality
                             ? "alerta"
                             : ""
                         }
                       >
-                        {row.positive === null ? "Sin dato" : `${qualPct}% Bueno`}
+                        {monthPct === null ? "Sin dato" : `${monthPct}% Bueno`}
                       </b>
                     </div>
-                    <div className="eq-bar">
-                      <i
-                        className={
-                          row.positive !== null && row.positive < goalQuality
-                            ? "alerta"
-                            : ""
-                        }
-                        style={{ width: `${row.positive === null ? 0 : qualPct}%` }}
-                      />
-                    </div>
                   </div>
-                  <span className={`eq-et ${row.tone}`}>{row.label}</span>
-                </article>
+                  <div className="eq-lista">
+                    {group.items.map((row, index) => {
+                      const volPct = Math.round(
+                        (row.surveys / Math.max(row.rowGoalSurveys, 1)) * 100
+                      );
+                      const qualPct = row.positive ?? 0;
+                      return (
+                        <article
+                          className={`eq-fila ${row.status === "cumple" ? "cumple" : ""}`}
+                          key={`${group.month}-${row.server}-${index}`}
+                        >
+                          <span className="eq-rank">#{index + 1}</span>
+                          <span className="eq-avatar" aria-hidden="true">
+                            {historyInitials(row.server)}
+                          </span>
+                          <div className="eq-nombre">
+                            <b>{row.server}</b>
+                            <small>
+                              {row.surveys} encuestas · {row.answered} con
+                              calificación
+                            </small>
+                            <span className={`eq-accion-linea ${row.actionTone}`}>
+                              {row.action}
+                            </span>
+                          </div>
+                          <div className="eq-metric">
+                            <div className="eq-metric-top">
+                              <span>Encuestas logradas</span>
+                              <b>
+                                {row.surveys} / {row.rowGoalSurveys} ({volPct}%)
+                              </b>
+                            </div>
+                            <div className="eq-bar">
+                              <i
+                                className={
+                                  row.surveys < row.rowGoalSurveys ? "ambar" : ""
+                                }
+                                style={{ width: `${Math.min(100, volPct)}%` }}
+                              />
+                            </div>
+                          </div>
+                          <div className="eq-metric">
+                            <div className="eq-metric-top">
+                              <span>Opiniones buenas</span>
+                              <b
+                                className={
+                                  row.positive !== null &&
+                                  row.positive < goalQuality
+                                    ? "alerta"
+                                    : ""
+                                }
+                              >
+                                {row.positive === null
+                                  ? "Sin dato"
+                                  : `${qualPct}% Bueno`}
+                              </b>
+                            </div>
+                            <div className="eq-bar">
+                              <i
+                                className={
+                                  row.positive !== null &&
+                                  row.positive < goalQuality
+                                    ? "alerta"
+                                    : ""
+                                }
+                                style={{
+                                  width: `${row.positive === null ? 0 : qualPct}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <span className={`eq-et ${row.tone}`}>{row.label}</span>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
           </div>

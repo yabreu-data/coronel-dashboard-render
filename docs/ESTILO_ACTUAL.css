@@ -17480,3 +17480,53 @@ html body .birthday-playbook-steps li {
   line-height: 1.55 !important;
   margin-bottom: 5px !important;
 }
+
+/* Historial de metas agrupado por mes */
+html body .th-meses-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+html body .th-mes-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html body .th-mes-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 0 4px 8px;
+  border-bottom: 1px solid var(--v1-linea);
+}
+html body .th-mes-cab h4 {
+  margin: 0 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  color: var(--v1-verde) !important;
+}
+html body .th-mes-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+html body .th-mes-resumen b {
+  color: var(--v1-verde);
+  font-weight: 800;
+}
+html body .th-mes-resumen b.alerta {
+  color: var(--v1-rojo);
+}
+html body .pdf-preview-sheet .export-preview-table tr.export-group-start td {
+  border-top: 2px solid #d5e6da !important;
+}
+html body .pdf-preview-sheet .export-preview-table td.export-group-cell {
+  font-weight: 700 !important;
+  color: var(--v1-verde) !important;
+}
