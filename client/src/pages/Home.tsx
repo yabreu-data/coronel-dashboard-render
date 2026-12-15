@@ -12199,73 +12199,56 @@ function TargetPerformanceChart({
       : false;
   const actorName =
     selectedServer === "TODOS" ? "Todo el equipo" : selectedServer;
-  const storySummary = !validPoints.length
-    ? `Sin datos suficientes para ${actorName} en este período.`
+  const unitText = metric === "positive" ? "% Bueno" : " encuestas";
+  const unitShort = metric === "positive" ? "%" : "";
+  const storyBadge = !validPoints.length
+    ? "Sin datos"
     : deltaValue === null
-      ? `${actorName} tiene 1 mes registrado (${lastPoint.value}${metric === "positive" ? "% Bueno" : " encuestas"}). Con 2 o más meses verás su progreso.`
-      : `${actorName} ${
+      ? meetsLatest
+        ? "✓ Cumple la meta"
+        : "Debajo de la meta"
+      : deltaValue > 0
+        ? meetsLatest
+          ? "↑ Mejorando y en meta"
+          : "↑ Subió, falta para meta"
+        : deltaValue < 0
+          ? meetsLatest
+            ? "↓ Bajó un poco, aún en meta"
+            : "↓ Bajó — revisar"
+          : meetsLatest
+            ? "✓ Estable en la meta"
+            : "= Estable debajo de meta";
+  const storyTone = !validPoints.length
+    ? "neutro"
+    : meetsLatest && (deltaValue === null || deltaValue >= 0)
+      ? "verde"
+      : !meetsLatest
+        ? "alerta"
+        : "ambar";
+  const storySummary = !validPoints.length
+    ? `No hay encuestas registradas para ${actorName} en este período.`
+    : deltaValue === null
+      ? `En ${lastPoint.shortMonth}, ${actorName} logró ${lastPoint.value}${unitText} (tu meta es ${targetGoal}${unitShort}). Cuando haya otro mes verás si sube o baja.`
+      : `En ${lastPoint.shortMonth}, ${actorName} logró ${lastPoint.value}${unitText} (tu meta es ${targetGoal}${unitShort}). ${
           deltaValue > 0
-            ? `subió +${deltaValue}`
+            ? `Subió +${deltaValue}${metric === "positive" ? " puntos" : " encuestas"} desde ${firstPoint.shortMonth}.`
             : deltaValue < 0
-              ? `bajó ${deltaValue}`
-              : "se mantuvo igual"
-        }${metric === "positive" ? " pts" : " enc."} (${firstPoint.shortMonth}: ${firstPoint.value}${metric === "positive" ? "%" : ""} → ${lastPoint.shortMonth}: ${lastPoint.value}${metric === "positive" ? "%" : ""}) y hoy ${
-          meetsLatest
-            ? `cumple la meta (${targetGoal}${metric === "positive" ? "%" : ""}).`
-            : `está debajo de la meta (${targetGoal}${metric === "positive" ? "%" : ""}).`
+              ? `Bajó ${Math.abs(deltaValue)}${metric === "positive" ? " puntos" : " encuestas"} desde ${firstPoint.shortMonth}.`
+              : `Se mantuvo igual desde ${firstPoint.shortMonth}.`
         }`;
 
-  const chartW = 640;
-  const chartH = 230;
-  const padL = 46;
-  const padR = 26;
-  const padT = 24;
-  const padB = 36;
-  const innerW = chartW - padL - padR;
-  const innerH = chartH - padT - padB;
-  const maxY =
+  const maxBarValue =
     metric === "positive"
       ? 100
       : Math.max(
-          goalSurveys * 1.2,
+          goalSurveys * 1.25,
           ...seriesPoints.map(p => p.value ?? 0),
-          ...seriesPoints.map(p => p.teamRef ?? 0),
-          5
+          10
         );
-  const yTicks =
-    metric === "positive"
-      ? [0, 25, 50, 75, 100]
-      : [
-          0,
-          Math.round(maxY * 0.25),
-          Math.round(maxY * 0.5),
-          Math.round(maxY * 0.75),
-          Math.ceil(maxY),
-        ];
-  const xFor = (idx: number) =>
-    seriesPoints.length <= 1
-      ? padL + innerW / 2
-      : padL + (idx / (seriesPoints.length - 1)) * innerW;
-  const yFor = (val: number) =>
-    padT + innerH - (Math.min(Math.max(val, 0), maxY) / Math.max(maxY, 1)) * innerH;
-  const buildPolyline = (pts: { x: number; y: number }[]) =>
-    pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-  const mainCoords = seriesPoints
-    .map((p, idx) =>
-      p.value === null ? null : { x: xFor(idx), y: yFor(p.value), point: p }
-    )
-    .filter((item): item is NonNullable<typeof item> => Boolean(item));
-  const refCoords =
-    selectedServer === "TODOS"
-      ? []
-      : seriesPoints
-          .map((p, idx) =>
-            p.teamRef === null
-              ? null
-              : { x: xFor(idx), y: yFor(p.teamRef), point: p }
-          )
-          .filter((item): item is NonNullable<typeof item> => Boolean(item));
-  const goalY = yFor(targetGoal);
+  const metaBottomPct = Math.min(
+    96,
+    Math.max(4, (targetGoal / Math.max(maxBarValue, 1)) * 100)
+  );
 
   const visible = rows.filter(row => row.month === selectedMonth);
   const max = Math.max(...visible.map(row => row.surveys), 1);
@@ -12276,12 +12259,12 @@ function TargetPerformanceChart({
           <p className="eyebrow">EVOLUCIÓN Y COMPARATIVA</p>
           <h3>
             {viewMode === "trend"
-              ? "Progreso del equipo en el tiempo"
+              ? "Progreso del equipo mes a mes"
               : "Encuestas por mesero y mes"}
           </h3>
           <small className="muted">
             {viewMode === "trend"
-              ? "Filtra por persona para ver si mejora o necesita apoyo mes a mes."
+              ? "Elige a una persona y mira las columnas verdes (cumple) o rojas (faltó)."
               : "Elige un mes para ver cuántas encuestas hizo cada persona."}
           </small>
         </div>
@@ -12366,169 +12349,140 @@ function TargetPerformanceChart({
               ))}
             </div>
 
-            <div
-              className={`th-chart-story ${
-                deltaValue === null
-                  ? "neutro"
-                  : meetsLatest && deltaValue >= 0
-                    ? "verde"
-                    : !meetsLatest
-                      ? "alerta"
-                      : "ambar"
-              }`}
-            >
+            <div className={`th-chart-story ${storyTone}`}>
+              <strong className="th-story-badge">{storyBadge}</strong>
               <span>{storySummary}</span>
             </div>
 
-            <div className="th-line-chart-wrap">
-              <svg
-                className="th-line-svg"
-                viewBox={`0 0 ${chartW} ${chartH}`}
-                role="img"
-                aria-label={`Gráfico de progreso para ${actorName}`}
-              >
-                {yTicks.map(tick => {
-                  const y = yFor(tick);
-                  return (
-                    <g key={tick}>
-                      <line
-                        x1={padL}
-                        x2={chartW - padR}
-                        y1={y}
-                        y2={y}
-                        stroke="#e6ebe5"
-                        strokeWidth="1"
-                      />
-                      <text
-                        x={padL - 8}
-                        y={y + 4}
-                        textAnchor="end"
-                        fill="#6d7871"
-                        fontSize="10.5"
-                        fontWeight="600"
-                      >
-                        {metric === "positive" ? `${tick}%` : tick}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                <line
-                  x1={padL}
-                  x2={chartW - padR}
-                  y1={goalY}
-                  y2={goalY}
-                  stroke="#d98a1c"
-                  strokeWidth="1.6"
-                  strokeDasharray="5 4"
-                />
-                <text
-                  x={chartW - padR}
-                  y={Math.max(padT + 10, goalY - 6)}
-                  textAnchor="end"
-                  fill="#b77514"
-                  fontSize="10.5"
-                  fontWeight="800"
-                >
-                  Meta {targetGoal}
-                  {metric === "positive" ? "%" : ""}
-                </text>
-
-                {refCoords.length > 1 && (
-                  <polyline
-                    fill="none"
-                    stroke="#9aa8a0"
-                    strokeWidth="1.75"
-                    strokeDasharray="4 4"
-                    points={buildPolyline(refCoords)}
-                  />
-                )}
-
-                {mainCoords.length > 1 && (
-                  <polyline
-                    fill="none"
-                    stroke="#145c36"
-                    strokeWidth="2.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    points={buildPolyline(mainCoords)}
-                  />
-                )}
-
-                {seriesPoints.map((p, idx) => (
-                  <text
-                    key={p.monthKey}
-                    x={xFor(idx)}
-                    y={chartH - 12}
-                    textAnchor="middle"
-                    fill="#526057"
-                    fontSize="11"
-                    fontWeight="700"
-                  >
-                    {p.shortMonth}
-                  </text>
-                ))}
-
-                {mainCoords.map(({ x, y, point }) => {
-                  const val = point.value as number;
-                  const belowGoal = val < targetGoal;
-                  return (
-                    <g key={point.monthKey}>
-                      <circle
-                        cx={x}
-                        cy={y}
-                        r="5.5"
-                        fill={belowGoal ? "#e02f1b" : "#145c36"}
-                        stroke="#ffffff"
-                        strokeWidth="2"
-                      >
-                        <title>
-                          {`${actorName} · ${point.month}: ${val}${
-                            metric === "positive" ? "% Bueno" : " encuestas"
-                          } (${point.surveys} encuestas totales)`}
-                        </title>
-                      </circle>
-                      <text
-                        x={x}
-                        y={Math.max(14, y - 10)}
-                        textAnchor="middle"
-                        fill={belowGoal ? "#b91c1c" : "#145c36"}
-                        fontSize="11.5"
-                        fontWeight="800"
-                      >
-                        {metric === "positive" ? `${val}%` : val}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+            <div
+              className="th-cols-chart"
+              role="img"
+              aria-label={`Columnas mensuales de ${actorName}`}
+            >
+              <div className="th-cols-inner">
+                <div className="th-cols-stage">
+                  <div className="th-cols-meta-area">
+                    <div
+                      className="th-col-meta-line"
+                      style={{ bottom: `${metaBottomPct}%` }}
+                    >
+                      <span>
+                        Meta: {targetGoal}
+                        {metric === "positive" ? "%" : " enc."}
+                      </span>
+                    </div>
+                    <div className="th-cols-bars">
+                      {seriesPoints.map(p => {
+                        const hasValue = p.value !== null;
+                        const val = hasValue ? (p.value as number) : 0;
+                        const meets = hasValue && val >= targetGoal;
+                        const heightPct = hasValue
+                          ? Math.max(
+                              (val / Math.max(maxBarValue, 1)) * 100,
+                              val > 0 ? 8 : 3
+                            )
+                          : 5;
+                        return (
+                          <div
+                            className="th-col-bar-slot"
+                            key={p.monthKey}
+                            title={`${actorName} · ${p.month}: ${
+                              hasValue
+                                ? `${val}${unitShort} (${p.surveys} encuestas)`
+                                : "Sin encuestas calificadas"
+                            }`}
+                          >
+                            <div
+                              className={`th-col-bar ${
+                                !hasValue
+                                  ? "sin-dato"
+                                  : meets
+                                    ? "verde"
+                                    : "alerta"
+                              }`}
+                              style={{ height: `${Math.min(100, heightPct)}%` }}
+                            >
+                              <span
+                                className={`th-col-val ${
+                                  !hasValue
+                                    ? "sin-dato"
+                                    : meets
+                                      ? "verde"
+                                      : "alerta"
+                                }`}
+                              >
+                                {hasValue ? `${val}${unitShort}` : "—"}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+                <div className="th-cols-labels">
+                  {seriesPoints.map((p, idx) => {
+                    const prevValid = seriesPoints
+                      .slice(0, idx)
+                      .reverse()
+                      .find(item => item.value !== null);
+                    const hasValue = p.value !== null;
+                    const val = hasValue ? (p.value as number) : 0;
+                    const meets = hasValue && val >= targetGoal;
+                    const stepDelta =
+                      hasValue && prevValid && prevValid.value !== null
+                        ? Math.round((val - (prevValid.value as number)) * 10) /
+                          10
+                        : null;
+                    return (
+                      <div className="th-col-foot" key={p.monthKey}>
+                        <b>{p.shortMonth}</b>
+                        <span
+                          className={`th-col-estado ${
+                            !hasValue ? "neutro" : meets ? "verde" : "alerta"
+                          }`}
+                        >
+                          {!hasValue ? "Sin dato" : meets ? "✓ Meta" : "Faltó"}
+                        </span>
+                        <small
+                          className={`th-col-delta ${
+                            stepDelta === null
+                              ? "neutro"
+                              : stepDelta > 0
+                                ? "sube"
+                                : stepDelta < 0
+                                  ? "baja"
+                                  : "igual"
+                          }`}
+                        >
+                          {stepDelta === null
+                            ? "Inicio"
+                            : stepDelta > 0
+                              ? `↑ +${stepDelta}${unitShort}`
+                              : stepDelta < 0
+                                ? `↓ -${Math.abs(stepDelta)}${unitShort}`
+                                : "= Igual"}
+                        </small>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div className="th-chart-legend">
               <span>
                 <i className="dot verde" />
-                {selectedServer === "TODOS"
-                  ? metric === "positive"
-                    ? "Equipo (% Bueno)"
-                    : "Promedio del equipo por persona"
-                  : `${selectedServer} (${metric === "positive" ? "% Bueno" : "Encuestas"})`}
-              </span>
-              {selectedServer !== "TODOS" && (
-                <span>
-                  <i className="dot ref" />
-                  {metric === "positive"
-                    ? "Promedio del equipo"
-                    : "Promedio por persona del equipo"}
-                </span>
-              )}
-              <span>
-                <i className="dot meta" />
-                Meta ({targetGoal}
-                {metric === "positive" ? "% Bueno" : " encuestas"})
+                Verde: Cumple la meta
               </span>
               <span>
                 <i className="dot alerta" />
-                Debajo de la meta
+                Rojo: Debajo de la meta
+              </span>
+              <span>
+                <i className="dot meta" />
+                Línea naranja: Tu meta ({targetGoal}
+                {metric === "positive" ? "% Bueno" : " encuestas"})
               </span>
             </div>
           </>
