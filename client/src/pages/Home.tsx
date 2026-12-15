@@ -12467,15 +12467,9 @@ function Team({
   );
   const [saved, setSaved] = useState(false);
   const [targetsOpen, setTargetsOpen] = useState(false);
-  const [teamTab, setTeamTab] = useState<"resumen" | "personas" | "metas">(
-    () => {
-      const saved = localStorage.getItem("coronel.teamTab");
-      return saved === "personas" || saved === "metas" ? saved : "resumen";
-    }
-  );
-  useEffect(() => {
-    localStorage.setItem("coronel.teamTab", teamTab);
-  }, [teamTab]);
+  const [activeQuickPeriod, setActiveQuickPeriod] = useState<
+    "7d" | "month" | "clear" | "custom"
+  >("clear");
   const utils = trpc.useUtils();
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -12539,35 +12533,85 @@ function Team({
       ).sort((a, b) => b[1] - a[1]),
     [periodRecords, catalogMap]
   );
-  const qualityByServer = servers.map(([name, count]) => {
-    const rows = periodRecords.filter(
-      r =>
-        displayServer(r.registeredBy) !== "DELIVERY / WEB" &&
-        displayTeamName(displayServer(r.registeredBy)) === name
-    );
-    const answered = rows.filter(r => hasScoredQuality(r.quality));
-    const good = answered.filter(r => clean(r.quality) === "bueno").length;
-    return {
-      name,
-      count,
-      good,
-      answered: answered.length,
-      pct: answered.length ? (good / answered.length) * 100 : 0,
-      ci: wilsonInterval(good, answered.length),
-    };
-  });
+  const qualityByServer = useMemo(
+    () =>
+      servers.map(([name, count]) => {
+        const rows = periodRecords.filter(
+          r =>
+            displayServer(r.registeredBy) !== "DELIVERY / WEB" &&
+            displayTeamName(displayServer(r.registeredBy)) === name
+        );
+        const answered = rows.filter(r => hasScoredQuality(r.quality));
+        const good = answered.filter(r => clean(r.quality) === "bueno").length;
+        return {
+          name,
+          count,
+          good,
+          answered: answered.length,
+          pct: answered.length ? (good / answered.length) * 100 : 0,
+          ci: wilsonInterval(good, answered.length),
+        };
+      }),
+    [servers, periodRecords, catalogMap]
+  );
   const lowSampleServers = qualityByServer.filter(server => server.answered < 20);
-  const rankedServers = [...qualityByServer]
-    .filter(server => server.answered > 0)
-    .sort((a, b) => b.pct - a.pct);
-  const bestServer =
-    rankedServers.find(server => server.answered >= 20) ?? rankedServers[0];
+  const reliableServers = qualityByServer.filter(server => server.answered >= 20);
+  const needQualityServers = reliableServers.filter(
+    server => server.pct < qualityGoal
+  );
+  const rankedRows = useMemo(
+    () =>
+      [...qualityByServer].sort((a, b) => {
+        const aRel = a.answered >= 20 ? 1 : 0;
+        const bRel = b.answered >= 20 ? 1 : 0;
+        if (aRel !== bRel) return bRel - aRel;
+        if (aRel && bRel && Math.round(b.pct) !== Math.round(a.pct)) {
+          return b.pct - a.pct;
+        }
+        return b.count - a.count;
+      }),
+    [qualityByServer]
+  );
   const salonRecords = periodRecords.filter(
     r => displayServer(r.registeredBy) !== "DELIVERY / WEB"
   );
-  const deliveryCount = periodRecords.length - salonRecords.length;
+  const salonCount = salonRecords.length;
+  const deliveryRecords = periodRecords.filter(
+    r => displayServer(r.registeredBy) === "DELIVERY / WEB"
+  );
+  const deliveryCount = deliveryRecords.length;
   const deliveryGap = deliveryCount - deliveryGoal;
+  const deliveryAnswered = deliveryRecords.filter(r =>
+    hasScoredQuality(r.quality)
+  );
+  const deliveryGood = deliveryAnswered.filter(
+    r => clean(r.quality) === "bueno"
+  ).length;
+  const deliveryPositivePct = deliveryAnswered.length
+    ? Math.round((deliveryGood / deliveryAnswered.length) * 100)
+    : null;
+  const periodAnswered = periodRecords.filter(r => hasScoredQuality(r.quality));
+  const periodGood = periodAnswered.filter(
+    r => clean(r.quality) === "bueno"
+  ).length;
+  const teamPositivePct = periodAnswered.length
+    ? Math.round((periodGood / periodAnswered.length) * 100)
+    : 0;
+  const salonSharePct = periodRecords.length
+    ? Math.round((salonCount / periodRecords.length) * 100)
+    : 0;
+  const deliverySharePct = periodRecords.length
+    ? Math.max(0, 100 - salonSharePct)
+    : 0;
+  const serverInitials = (name: string) => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase() || "EQ";
+  };
   const setQuickPeriod = (period: "7d" | "month" | "clear") => {
+    setActiveQuickPeriod(period);
     const now = new Date();
     if (period === "clear") {
       setFromDate("");
@@ -12608,6 +12652,7 @@ function Team({
           localStorage.setItem("coronel.targetDelivery", String(delivery));
           localStorage.setItem("coronel.targetQuality", String(quality));
           setSaved(true);
+          setTargetsOpen(false);
           await Promise.all([
             utils.targets.history.refetch(),
             utils.targets.get.refetch(),
@@ -12620,474 +12665,479 @@ function Team({
     fromDate || toDate
       ? `${fromDate || "inicio"} → ${toDate || "hoy"}`
       : "Todos los datos";
+
   return (
     <>
-      <div className="page-intro">
-        <div>
-          <Pill tone="orange">EQUIPO</Pill>
-          <h2>Cómo va el equipo.</h2>
+      <section className="eq-hero">
+        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="eq-hero-caja">
+          <h2>
+            {needQualityServers.length > 0 ? (
+              <>
+                Tu equipo sostiene{" "}
+                <span className="titular-suave">
+                  {teamPositivePct}% de calidad
+                </span>
+                , pero{" "}
+                <span className="eq-problema">
+                  {plural(needQualityServers.length, "mesero necesita", "meseros necesitan")} refuerzo
+                </span>
+                .
+              </>
+            ) : lowSampleServers.length > 0 ? (
+              <>
+                Tu equipo sostiene{" "}
+                <span className="titular-suave">
+                  {teamPositivePct}% de calidad
+                </span>
+                , pero{" "}
+                <span className="eq-problema">
+                  {plural(lowSampleServers.length, "mesero aún tiene", "meseros aún tienen")} muestra baja
+                </span>
+                .
+              </>
+            ) : (
+              <>
+                Tu equipo sostiene{" "}
+                <span className="titular-suave">
+                  {teamPositivePct}% de calidad
+                </span>{" "}
+                con muestra confiable en el período.
+              </>
+            )}
+          </h2>
           <p>
-            Elige un período y mira cómo trabaja cada persona, con una muestra
-            clara antes de comparar.
+            En {periodLabel === "Todos los datos" ? "este período" : periodLabel} van{" "}
+            <b>{plural(periodRecords.length, "encuesta", "encuestas")}</b> (
+            <b>{salonCount} en salón</b> y{" "}
+            <b>{deliveryCount} por delivery/web</b>) con{" "}
+            <b>{plural(servers.length, "mesero activo", "meseros activos")}</b>.
           </p>
-        </div>
-        <div className="intro-note">
-          <UserRoundCheck size={17} />
-          <span>
-            <b>Lista del equipo cargada</b>
-            <small>
-              {catalog.length
-                ? `${catalog.length} personas en la pestaña Meseros.`
-                : "Sin lista disponible; se muestran los códigos."}
-            </small>
-          </span>
-          <button
-            className="secondary-action team-targets-btn"
-            onClick={() => {
-              setTeamTab("metas");
-              setTargetsOpen(true);
-              window.setTimeout(() => {
+          <div className="eq-hero-acciones">
+            <button
+              type="button"
+              className="eq-cta-claro"
+              onClick={() =>
                 document
-                  .getElementById("team-targets")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }, 60);
-            }}
-          >
-            Editar metas
-          </button>
-        </div>
-      </div>
-      <div className="team-tabs" role="tablist" aria-label="Secciones de Equipo">
-        {([
-          ["resumen", "Resumen"],
-          ["personas", "Personas"],
-          ["metas", "Metas"],
-        ] as const).map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={teamTab === id}
-            className={teamTab === id ? "selected" : ""}
-            onClick={() => {
-              setTeamTab(id);
-              if (id === "metas") setTargetsOpen(true);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {teamTab === "resumen" && (
-        <>
-      <section className="panel team-date-filter">
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">PERÍODO</p>
-            <small className="muted">
-              {periodLabel} · {periodRecords.length} encuesta(s)
-            </small>
-          </div>
-          <div className="period-shortcuts">
-            <button onClick={() => setQuickPeriod("7d")}>Últimos 7 días</button>
-            <button onClick={() => setQuickPeriod("month")}>Este mes</button>
-            <button onClick={() => setQuickPeriod("clear")}>Todo</button>
+                  .getElementById("eq-ranking-bloque")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+            >
+              Ver ranking del turno
+            </button>
+            <button
+              type="button"
+              className="eq-cta-suave"
+              onClick={() => {
+                setTargetsOpen(true);
+                window.setTimeout(() => {
+                  document
+                    .getElementById("eq-metas-bloque")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 40);
+              }}
+            >
+              Ajustar metas
+            </button>
           </div>
         </div>
-        <div className="date-filter-controls">
-          <label>
-            Desde
-            <DatePickerField value={fromDate} onChange={setFromDate} ariaLabel="Fecha desde" />
-          </label>
-          <label>
-            Hasta
-            <DatePickerField value={toDate} onChange={setToDate} ariaLabel="Fecha hasta" />
-          </label>
+        <aside className="eq-pulso-card" aria-label="Cumplimiento del equipo">
+          <span className="eq-pulso-eyebrow">CUMPLIMIENTO DEL EQUIPO</span>
+          <div className="eq-pulso-top">
+            <span className="eq-pulso-num num">{teamPositivePct}%</span>
+            <span className="eq-pulso-tag">
+              {teamPositivePct >= qualityGoal
+                ? `Sobre meta (${qualityGoal}%)`
+                : `Bajo meta (${qualityGoal}%)`}
+            </span>
+          </div>
+          <p className="eq-pulso-sub">
+            {salonCount} encuestas en salón · {deliveryCount} en delivery / web
+          </p>
+          <div className="eq-pulso-barra" aria-hidden="true">
+            <i className="b" style={{ width: `${salonSharePct}%` }} />
+            <i className="d" style={{ width: `${deliverySharePct}%` }} />
+          </div>
+          <div className="eq-pulso-ley">
+            <span>
+              <i style={{ background: "#34c471" }} />
+              {salonSharePct}% Salón ({salonCount})
+            </span>
+            <span>
+              <i style={{ background: "#f2b24c" }} />
+              {deliverySharePct}% Delivery / web ({deliveryCount})
+            </span>
+          </div>
+        </aside>
+      </section>
+
+      <div
+        className="eq-periodo-bar"
+        role="region"
+        aria-label="Filtro de período del equipo"
+      >
+        <div className="eq-periodo-izq">
+          <span className="eq-periodo-lbl">PERÍODO</span>
+          <div className="eq-periodo-btns">
+            <button
+              type="button"
+              className={activeQuickPeriod === "7d" ? "activo" : ""}
+              onClick={() => setQuickPeriod("7d")}
+            >
+              Últimos 7 días
+            </button>
+            <button
+              type="button"
+              className={activeQuickPeriod === "month" ? "activo" : ""}
+              onClick={() => setQuickPeriod("month")}
+            >
+              Este mes
+            </button>
+            <button
+              type="button"
+              className={activeQuickPeriod === "clear" ? "activo" : ""}
+              onClick={() => setQuickPeriod("clear")}
+            >
+              Todo
+            </button>
+          </div>
+          <div className="eq-fechas">
+            <label>
+              <span>Desde</span>
+              <DatePickerField
+                value={fromDate}
+                onChange={value => {
+                  setFromDate(value);
+                  setActiveQuickPeriod("custom");
+                }}
+                ariaLabel="Fecha desde"
+              />
+            </label>
+            <label>
+              <span>Hasta</span>
+              <DatePickerField
+                value={toDate}
+                onChange={value => {
+                  setToDate(value);
+                  setActiveQuickPeriod("custom");
+                }}
+                ariaLabel="Fecha hasta"
+              />
+            </label>
+          </div>
           {fromDate && toDate && fromDate > toDate && (
-            <span className="form-error">
+            <span className="form-error" style={{ marginTop: 0 }}>
               La fecha inicial debe ser anterior a la final.
             </span>
           )}
         </div>
-      </section>
-      <section className="insights-section">
-        <div className="insights-head">
-          <div>
-            <p className="eyebrow">INSIGHTS DE EQUIPO</p>
-            <h2>Quién destaca y qué falta</h2>
-          </div>
-          <p>El período se aplica a estas tarjetas.</p>
-        </div>
-        <div className="insights-grid">
-          <InsightCard
-            label="MEJOR PORCENTAJE"
-            tone={bestServer ? "positive" : "neutral"}
-            icon={UserRoundCheck}
-            title={bestServer?.name || "Sin muestra suficiente"}
-            evidence={
-              bestServer
-                ? `${Math.round(bestServer.pct)}% positivo · n=${bestServer.answered}${
-                    bestServer.ci
-                      ? ` · IC95 ${Math.round(bestServer.ci[0] * 100)}–${Math.round(bestServer.ci[1] * 100)}%`
-                      : ""
-                  }`
-                : "Todavía no hay encuestas calificadas en el período."
-            }
-            meta={bestServer ? "DENTRO DEL PERÍODO" : undefined}
-            action="Ver detalle"
-            onClick={() =>
-              document
-                .getElementById("team-scorecard")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          />
-          <InsightCard
-            label="CONFIANZA DEL RANKING"
-            tone={lowSampleServers.length ? "warning" : "positive"}
-            icon={AlertTriangle}
-            title={
-              lowSampleServers.length
-                ? `${lowSampleServers.length} mesero${lowSampleServers.length === 1 ? "" : "s"} con muestra baja`
-                : "Muestra suficiente para comparar"
-            }
-            evidence={
-              lowSampleServers.length
-                ? `${lowSampleServers
-                    .map(server => `${server.name} (n=${server.answered})`)
-                    .join(", ")}. No los compares como definitivos.`
-                : "Todos los meseros con datos tienen al menos 20 encuestas calificadas."
-            }
-            action="Ver detalle"
-            onClick={() =>
-              document
-                .getElementById("team-scorecard")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          />
-          <InsightCard
-            label="DELIVERY WEB"
-            tone={deliveryGap >= 0 ? "positive" : "warning"}
-            icon={MessageSquareText}
-            title={`${deliveryCount} encuestas`}
-            evidence={
-              deliveryGap >= 0
-                ? `Meta: ${deliveryGoal} · va ${deliveryGap} encuesta${deliveryGap === 1 ? "" : "s"} por encima.`
-                : `Meta: ${deliveryGoal} · faltan ${Math.abs(deliveryGap)} encuesta${Math.abs(deliveryGap) === 1 ? "" : "s"}.`
-            }
-            action="Ver delivery"
-            onClick={() =>
-              document
-                .getElementById("delivery-scorecard")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          />
-        </div>
-      </section>
+        <span className="eq-periodo-meta">
+          {periodRecords.length} encuestas · {reliableServers.length} de{" "}
+          {qualityByServer.length} meseros con muestra confiable (n &ge; 20)
+        </span>
+      </div>
 
-      {fromDate && toDate ? (
-        <PeriodComparison records={records} fromDate={fromDate} toDate={toDate} />
+      {fromDate && toDate && fromDate <= toDate ? (
+        <PeriodComparison
+          records={records}
+          fromDate={fromDate}
+          toDate={toDate}
+        />
       ) : null}
 
-      <div className="stats-grid">
-        <Stat
-          label="ENCUESTAS DE SALÓN"
-          value={salonRecords.length}
-          detail="en el período"
-          icon={UserRoundCheck}
-          onClick={() =>
-            document
-              .getElementById("team-volume")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
-        />
-        <Stat
-          label="DELIVERY / WEB"
-          value={periodRecords.length - salonRecords.length}
-          detail={`meta ${deliveryGoal} · en el período`}
-          accent="purple"
-          icon={MessageSquareText}
-          onClick={() =>
-            document
-              .getElementById("team-volume")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
-        />
-        <Stat
-          label="MESEROS"
-          value={servers.length}
-          detail="con respuestas"
-          accent="blue"
-          icon={Users}
-          onClick={() =>
-            document
-              .getElementById("team-scorecard")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
-        />
-        <Stat
-          label="META CALIDAD"
-          value={`${qualityGoal}%`}
-          detail="objetivo positivo"
-          accent="green"
-          icon={Sparkles}
-          onClick={() => {
-            setTeamTab("metas");
-            setTargetsOpen(true);
-          }}
-        />
-      </div>
-        </>
-      )}
-      {teamTab === "personas" && (
-        <>
-            <div className="team-section-heading">
-        <p className="eyebrow">PERSONAS</p>
-        <h2>Volumen y calidad por persona</h2>
-      </div>
-      <div className="dashboard-grid team-grid">
-        <section
-          id="delivery-scorecard"
-          className="panel delivery-target-panel"
-        >
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">META DELIVERY / WEB</p>
-              <h3>Encuestas de delivery / web</h3>
-            </div>
-            <Pill
-              tone={
-                periodRecords.length - salonRecords.length >= deliveryGoal
-                  ? "green"
-                  : "orange"
-              }
-            >
-              Meta: {deliveryGoal}
-            </Pill>
+      <section className="eq-sec" id="eq-ranking-bloque">
+        <div className="eq-sec-cab">
+          <div>
+            <h3>Quién destaca y quién necesita apoyo</h3>
+            <p className="eq-sec-sub">
+              Ordenado por satisfacción positiva y volumen frente a la meta de{" "}
+              <b>{surveyGoal} encuestas</b> y <b>{qualityGoal}% Bueno</b>.
+            </p>
           </div>
-          <div className="delivery-target-number">
-            {periodRecords.length - salonRecords.length}
-            <small>
-              encuestas recibidas ·{" "}
-              {Math.round(
-                ((periodRecords.length - salonRecords.length) /
-                  Math.max(deliveryGoal, 1)) *
-                  100
-              )}
-              % del objetivo
-            </small>
-          </div>
-          <div className="bar-track">
-            <span
-              style={{
-                width: `${Math.min(((periodRecords.length - salonRecords.length) / Math.max(deliveryGoal, 1)) * 100, 100)}%`,
-              }}
-            />
-          </div>
-        </section>
-        <section id="team-volume" className="panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">VOLUMEN</p>
-              <h3>Encuestas por mesero</h3>
-            </div>
-            <Pill tone="blue">Meta: {surveyGoal}</Pill>
-          </div>
-          <div className="server-bars">
-            {servers.length ? (
-              servers.map(([name, count]) => (
-                <div className="server-bar" key={name}>
-                  <div className="server-label">
-                    <span className="server-person">
-                      <ServerAvatar name={name} />
-                      <b>{name}</b>
-                    </span>
-                    <span>
-                      {count} / {surveyGoal} ·{" "}
-                      {Math.round((count / Math.max(surveyGoal, 1)) * 100)}%
-                    </span>
-                  </div>
-                  <div className="bar-track">
-                    <span
-                      style={{
-                        width: `${Math.min((count / Math.max(surveyGoal, 1)) * 100, 100)}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))
-            ) : (
-              <Empty text="No hay meseros identificados en este período." />
-            )}
-          </div>
-        </section>
-        <section id="team-scorecard" className="panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">RESULTADOS POR PERSONA</p>
-              <h3>Desempeño por mesero</h3>
-            </div>
-            <Pill tone="green">Meta: {qualityGoal}%</Pill>
-          </div>
-          {lowSampleServers.length ? (
-            <div className="sample-warning" role="status">
-              <AlertTriangle size={16} />
+          <span className="eq-sec-cuenta">
+            {servers.length} mesero{servers.length === 1 ? "" : "s"} con registro
+          </span>
+        </div>
+
+        <div className="panel eq-panel-aire">
+          {lowSampleServers.length > 0 && (
+            <div className="eq-aviso" role="status">
+              <AlertTriangle size={17} />
               <div>
-                <b>Muestra insuficiente para comparar</b>
-                <span>
-                  {lowSampleServers
-                    .map(server => `${server.name} (n=${server.answered})`)
-                    .join(" · ")}
-                  : menos de 20 encuestas calificadas. El porcentaje es una señal,
-                  no una conclusión; acumula más respuestas o compara varios
-                  meses.
-                </span>
+                <strong>
+                  Muestra en construcción ({lowSampleServers.length} mesero
+                  {lowSampleServers.length === 1 ? "" : "s"}):
+                </strong>{" "}
+                {lowSampleServers
+                  .map(server => `${server.name} (n=${server.answered})`)
+                  .join(", ")}{" "}
+                todavía{" "}
+                {lowSampleServers.length === 1 ? "tiene" : "tienen"} menos de 20
+                encuestas calificadas. Úsalo como señal inicial, no como
+                comparación definitiva.
               </div>
             </div>
-          ) : null}
-          {qualityByServer.length ? (
-            qualityByServer.map((s, i) => {
-              const meets = s.count >= surveyGoal && s.pct >= qualityGoal;
-              const lowSample = s.answered < 20;
-              return (
-                <div
-                  className={`score-row ${meets ? "team-target-met" : ""}`}
-                  key={s.name}
-                >
-                  <span className="rank-badge">#{i + 1}</span>
-                  <ServerAvatar name={s.name} />
-                  <span>
-                    <b>{s.name}</b>
-                    <small>
-                      {s.count} encuestas ·{" "}
-                      {s.pct ? `${Math.round(s.pct)}% positivo` : "sin calidad"}
-                      {s.answered ? ` · n=${s.answered}` : ""}
-                      {s.ci
-                        ? ` · IC95 ${Math.round(s.ci[0] * 100)}–${Math.round(s.ci[1] * 100)}%`
-                        : ""}
-                    </small>
-                  </span>
-                  <Pill tone={lowSample ? "orange" : meets ? "green" : "orange"}>
-                    {lowSample
-                      ? "MUESTRA BAJA"
-                      : meets
-                        ? "META"
-                        : s.pct < qualityGoal
-                          ? "MEJORAR CALIDAD"
-                          : "FALTA VOLUMEN"}
-                  </Pill>
-                  <Face
-                    tone={
-                      s.pct >= 85
-                        ? "great"
-                        : s.pct >= 70
-                          ? "good"
-                          : s.pct >= 50
-                            ? "neutral"
-                            : "bad"
-                    }
-                    size="sm"
-                  />
-                </div>
-              );
-            })
-          ) : (
-            <Empty text="No hay datos de meseros para comparar." />
           )}
-        </section>
-      </div>
-        </>
-      )}
-      {teamTab === "metas" && (
-        <>
-            <div className="team-section-heading">
-        <p className="eyebrow">METAS</p>
-        <h2>Objetivos del equipo</h2>
-      </div>
-      <section
-        id="team-targets"
-        className={`panel targets-panel ${targetsOpen ? "is-open" : "is-collapsed"}`}
-      >
-        <button
-          className="targets-toggle"
-          onClick={() => setTargetsOpen(value => !value)}
-          aria-expanded={targetsOpen}
-        >
-          <span>
-            <p className="eyebrow">METAS</p>
-            <h3>Metas del equipo</h3>
-            <small>
-              Editar metas compartidas y registrar el cambio en el historial.
-            </small>
-          </span>
-          <span className="targets-toggle-action">
-            {targetsOpen ? "Ocultar edición" : "Editar metas"}{" "}
-            <ChevronDown size={18} className={targetsOpen ? "rotate" : ""} />
-          </span>
-        </button>
-        {targetsOpen && (
-          <div className="targets-editor">
-            <div className="targets-editor-note">
-              Se guardan en la base de datos y se comparten entre dispositivos.
-              Cada guardado crea una fila en Historial de metas.
+
+          {rankedRows.length ? (
+            <div className="eq-lista" id="team-scorecard">
+              {rankedRows.map((s, idx) => {
+                const meets = s.count >= surveyGoal && s.pct >= qualityGoal;
+                const lowSample = s.answered < 20;
+                const volPct = Math.round(
+                  (s.count / Math.max(surveyGoal, 1)) * 100
+                );
+                const qualPct = Math.round(s.pct);
+                const badge = lowSample
+                  ? { tone: "neutro", label: "Muestra baja" }
+                  : meets
+                    ? { tone: "verde", label: "Cumple meta" }
+                    : s.pct < qualityGoal
+                      ? { tone: "rojo", label: "Reforzar atención" }
+                      : { tone: "ambar", label: "Falta volumen" };
+
+                return (
+                  <article
+                    className={`eq-fila ${!lowSample && meets ? "cumple" : ""}`}
+                    key={s.name}
+                  >
+                    <span className="eq-rank">#{idx + 1}</span>
+                    <span className="eq-avatar" aria-hidden="true">
+                      {serverInitials(s.name)}
+                    </span>
+                    <div className="eq-nombre">
+                      <b>{s.name}</b>
+                      <small>
+                        {lowSample
+                          ? `Faltan ${Math.max(1, 20 - s.answered)} para muestra confiable · n=${s.answered}`
+                          : `${s.ci ? `IC95 ${Math.round(s.ci[0] * 100)}–${Math.round(s.ci[1] * 100)}% · ` : ""}${s.answered} calificadas`}
+                      </small>
+                    </div>
+                    <div className="eq-metric">
+                      <div className="eq-metric-top">
+                        <span>Volumen vs meta</span>
+                        <b>
+                          {s.count} / {surveyGoal} ({volPct}%)
+                        </b>
+                      </div>
+                      <div className="eq-bar">
+                        <i
+                          className={s.count < surveyGoal ? "ambar" : ""}
+                          style={{ width: `${Math.min(100, volPct)}%` }}
+                        />
+                      </div>
+                    </div>
+                    <div className="eq-metric">
+                      <div className="eq-metric-top">
+                        <span>Calidad positiva</span>
+                        <b
+                          className={
+                            s.answered > 0 && qualPct < qualityGoal
+                              ? "alerta"
+                              : ""
+                          }
+                        >
+                          {s.answered ? `${qualPct}% Bueno` : "Sin dato"}
+                        </b>
+                      </div>
+                      <div className="eq-bar">
+                        <i
+                          className={
+                            s.answered > 0 && qualPct < qualityGoal
+                              ? "alerta"
+                              : ""
+                          }
+                          style={{ width: `${s.answered ? qualPct : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                    <span className={`eq-et ${badge.tone}`}>{badge.label}</span>
+                  </article>
+                );
+              })}
             </div>
-            <div className="target-save-status">
-              {saved
-                ? `✓ Guardadas: ${surveyGoal} encuestas · ${qualityGoal}% calidad`
-                : saveTargetsMutation.isPending
-                  ? "Guardando…"
-                  : ""}
-              <Button
-                disabled={saveTargetsMutation.isPending}
-                onClick={saveTargets}
-              >
-                {saveTargetsMutation.isPending ? "Guardando…" : "Guardar metas"}
-              </Button>
-            </div>
-            <div className="target-controls">
-              <label>
-                Encuestas por mesero
-                <input
-                  type="number"
-                  min="1"
-                  value={targetSurveys}
-                  onChange={e => setTargetSurveys(e.target.value)}
-                />
-              </label>
-              <label>
-                Encuestas delivery / web
-                <input
-                  type="number"
-                  min="1"
-                  value={targetDelivery}
-                  onChange={e => setTargetDelivery(e.target.value)}
-                />
-              </label>
-              <label>
-                Calidad positiva mínima (%)
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={targetQuality}
-                  onChange={e => setTargetQuality(e.target.value)}
-                />
-              </label>
-              <span className="muted target-summary">
-                Meta actual: <b>{surveyGoal} encuestas por mesero</b>,{" "}
-                <b>{deliveryGoal} delivery/web</b> y{" "}
-                <b>{qualityGoal}% de calidad positiva</b>.
+          ) : (
+            <Empty text="No hay meseros identificados en este período." />
+          )}
+        </div>
+      </section>
+
+      <section className="eq-sec" id="eq-metas-bloque">
+        <div className="eq-sec-cab">
+          <div>
+            <h3>Canal digital y metas compartidas</h3>
+            <p className="eq-sec-sub">
+              Sigue el avance de Delivery/Web y ajusta los objetivos del período
+              con PIN de administrador.
+            </p>
+          </div>
+          <span className="eq-sec-cuenta">Sincronizado con el equipo</span>
+        </div>
+
+        <div className="eq-grid-2">
+          <div className="panel eq-panel-aire" id="delivery-scorecard">
+            <div className="eq-bloque-tit">
+              <h4>Encuestas Delivery / Web</h4>
+              <span className={`eq-et ${deliveryGap >= 0 ? "ambar" : "neutro"}`}>
+                Meta: {deliveryGoal} ·{" "}
+                {deliveryGap >= 0
+                  ? `+${deliveryGap} arriba`
+                  : `faltan ${Math.abs(deliveryGap)}`}
               </span>
             </div>
-            {saveTargetsMutation.error && (
-              <p className="form-error">
-                No se pudieron guardar las metas:{" "}
-                {saveTargetsMutation.error.message}
+            <div className="eq-delivery-hero">
+              <span className="eq-delivery-num num">{deliveryCount}</span>
+              <span className="eq-delivery-sub">
+                encuestas recibidas ·{" "}
+                {Math.round((deliveryCount / Math.max(deliveryGoal, 1)) * 100)}%
+                del objetivo
+                {deliveryPositivePct !== null
+                  ? ` · ${deliveryPositivePct}% Bueno`
+                  : ""}
+              </span>
+            </div>
+            <div className="eq-bar eq-bar-lg">
+              <i
+                className="delivery"
+                style={{
+                  width: `${Math.min(100, (deliveryCount / Math.max(deliveryGoal, 1)) * 100)}%`,
+                }}
+              />
+            </div>
+            <div className="eq-tip">
+              Mantén la tarjeta QR dentro de cada bolsa de pedido para sostener
+              el ritmo sin depender solo del salón.
+            </div>
+          </div>
+
+          <div className="panel eq-panel-aire" id="team-targets">
+            <div className="eq-bloque-tit">
+              <h4>Metas vigentes del equipo</h4>
+              <button
+                type="button"
+                className="eq-ver-mas"
+                aria-expanded={targetsOpen}
+                onClick={() => setTargetsOpen(value => !value)}
+              >
+                {targetsOpen ? "Ocultar edición" : "Editar metas"}
+              </button>
+            </div>
+            <div className="eq-metas-grid">
+              <div className="eq-meta-box">
+                <small>SALÓN</small>
+                <b className="num">{surveyGoal}</b>
+                <span>encuestas / mesero</span>
+              </div>
+              <div className="eq-meta-box">
+                <small>DELIVERY</small>
+                <b className="num">{deliveryGoal}</b>
+                <span>encuestas / período</span>
+              </div>
+              <div className="eq-meta-box">
+                <small>CALIDAD</small>
+                <b className="num">{qualityGoal}%</b>
+                <span>mínimo Bueno</span>
+              </div>
+            </div>
+
+            {saved && !targetsOpen && (
+              <p className="eq-metas-ok">
+                ✓ Metas actualizadas ({surveyGoal} salón · {deliveryGoal} delivery ·{" "}
+                {qualityGoal}% calidad).
               </p>
             )}
+
+            {targetsOpen && (
+              <form
+                className="eq-metas-form"
+                onSubmit={event => {
+                  event.preventDefault();
+                  void saveTargets();
+                }}
+              >
+                <label>
+                  Encuestas / mesero
+                  <input
+                    type="number"
+                    min="1"
+                    value={targetSurveys}
+                    onChange={e => {
+                      setSaved(false);
+                      setTargetSurveys(e.target.value);
+                    }}
+                  />
+                </label>
+                <label>
+                  Encuestas delivery / web
+                  <input
+                    type="number"
+                    min="1"
+                    value={targetDelivery}
+                    onChange={e => {
+                      setSaved(false);
+                      setTargetDelivery(e.target.value);
+                    }}
+                  />
+                </label>
+                <label>
+                  Calidad mínima (%)
+                  <input
+                    type="number"
+                    min="1"
+                    max="100"
+                    value={targetQuality}
+                    onChange={e => {
+                      setSaved(false);
+                      setTargetQuality(e.target.value);
+                    }}
+                  />
+                </label>
+                {saveTargetsMutation.error && (
+                  <p className="form-error eq-metas-error">
+                    No se pudieron guardar las metas:{" "}
+                    {saveTargetsMutation.error.message}
+                  </p>
+                )}
+                <div className="eq-metas-acciones">
+                  <span className="eq-metas-pin">
+                    Requiere PIN administrador al guardar
+                  </span>
+                  <button
+                    type="submit"
+                    className="eq-metas-btn"
+                    disabled={saveTargetsMutation.isPending}
+                  >
+                    {saveTargetsMutation.isPending
+                      ? "Guardando…"
+                      : "Guardar metas"}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
-        )}
+        </div>
       </section>
-        </>
-      )}
+
+      <section className="eq-banda">
+        <img className="eq-banda-fondo" src="/fotos/hero-pollo.jpg" alt="" />
+        <div className="eq-banda-caja">
+          <h3>
+            Reconoce en público lo que suma y{" "}
+            <span className="titular-suave">corrige antes del turno</span>.
+          </h3>
+          <p>
+            Cruza este ranking con los comentarios reales de Voz del cliente
+            para dar feedback concreto a cada mesero.
+          </p>
+          <button
+            type="button"
+            className="eq-cta-claro"
+            onClick={() => onNavigate("voice")}
+          >
+            Ir a Voz del cliente
+          </button>
+        </div>
+      </section>
     </>
   );
 }
