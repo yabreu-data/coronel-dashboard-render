@@ -17789,3 +17789,98 @@ html body .th-chart-legend .dot.alerta { background: #e02f1b; }
     justify-content: flex-start;
   }
 }
+
+/* Gráfico compacto en vista previa PDF */
+html body .pdf-chart-card {
+  padding: 12px 14px;
+  border: 1px solid #d9e2ec;
+  border-radius: 10px;
+  background: #fdfbf5;
+}
+html body .pdf-chart-stage {
+  position: relative;
+  height: 112px;
+  padding-top: 20px;
+  border-bottom: 1.5px solid #cfdcd3;
+}
+html body .pdf-chart-goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed #d98a1c;
+  pointer-events: none;
+  z-index: 2;
+}
+html body .pdf-chart-goal span {
+  position: absolute;
+  right: 0;
+  top: -16px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #9a5d07;
+  background: #fef7ea;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid #f1dcb4;
+}
+html body .pdf-chart-bars {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+html body .pdf-chart-col {
+  flex: 1 1 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+html body .pdf-chart-bar {
+  position: relative;
+  width: 100%;
+  max-width: 48px;
+  border-radius: 6px 6px 2px 2px;
+}
+html body .pdf-chart-bar.verde { background: #145c36; }
+html body .pdf-chart-bar.alerta { background: #e02f1b; }
+html body .pdf-chart-bar.neutro { background: #dce4de; }
+html body .pdf-chart-bar b {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 800;
+  color: #145c36;
+  white-space: nowrap;
+}
+html body .pdf-chart-bar.alerta b { color: #b91c1c; }
+html body .pdf-chart-bar.neutro b { color: #64748b; }
+html body .pdf-chart-labels {
+  display: flex;
+  gap: 10px;
+  padding-top: 6px;
+}
+html body .pdf-chart-labels > div {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+html body .pdf-chart-labels b {
+  font-size: 10px;
+  color: #1f2933;
+  text-transform: capitalize;
+}
+html body .pdf-chart-labels small {
+  font-size: 9px;
+  font-weight: 700;
+  color: #64748b;
+}
+html body .pdf-chart-labels small.verde { color: #145c36; }
+html body .pdf-chart-labels small.alerta { color: #b91c1c; }

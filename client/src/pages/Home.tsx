@@ -145,6 +145,17 @@ type ClientProfile = {
   birthday: string;
 };
 type ServerCatalogItem = { id: string; name: string; active: boolean };
+type PdfMonthlyChartData = {
+  title: string;
+  goalValue: number;
+  unit: "%" | " enc.";
+  points: {
+    label: string;
+    value: number | null;
+    surveys: number;
+    meets: boolean;
+  }[];
+};
 type ExportPreviewData = {
   title: string;
   subtitle: string;
@@ -153,6 +164,8 @@ type ExportPreviewData = {
   dates?: (Date | null)[];
   filename?: string;
   groupFirstColumn?: boolean;
+  chart?: PdfMonthlyChartData;
+  chartSeries?: { key: string; label: string; chart: PdfMonthlyChartData }[];
 };
 
 type PriorityPersisted = {
@@ -3112,12 +3125,29 @@ function ExportPreviewModal({
   );
   const [includePattern, setIncludePattern] = useState(true);
   const [includeLogo, setIncludeLogo] = useState(true);
+  const [includeChart, setIncludeChart] = useState(
+    Boolean(data.chart || data.chartSeries?.length)
+  );
+  const [selectedChartKey, setSelectedChartKey] = useState(
+    data.chartSeries?.[0]?.key || ""
+  );
   const [visibleColumns, setVisibleColumns] = useState<boolean[]>(
     data.columns.map(() => true)
   );
   useEffect(() => {
     setVisibleColumns(data.columns.map(() => true));
+    setIncludeChart(Boolean(data.chart || data.chartSeries?.length));
+    setSelectedChartKey(data.chartSeries?.[0]?.key || "");
   }, [data]);
+  const activeChart = useMemo(() => {
+    if (data.chartSeries?.length) {
+      return (
+        data.chartSeries.find(item => item.key === selectedChartKey)?.chart ||
+        data.chartSeries[0].chart
+      );
+    }
+    return data.chart;
+  }, [data, selectedChartKey]);
   const filteredRows = useMemo(() => {
     const search = normalizeText(query.trim());
     return data.rows.filter((row, index) => {
@@ -3173,6 +3203,7 @@ function ExportPreviewModal({
         fontSize: paperFont === "compact" ? 6.5 : paperFont === "large" ? 9 : 7.5,
         pattern: includePattern,
         logo: includeLogo,
+        chart: includeChart ? activeChart : undefined,
       }
     );
     onClose();
@@ -3291,6 +3322,33 @@ function ExportPreviewModal({
               />
               <span>Incluir logo</span>
             </label>
+            {(data.chart || data.chartSeries?.length) && (
+              <>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={includeChart}
+                    onChange={event => setIncludeChart(event.target.checked)}
+                  />
+                  <span>Incluir gráfico</span>
+                </label>
+                {includeChart && data.chartSeries && data.chartSeries.length > 1 && (
+                  <label className="pdf-date-field">
+                    <span>Gráfico de</span>
+                    <select
+                      value={selectedChartKey}
+                      onChange={event => setSelectedChartKey(event.target.value)}
+                    >
+                      {data.chartSeries.map(item => (
+                        <option key={item.key} value={item.key}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
             <details className="pdf-column-picker">
               <summary>
                 Columnas ({selectedColumns.length}/{data.columns.length})
@@ -3359,6 +3417,94 @@ function ExportPreviewModal({
                 </span>
               </div>
             </section>
+            {includeChart && activeChart && activeChart.points.length > 0 && (
+              <section className="pdf-preview-section">
+                <h4>{activeChart.title}</h4>
+                {(() => {
+                  const chartMax =
+                    activeChart.unit === "%"
+                      ? 100
+                      : Math.max(
+                          activeChart.goalValue * 1.25,
+                          ...activeChart.points.map(p => p.value ?? 0),
+                          10
+                        );
+                  const goalBottom = Math.min(
+                    95,
+                    Math.max(5, (activeChart.goalValue / Math.max(chartMax, 1)) * 100)
+                  );
+                  return (
+                    <div className="pdf-chart-card">
+                      <div className="pdf-chart-stage">
+                        <div
+                          className="pdf-chart-goal"
+                          style={{ bottom: `${goalBottom}%` }}
+                        >
+                          <span>
+                            Meta: {activeChart.goalValue}
+                            {activeChart.unit}
+                          </span>
+                        </div>
+                        <div className="pdf-chart-bars">
+                          {activeChart.points.map(point => {
+                            const hasVal = point.value !== null;
+                            const val = hasVal ? (point.value as number) : 0;
+                            const pct = hasVal
+                              ? Math.max(
+                                  (val / Math.max(chartMax, 1)) * 100,
+                                  val > 0 ? 10 : 4
+                                )
+                              : 6;
+                            return (
+                              <div className="pdf-chart-col" key={point.label}>
+                                <div
+                                  className={`pdf-chart-bar ${
+                                    !hasVal
+                                      ? "neutro"
+                                      : point.meets
+                                        ? "verde"
+                                        : "alerta"
+                                  }`}
+                                  style={{ height: `${Math.min(100, pct)}%` }}
+                                >
+                                  <b>
+                                    {hasVal
+                                      ? `${val}${activeChart.unit === "%" ? "%" : ""}`
+                                      : "—"}
+                                  </b>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      <div className="pdf-chart-labels">
+                        {activeChart.points.map(point => (
+                          <div key={point.label}>
+                            <b>{point.label}</b>
+                            <small
+                              className={
+                                point.value === null
+                                  ? ""
+                                  : point.meets
+                                    ? "verde"
+                                    : "alerta"
+                              }
+                            >
+                              {point.value === null
+                                ? "Sin dato"
+                                : point.meets
+                                  ? "✓ Meta"
+                                  : "Faltó"}
+                            </small>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </section>
+            )}
             <section className="pdf-preview-section">
               <h4>{data.title}</h4>
               <div className="export-preview-table">
@@ -11508,7 +11654,72 @@ function TargetHistory({
       historyExportColumns,
       historyExportRows
     );
-  const exportHistoryPdf = () =>
+  const buildPdfChartSeries = () => {
+    const monthOrder = Array.from(
+      new Map(
+        rows.map(row => [
+          row.monthKey,
+          { monthKey: row.monthKey, label: row.shortMonth || row.month },
+        ])
+      ).values()
+    ).sort((a, b) => a.monthKey.localeCompare(b.monthKey));
+    const teamPoints = monthOrder.map(m => {
+      const mRows = rows.filter(r => r.monthKey === m.monthKey);
+      const surveys = mRows.reduce((sum, r) => sum + r.surveys, 0);
+      const answered = mRows.reduce((sum, r) => sum + r.answered, 0);
+      const good = mRows.reduce((sum, r) => sum + r.good, 0);
+      const value = answered ? Math.round((good / answered) * 100) : null;
+      return {
+        label: m.label,
+        value,
+        surveys,
+        meets: value !== null && value >= goalQuality,
+      };
+    });
+    const servers = Array.from(
+      rows.reduce((map, r) => {
+        map.set(r.server, (map.get(r.server) || 0) + r.surveys);
+        return map;
+      }, new Map<string, number>())
+    )
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+      .map(([server]) => server);
+    return [
+      {
+        key: "TODOS",
+        label: "Todo el equipo",
+        chart: {
+          title: "Progreso del equipo mes a mes (% Bueno)",
+          goalValue: goalQuality,
+          unit: "%" as const,
+          points: teamPoints,
+        },
+      },
+      ...servers.map(server => ({
+        key: server,
+        label: server,
+        chart: {
+          title: `Progreso de ${server} mes a mes (% Bueno)`,
+          goalValue: goalQuality,
+          unit: "%" as const,
+          points: monthOrder.map(m => {
+            const match = rows.find(
+              r => r.monthKey === m.monthKey && r.server === server
+            );
+            const value = match ? match.positive : null;
+            return {
+              label: m.label,
+              value,
+              surveys: match?.surveys ?? 0,
+              meets: value !== null && value >= goalQuality,
+            };
+          }),
+        },
+      })),
+    ];
+  };
+  const exportHistoryPdf = () => {
+    const chartSeries = buildPdfChartSeries();
     setHistoryPdfPreview({
       title: "Historial de metas",
       subtitle: `${rows.length} registros · ${fromDate || "inicio"} a ${toDate || "hoy"}`,
@@ -11516,7 +11727,10 @@ function TargetHistory({
       rows: historyExportRows,
       filename: `historial-metas-coronel-${new Date().toISOString().slice(0, 10)}.pdf`,
       groupFirstColumn: true,
+      chart: chartSeries[0]?.chart,
+      chartSeries,
     });
+  };
   return (
     <>
       <section className="eq-hero">
@@ -14604,6 +14818,7 @@ type PdfDownloadOptions = {
   pattern?: boolean;
   logo?: boolean;
   margin?: number;
+  chart?: PdfMonthlyChartData;
 };
 
 function downloadTablePdf(
@@ -14713,6 +14928,107 @@ function downloadTablePdf(
       doc.text(value, x + 13, y + 35);
     });
 
+    let tableStartY = 166;
+    if (options.chart && options.chart.points.length > 0) {
+      const chart = options.chart;
+      const chartX = margin;
+      const chartY = 164;
+      const chartH = 148;
+      doc.setFillColor(253, 251, 245);
+      doc.setDrawColor(...line);
+      doc.setLineWidth(0.8);
+      doc.roundedRect(chartX, chartY, contentWidth, chartH, 12, 12, "FD");
+      doc.setTextColor(...forest);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.text(chart.title, chartX + 14, chartY + 18);
+
+      const plotX = chartX + 16;
+      const plotW = contentWidth - 32;
+      const plotTop = chartY + 34;
+      const plotH = 74;
+      const plotBottom = plotTop + plotH;
+      const maxVal =
+        chart.unit === "%"
+          ? 100
+          : Math.max(
+              chart.goalValue * 1.25,
+              ...chart.points.map(p => p.value ?? 0),
+              10
+            );
+      const goalY =
+        plotBottom -
+        Math.min(0.95, Math.max(0.05, chart.goalValue / Math.max(maxVal, 1))) *
+          plotH;
+
+      // Línea base y línea punteada de meta
+      doc.setDrawColor(214, 224, 217);
+      doc.setLineWidth(0.8);
+      doc.line(plotX, plotBottom, plotX + plotW, plotBottom);
+
+      doc.setDrawColor(217, 138, 28);
+      doc.setLineWidth(1);
+      for (let dx = plotX; dx < plotX + plotW; dx += 8) {
+        doc.line(dx, goalY, Math.min(dx + 4, plotX + plotW), goalY);
+      }
+      doc.setTextColor(154, 93, 7);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(6.5);
+      doc.text(
+        `Meta: ${chart.goalValue}${chart.unit}`,
+        plotX + plotW,
+        goalY - 3,
+        { align: "right" }
+      );
+
+      const slotW = plotW / chart.points.length;
+      const barW = Math.min(44, slotW * 0.56);
+      chart.points.forEach((pt, idx) => {
+        const cx = plotX + slotW * idx + slotW / 2;
+        const barX = cx - barW / 2;
+        const hasVal = pt.value !== null;
+        const val = hasVal ? (pt.value as number) : 0;
+        const ratio = hasVal
+          ? Math.max(val / Math.max(maxVal, 1), val > 0 ? 0.1 : 0.04)
+          : 0.06;
+        const barH = Math.min(plotH, ratio * plotH);
+        const barY = plotBottom - barH;
+        const barColor: readonly [number, number, number] = !hasVal
+          ? [225, 232, 227]
+          : pt.meets
+            ? forest
+            : coral;
+        doc.setFillColor(barColor[0], barColor[1], barColor[2]);
+        doc.roundedRect(barX, barY, barW, barH, 4, 4, "F");
+
+        const valueColor = hasVal ? barColor : muted;
+        doc.setTextColor(valueColor[0], valueColor[1], valueColor[2]);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.text(
+          hasVal ? `${val}${chart.unit === "%" ? "%" : ""}` : "—",
+          cx,
+          barY - 4,
+          { align: "center" }
+        );
+
+        doc.setTextColor(ink[0], ink[1], ink[2]);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.5);
+        doc.text(pt.label, cx, plotBottom + 11, { align: "center" });
+
+        const statusColor = !hasVal ? muted : pt.meets ? forest : coral;
+        doc.setTextColor(statusColor[0], statusColor[1], statusColor[2]);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6.5);
+        doc.text(!hasVal ? "Sin dato" : pt.meets ? "Meta OK" : "Falto", cx, plotBottom + 21, {
+          align: "center",
+        });
+      });
+
+      tableStartY = chartY + chartH + 16;
+    }
+
     autoTable(doc, {
       head: [columns],
       body: rows.map(row =>
@@ -14731,7 +15047,7 @@ function downloadTablePdf(
           return String(value ?? "");
         })
       ),
-      startY: 166,
+      startY: tableStartY,
       margin: { left: margin, right: margin, bottom: 42 },
       theme: "plain",
       styles: {
