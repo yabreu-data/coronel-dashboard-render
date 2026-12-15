@@ -16628,3 +16628,78 @@ html .eq-accion-linea.neutro { color: var(--muted); }
   html .eq-banda-caja { padding: 22px 20px; }
   html body .eq-banda-caja h3 { font-size: 21px !important; }
 }
+
+/* ============================================================
+   CUMPLEAÑOS · optimización v1b (hero unificado, tira compacta y canje 1 clic)
+   ============================================================ */
+html body .birthday-page-intro h2 {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: clamp(24px, 2.4vw, 34px) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -.03em !important;
+}
+
+html .bw-resumen-tira {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 0;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--v1-crema);
+  border: 1px solid var(--v1-linea);
+}
+
+html .bw-resumen-tira > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 16px;
+  border-right: 1px solid var(--v1-linea);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+html .bw-resumen-tira > span:first-child { padding-left: 2px; }
+html .bw-resumen-tira > span:last-of-type { border-right: 0; }
+
+html .bw-resumen-tira b {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+html .bw-resumen-tira b.alerta { color: #b32412; }
+html .bw-resumen-tira b.verde { color: var(--v1-verde); }
+
+html .bw-tira-alerta { margin-left: auto; }
+
+html .bw-action-redeem {
+  background: #e7f2ea !important;
+  border-color: #b7d9c2 !important;
+  color: var(--v1-verde) !important;
+  font-weight: 800 !important;
+}
+
+html .bw-action-redeem:hover {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+@media (max-width: 900px) {
+  html body .birthday-page-intro h2 { font-size: 24px !important; }
+  html .bw-resumen-tira { padding: 10px 12px; gap: 6px; }
+  html .bw-resumen-tira > span {
+    flex: 1 1 42%;
+    padding: 4px 8px;
+    border-right: 0;
+  }
+  html .bw-tira-alerta { margin-left: 0; }
+}

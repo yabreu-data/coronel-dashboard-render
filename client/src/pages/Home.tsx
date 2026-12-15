@@ -4708,82 +4708,41 @@ function BirthdayWorkspace({
 
   return (
     <section className="panel bw-panel">
-      <div className="birthday-command">
-        <div className="birthday-command-copy">
-          <p className="eyebrow">CUMPLEAÑOS DE {monthName.toUpperCase()}</p>
-          <h3>
-            {pendingCount
-              ? `${pendingCount} clientes por saludar`
-              : "Todos ya fueron saludados"}
-          </h3>
-          <p className="muted">
-            {todayCount
-              ? `Hoy hay ${plural(todayCount, "cumpleaños", "cumpleaños")}. Felicítalos y registra si vienen.`
-              : weekCount
-                ? `Hoy no hay cumpleaños. Tienes ${plural(weekCount, "cumpleaños", "cumpleaños")} esta semana.`
-                : "No hay cumpleaños próximos en el mes seleccionado. Puedes revisar otro mes."}
-          </p>
-          {overdueCount > 0 && (
-            <div className="birthday-command-actions">
-              <button
-                className="birthday-overdue-chip"
-                onClick={() => setFilter("vencidas")}
-              >
-                ⚠ {plural(overdueCount, "acción vencida", "acciones vencidas")}
-              </button>
-            </div>
-          )}
-        </div>
-        <div className="birthday-command-stats">
-          <div>
-            <small>HOY</small>
-            <b>{todayCount}</b>
-            <span>por felicitar</span>
-          </div>
-          <div>
-            <small>ESTA SEMANA</small>
-            <b>{weekCount}</b>
-            <span>lunes a domingo</span>
-          </div>
-          <div>
-            <small>SIN CONTACTAR</small>
-            <b>{pendingCount}</b>
-            <span>de {counts.todos} en total</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="birthday-progress-strip" aria-label="Avance de la campaña">
-        {[
-          { label: "Total", value: counts.todos, tone: "total" },
-          { label: "Saludados", value: contactedCount, tone: "contacted" },
-          { label: "Aceptaron", value: acceptedCount, tone: "accepted" },
-          { label: "Usaron promo", value: redeemedCount, tone: "redeemed" },
-        ].map(stage => {
-          const pct = counts.todos
-            ? Math.round((stage.value / counts.todos) * 100)
-            : 0;
-          return (
-            <div className={`bw-strip-item tone-${stage.tone}`} key={stage.label}>
-              <b>{stage.value}</b>
-              <span>{stage.label}</span>
-              <small>
-                {stage.tone === "total" ? "cumpleaños" : `${pct}% del total`}
-              </small>
-            </div>
-          );
-        })}
+      <div className="bw-resumen-tira" aria-label="Resumen de cumpleaños">
+        <span>
+          <b>{todayCount}</b> hoy
+        </span>
+        <span>
+          <b>{weekCount}</b> esta semana
+        </span>
+        <span>
+          <b className={pendingCount > 0 ? "alerta" : ""}>{pendingCount}</b>{" "}
+          por saludar
+        </span>
+        <span>
+          <b>{contactedCount}</b> saludados
+        </span>
+        <span>
+          <b className="verde">{redeemedCount}</b> usaron promo
+        </span>
+        {overdueCount > 0 && (
+          <button
+            type="button"
+            className="birthday-overdue-chip bw-tira-alerta"
+            onClick={() => setFilter("vencidas")}
+          >
+            ⚠ {plural(overdueCount, "vencida", "vencidas")}
+          </button>
+        )}
       </div>
 
       <div className="bw-filters bw-filters-chips">
         <div className="bw-chips">
           {chipButton("hoy", "Hoy")}
           {chipButton("proximos", "Próximos 7 días")}
+          {chipButton("mes", "Resto del mes")}
           {chipButton("todos", "Todos")}
-          {chipButton("dia", "0–3 d")}
-          {chipButton("semana", "4–7 d")}
-          {chipButton("mes", "8–30 d")}
-          {chipButton("seguimiento", "Pasadas")}
+          {counts.seguimiento > 0 && chipButton("seguimiento", "Pasadas")}
           {counts.vencidas > 0 && chipButton("vencidas", "Vencidas")}
           {counts.reintentar > 0 &&
             chipButton("reintentar", "Reintentar")}
@@ -5117,6 +5076,18 @@ function BirthdayWorkspace({
                             title="Marcar como saludado sin abrir nada más"
                           >
                             ✓ Ya saludé
+                          </button>
+                        )}
+                        {row.contacted && !row.redeemed && (
+                          <button
+                            type="button"
+                            className="bw-action bw-action-redeem"
+                            onClick={() =>
+                              persist(row, { progressStatus: "redeemed" })
+                            }
+                            title="Marcar que el cliente ya usó su promo de cumpleaños"
+                          >
+                            ★ Usó su promo
                           </button>
                         )}
                         <button
@@ -6090,11 +6061,10 @@ function BirthdayPage({
             </span>
           </h2>
           <p>
-            {items.length} personas tienen cumpleaños registrados y{" "}
-            {items.filter(item => item.days >= 0 && item.days <= 7).length}{" "}
-            caen esta semana,{" "}
-            {items.filter(item => item.days === 0).length} de ellas hoy. Un
-            mensaje a tiempo vale más que un descuento.
+            {items.length} personas tienen cumpleaños registrados (
+            <b>{items.filter(item => item.days === 0).length} hoy</b> y{" "}
+            <b>{items.filter(item => item.days >= 0 && item.days <= 7).length} esta semana</b>
+            ). Saluda por WhatsApp y marca con un clic si usaron su promo.
           </p>
         </div>
         <div className="birthday-toolbar">
@@ -6148,15 +6118,6 @@ function BirthdayPage({
           </button>
         </div>
       </div>
-
-      <BusinessGuide
-        title="Cómo felicitar a tus clientes"
-        steps={[
-          "Mira los cumpleaños de hoy o de esta semana.",
-          "Pulsa WhatsApp o Registrar llamada.",
-          "Vuelve y marca si vino, si usó la promo o si no contestó.",
-        ]}
-      />
 
       {showCalendar && (
         <section
