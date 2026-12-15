@@ -12597,6 +12597,15 @@ function Team({
   const teamPositivePct = periodAnswered.length
     ? Math.round((periodGood / periodAnswered.length) * 100)
     : 0;
+  const starServer =
+    rankedRows.find(s => s.answered >= 20 && s.pct >= qualityGoal) ??
+    rankedRows.find(s => s.answered > 0) ??
+    null;
+  const coachServer =
+    needQualityServers.slice().sort((a, b) => a.pct - b.pct)[0] ?? null;
+  const volumeFocusServers = qualityByServer.filter(
+    s => s.count < surveyGoal || s.answered < 20
+  );
   const salonSharePct = periodRecords.length
     ? Math.round((salonCount / periodRecords.length) * 100)
     : 0;
@@ -12833,7 +12842,7 @@ function Team({
         </div>
         <span className="eq-periodo-meta">
           {periodRecords.length} encuestas · {reliableServers.length} de{" "}
-          {qualityByServer.length} meseros con muestra confiable (n &ge; 20)
+          {qualityByServer.length} meseros ya tienen base para evaluar
         </span>
       </div>
 
@@ -12845,13 +12854,94 @@ function Team({
         />
       ) : null}
 
+      <section className="eq-sec eq-guia-sec">
+        <div className="eq-sec-cab">
+          <div>
+            <h3>Qué hacer hoy con estos números</h3>
+            <p className="eq-sec-sub">
+              Tres pasos rápidos para tu charla de 5 minutos antes de abrir el
+              turno.
+            </p>
+          </div>
+          <span className="eq-sec-cuenta">Guía del turno</span>
+        </div>
+
+        <div className="eq-guia-grid">
+          <article className="eq-guia-card verde">
+            <span className="eq-guia-paso">1 · FELICITA Y REFUERZA</span>
+            <h4>
+              {starServer
+                ? `${starServer.name} lidera el turno`
+                : "Aún sin líder definido"}
+            </h4>
+            <p>
+              {starServer
+                ? `Logró ${Math.round(starServer.pct)}% de opiniones buenas en ${plural(starServer.answered, "encuesta", "encuestas")}. Destácalo frente al equipo para contagiar el estándar.`
+                : "Cuando el equipo registre encuestas calificadas en este período, aquí verás a quién felicitar primero."}
+            </p>
+          </article>
+
+          <article
+            className={`eq-guia-card ${coachServer ? "alerta" : "verde"}`}
+          >
+            <span className="eq-guia-paso">2 · ACOMPAÑA EN PRIVADO</span>
+            <h4>
+              {coachServer
+                ? `Conversa con ${coachServer.name}`
+                : "Sin alertas de calidad"}
+            </h4>
+            <p>
+              {coachServer
+                ? `Está en ${Math.round(coachServer.pct)}% Bueno (debajo de la meta de ${qualityGoal}%). Revisa sus comentarios en Voz del cliente y acuerda una mejora puntual.`
+                : `Ningún mesero con suficientes encuestas está por debajo del ${qualityGoal}%. Solo mantén el ritmo actual.`}
+            </p>
+            {coachServer && (
+              <button
+                type="button"
+                className="eq-guia-link"
+                onClick={() => onNavigate("voice")}
+              >
+                Ver comentarios →
+              </button>
+            )}
+          </article>
+
+          <article
+            className={`eq-guia-card ${
+              volumeFocusServers.length > 0 || deliveryGap < 0
+                ? "ambar"
+                : "verde"
+            }`}
+          >
+            <span className="eq-guia-paso">3 · IMPULSA MÁS ENCUESTAS</span>
+            <h4>
+              {volumeFocusServers.length > 0
+                ? `Pide más QR a ${volumeFocusServers
+                    .slice(0, 2)
+                    .map(s => s.name)
+                    .join(" y ")}`
+                : deliveryGap < 0
+                  ? "Refuerza las encuestas en Delivery"
+                  : "Volumen en buena racha"}
+            </h4>
+            <p>
+              {volumeFocusServers.length > 0
+                ? "Aún les faltan respuestas para evaluar con justicia. Recuérdales ofrecer el QR al llevar la cuenta."
+                : deliveryGap < 0
+                  ? `Faltan ${plural(Math.abs(deliveryGap), "encuesta", "encuestas")} para llegar a la meta (${deliveryGoal}). Verifica que cada bolsa salga con su tarjeta QR.`
+                  : "Tanto salón como delivery van bien encaminados en encuestas. Sigue sosteniendo el hábito del QR."}
+            </p>
+          </article>
+        </div>
+      </section>
+
       <section className="eq-sec" id="eq-ranking-bloque">
         <div className="eq-sec-cab">
           <div>
             <h3>Quién destaca y quién necesita apoyo</h3>
             <p className="eq-sec-sub">
-              Ordenado por satisfacción positiva y volumen frente a la meta de{" "}
-              <b>{surveyGoal} encuestas</b> y <b>{qualityGoal}% Bueno</b>.
+              Ordenado por opiniones buenas y encuestas logradas frente a la
+              meta de <b>{surveyGoal} encuestas</b> y <b>{qualityGoal}% Bueno</b>.
             </p>
           </div>
           <span className="eq-sec-cuenta">
@@ -12865,16 +12955,13 @@ function Team({
               <AlertTriangle size={17} />
               <div>
                 <strong>
-                  Muestra en construcción ({lowSampleServers.length} mesero
-                  {lowSampleServers.length === 1 ? "" : "s"}):
+                  Todavía faltan encuestas para evaluar con justicia:
                 </strong>{" "}
                 {lowSampleServers
-                  .map(server => `${server.name} (n=${server.answered})`)
+                  .map(server => `${server.name} (${server.answered})`)
                   .join(", ")}{" "}
-                todavía{" "}
-                {lowSampleServers.length === 1 ? "tiene" : "tienen"} menos de 20
-                encuestas calificadas. Úsalo como señal inicial, no como
-                comparación definitiva.
+                tienen menos de 20 respuestas. Tómalo como pista inicial, no como
+                nota definitiva.
               </div>
             </div>
           )}
@@ -12889,12 +12976,32 @@ function Team({
                 );
                 const qualPct = Math.round(s.pct);
                 const badge = lowSample
-                  ? { tone: "neutro", label: "Muestra baja" }
+                  ? {
+                      tone: "neutro",
+                      label: "Muestra baja",
+                      actionTone: "neutro",
+                      action: "→ Pedir más encuestas antes de evaluar",
+                    }
                   : meets
-                    ? { tone: "verde", label: "Cumple meta" }
+                    ? {
+                        tone: "verde",
+                        label: "Cumple meta",
+                        actionTone: "verde",
+                        action: "✓ Felicitar en la charla de turno",
+                      }
                     : s.pct < qualityGoal
-                      ? { tone: "rojo", label: "Reforzar atención" }
-                      : { tone: "ambar", label: "Falta volumen" };
+                      ? {
+                          tone: "rojo",
+                          label: "Reforzar atención",
+                          actionTone: "alerta",
+                          action: "→ Conversar en privado y revisar sus mesas",
+                        }
+                      : {
+                          tone: "ambar",
+                          label: "Falta volumen",
+                          actionTone: "ambar",
+                          action: "→ Buena nota; recordarle pedir más encuestas QR",
+                        };
 
                 return (
                   <article
@@ -12907,15 +13014,24 @@ function Team({
                     </span>
                     <div className="eq-nombre">
                       <b>{s.name}</b>
-                      <small>
+                      <small
+                        title={
+                          s.ci
+                            ? `IC95 ${Math.round(s.ci[0] * 100)}–${Math.round(s.ci[1] * 100)}%`
+                            : undefined
+                        }
+                      >
                         {lowSample
-                          ? `Faltan ${Math.max(1, 20 - s.answered)} para muestra confiable · n=${s.answered}`
-                          : `${s.ci ? `IC95 ${Math.round(s.ci[0] * 100)}–${Math.round(s.ci[1] * 100)}% · ` : ""}${s.answered} calificadas`}
+                          ? `${s.answered} opinión(es) · faltan ${Math.max(1, 20 - s.answered)} para evaluar con justicia`
+                          : `${s.answered} clientes opinaron · resultado sólido`}
                       </small>
+                      <span className={`eq-accion-linea ${badge.actionTone}`}>
+                        {badge.action}
+                      </span>
                     </div>
                     <div className="eq-metric">
                       <div className="eq-metric-top">
-                        <span>Volumen vs meta</span>
+                        <span>Encuestas logradas</span>
                         <b>
                           {s.count} / {surveyGoal} ({volPct}%)
                         </b>
@@ -12929,7 +13045,7 @@ function Team({
                     </div>
                     <div className="eq-metric">
                       <div className="eq-metric-top">
-                        <span>Calidad positiva</span>
+                        <span>Opiniones buenas</span>
                         <b
                           className={
                             s.answered > 0 && qualPct < qualityGoal
@@ -13005,8 +13121,9 @@ function Team({
               />
             </div>
             <div className="eq-tip">
-              Mantén la tarjeta QR dentro de cada bolsa de pedido para sostener
-              el ritmo sin depender solo del salón.
+              {deliveryGap >= 0
+                ? `Buen ritmo: ya superaste la meta en +${deliveryGap} encuestas. Mantén la tarjeta QR en cada bolsa para sostenerlo.`
+                : `Faltan ${plural(Math.abs(deliveryGap), "encuesta", "encuestas")} para tu meta. Verifica hoy que cada pedido salga con su tarjeta QR.`}
             </div>
           </div>
 
