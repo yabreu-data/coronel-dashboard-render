@@ -4234,6 +4234,7 @@ function BirthdayWorkspace({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
+  const [planOpen, setPlanOpen] = useState(false);
 
   const campaignByKey = useMemo(
     () => new Map(campaigns.map(campaign => [campaign.clientKey, campaign])),
@@ -4381,6 +4382,53 @@ function BirthdayWorkspace({
   const waitingVisitRows = rows.filter(
     row => row.contacted && !row.redeemed && row.progress !== "rejected"
   );
+  const scrollToWorkspace = () =>
+    document
+      .getElementById("bw-workspace")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const mainFocus =
+    todayPendingRows.length > 0
+      ? {
+          tone: "alerta",
+          text: `Felicita hoy a ${todayPendingRows
+            .slice(0, 2)
+            .map(r => r.item.record.clientName || "un cliente")
+            .join(" y ")}${todayPendingRows.length > 2 ? ` (+${todayPendingRows.length - 2})` : ""} por WhatsApp`,
+          action: "Ver los de hoy →",
+          onAction: () => {
+            setFilter("hoy");
+            setOnlyPending(true);
+            scrollToWorkspace();
+          },
+        }
+      : weekPendingRows.length > 0
+        ? {
+            tone: "ambar",
+            text: `${plural(weekPendingRows.length, "cliente espera", "clientes esperan")} su saludo esta semana`,
+            action: "Ver esta semana →",
+            onAction: () => {
+              setFilter("proximos");
+              setOnlyPending(true);
+              scrollToWorkspace();
+            },
+          }
+        : waitingVisitRows.length > 0
+          ? {
+              tone: "verde",
+              text: `${plural(waitingVisitRows.length, "cliente saludado", "clientes saludados")} por visitar · marca “Usó su promo” al llegar`,
+              action: "Ver saludados →",
+              onAction: () => {
+                setFilter("todos");
+                setOnlyPending(false);
+                scrollToWorkspace();
+              },
+            }
+          : {
+              tone: "verde",
+              text: "Agenda de cumpleaños al día esta semana.",
+              action: null,
+              onAction: null,
+            };
 
   const weekDays = useMemo(() => {
     const day = todayStart.getDay();
@@ -4737,113 +4785,130 @@ function BirthdayWorkspace({
       </section>
 
       <section className="bw-sec" id="bw-plan-dia">
-        <div className="bw-sec-cab">
-          <div>
-            <h3>Plan del día</h3>
-            <p className="bw-sec-sub">
-              Tres pasos concretos para convertir cada cumpleaños en una visita.
-            </p>
+        <div className={`bw-plan-compact ${mainFocus.tone}`}>
+          <div className="bw-plan-izq">
+            <span className="bw-plan-pill">PLAN DEL DÍA</span>
+            <b>{mainFocus.text}</b>
           </div>
-          <span className="bw-sec-cuenta">Guía operativa</span>
+          <div className="bw-plan-der">
+            {mainFocus.action && mainFocus.onAction && (
+              <button
+                type="button"
+                className={`bw-guia-link ${mainFocus.tone}`}
+                style={{ marginTop: 0, padding: 0 }}
+                onClick={mainFocus.onAction}
+              >
+                {mainFocus.action}
+              </button>
+            )}
+            <button
+              type="button"
+              className="bw-plan-toggle"
+              aria-expanded={planOpen}
+              onClick={() => setPlanOpen(value => !value)}
+            >
+              {planOpen ? "Ocultar guía" : "Ver los 3 pasos"}
+            </button>
+          </div>
         </div>
 
-        <div className="bw-guia-grid" aria-label="Qué hacer hoy con los cumpleaños">
-          <article
-            className={`bw-guia-card ${todayPendingRows.length > 0 ? "alerta" : "verde"}`}
+        {planOpen && (
+          <div
+            className="bw-guia-grid"
+            style={{ marginTop: 12 }}
+            aria-label="Qué hacer hoy con los cumpleaños"
           >
-            <span className="bw-guia-paso">01 · SALUDA A LOS DE HOY</span>
-            <h4>
-              {todayPendingRows.length > 0
-                ? `Felicita hoy a ${todayPendingRows
-                    .slice(0, 2)
-                    .map(r => r.item.record.clientName || "un cliente")
-                    .join(" y ")}${todayPendingRows.length > 2 ? ` (+${todayPendingRows.length - 2})` : ""}`
-                : "Sin saludos urgentes hoy"}
-            </h4>
-            <p>
-              {todayPendingRows.length > 0
-                ? "Mándales su saludo por WhatsApp ahora para invitarlos a celebrar en Coronel."
-                : "No hay cumpleaños pendientes para hoy. Puedes adelantar los saludos de esta semana."}
-            </p>
-            {todayPendingRows.length > 0 && (
-              <button
-                type="button"
-                className="bw-guia-link alerta"
-                onClick={() => {
-                  setFilter("hoy");
-                  setOnlyPending(true);
-                  document
-                    .getElementById("bw-workspace")
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-              >
-                Ver los de hoy →
-              </button>
-            )}
-          </article>
+            <article
+              className={`bw-guia-card ${todayPendingRows.length > 0 ? "alerta" : "verde"}`}
+            >
+              <span className="bw-guia-paso">01 · SALUDA A LOS DE HOY</span>
+              <h4>
+                {todayPendingRows.length > 0
+                  ? `Felicita hoy a ${todayPendingRows
+                      .slice(0, 2)
+                      .map(r => r.item.record.clientName || "un cliente")
+                      .join(" y ")}${todayPendingRows.length > 2 ? ` (+${todayPendingRows.length - 2})` : ""}`
+                  : "Sin saludos urgentes hoy"}
+              </h4>
+              <p>
+                {todayPendingRows.length > 0
+                  ? "Mándales su saludo por WhatsApp ahora para invitarlos a celebrar en Coronel."
+                  : "No hay cumpleaños pendientes para hoy. Puedes adelantar los saludos de esta semana."}
+              </p>
+              {todayPendingRows.length > 0 && (
+                <button
+                  type="button"
+                  className="bw-guia-link alerta"
+                  onClick={() => {
+                    setFilter("hoy");
+                    setOnlyPending(true);
+                    scrollToWorkspace();
+                  }}
+                >
+                  Ver los de hoy →
+                </button>
+              )}
+            </article>
 
-          <article
-            className={`bw-guia-card ${weekPendingRows.length > 0 ? "ambar" : "verde"}`}
-          >
-            <span className="bw-guia-paso">02 · ASEGURA ESTA SEMANA</span>
-            <h4>
-              {weekPendingRows.length > 0
-                ? `${plural(weekPendingRows.length, "cliente espera", "clientes esperan")} su saludo`
-                : "Semana de cumpleaños al día"}
-            </h4>
-            <p>
-              {weekPendingRows.length > 0
-                ? "Escríbeles con 2 a 5 días de anticipación para que separen mesa con su familia."
-                : "Todos los cumpleaños de los próximos 7 días ya fueron saludados."}
-            </p>
-            {weekPendingRows.length > 0 && (
-              <button
-                type="button"
-                className="bw-guia-link ambar"
-                onClick={() => {
-                  setFilter("proximos");
-                  setOnlyPending(true);
-                  document
-                    .getElementById("bw-workspace")
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-              >
-                Ver esta semana →
-              </button>
-            )}
-          </article>
+            <article
+              className={`bw-guia-card ${weekPendingRows.length > 0 ? "ambar" : "verde"}`}
+            >
+              <span className="bw-guia-paso">02 · ASEGURA ESTA SEMANA</span>
+              <h4>
+                {weekPendingRows.length > 0
+                  ? `${plural(weekPendingRows.length, "cliente espera", "clientes esperan")} su saludo`
+                  : "Semana de cumpleaños al día"}
+              </h4>
+              <p>
+                {weekPendingRows.length > 0
+                  ? "Escríbeles con 2 a 5 días de anticipación para que separen mesa con su familia."
+                  : "Todos los cumpleaños de los próximos 7 días ya fueron saludados."}
+              </p>
+              {weekPendingRows.length > 0 && (
+                <button
+                  type="button"
+                  className="bw-guia-link ambar"
+                  onClick={() => {
+                    setFilter("proximos");
+                    setOnlyPending(true);
+                    scrollToWorkspace();
+                  }}
+                >
+                  Ver esta semana →
+                </button>
+              )}
+            </article>
 
-          <article className="bw-guia-card verde">
-            <span className="bw-guia-paso">03 · CIERRA EL CICLO EN SALÓN</span>
-            <h4>
-              {waitingVisitRows.length > 0
-                ? `${plural(waitingVisitRows.length, "cliente saludado", "clientes saludados")} por visitar`
-                : redeemedCount > 0
-                  ? `${plural(redeemedCount, "cliente ya celebró", "clientes ya celebraron")} aquí`
-                  : "Registra cada visita en 1 clic"}
-            </h4>
-            <p>
-              {waitingVisitRows.length > 0
-                ? "Cuando vengan al local a celebrar, toca “Usó su promo” en su tarjeta para registrar la visita."
-                : "Cada vez que un cumpleañero venga por su beneficio, márcalo con “Usó su promo” para medir el retorno."}
-            </p>
-            {waitingVisitRows.length > 0 && (
-              <button
-                type="button"
-                className="bw-guia-link"
-                onClick={() => {
-                  setFilter("todos");
-                  setOnlyPending(false);
-                  document
-                    .getElementById("bw-workspace")
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-              >
-                Ver saludados →
-              </button>
-            )}
-          </article>
-        </div>
+            <article className="bw-guia-card verde">
+              <span className="bw-guia-paso">03 · CIERRA EL CICLO EN SALÓN</span>
+              <h4>
+                {waitingVisitRows.length > 0
+                  ? `${plural(waitingVisitRows.length, "cliente saludado", "clientes saludados")} por visitar`
+                  : redeemedCount > 0
+                    ? `${plural(redeemedCount, "cliente ya celebró", "clientes ya celebraron")} aquí`
+                    : "Registra cada visita en 1 clic"}
+              </h4>
+              <p>
+                {waitingVisitRows.length > 0
+                  ? "Cuando vengan al local a celebrar, toca “Usó su promo” en su tarjeta para registrar la visita."
+                  : "Cada vez que un cumpleañero venga por su beneficio, márcalo con “Usó su promo” para medir el retorno."}
+              </p>
+              {waitingVisitRows.length > 0 && (
+                <button
+                  type="button"
+                  className="bw-guia-link"
+                  onClick={() => {
+                    setFilter("todos");
+                    setOnlyPending(false);
+                    scrollToWorkspace();
+                  }}
+                >
+                  Ver saludados →
+                </button>
+              )}
+            </article>
+          </div>
+        )}
       </section>
 
       <section className="panel bw-panel" id="bw-workspace">

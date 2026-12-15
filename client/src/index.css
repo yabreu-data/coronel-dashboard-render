@@ -17424,3 +17424,71 @@ html .bw-pb-copy:hover { background: var(--v1-verde-600); }
 @media (max-width: 900px) {
   html .bw-pb-grid { grid-template-columns: 1fr; gap: 14px; }
 }
+
+/* Guía operativa compacta desplegable */
+html .bw-plan-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid var(--v1-linea);
+  border-left: 4px solid var(--v1-verde-600);
+  box-shadow: var(--v1-sombra-suave);
+}
+html .bw-plan-compact.alerta {
+  border-left-color: var(--v1-rojo);
+  background: linear-gradient(120deg, #fff6f4 0%, #ffffff 55%);
+}
+html .bw-plan-compact.ambar {
+  border-left-color: #d98a1c;
+  background: linear-gradient(120deg, #fffaf0 0%, #ffffff 55%);
+}
+
+html .bw-plan-izq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+html .bw-plan-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e7f2ea;
+  color: var(--v1-verde);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+html .bw-plan-compact.alerta .bw-plan-pill { background: #fdeeeb; color: #b32412; }
+html .bw-plan-compact.ambar .bw-plan-pill { background: #fff4df; color: #9c610b; }
+
+html .bw-plan-izq b { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+
+html .bw-plan-der {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+html .bw-plan-toggle {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--v1-linea);
+  background: var(--v1-crema);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--v1-verde);
+  cursor: pointer;
+  white-space: nowrap;
+}
+html .bw-plan-toggle:hover { background: #e7f2ea; border-color: #cfe3d6; }
