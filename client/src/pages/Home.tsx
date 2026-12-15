@@ -1431,7 +1431,6 @@ export default function Home() {
   };
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
   const [exportPreview, setExportPreview] = useState<ExportPreviewData | null>(null);
-  const isSearching = Boolean(search.trim());
   const showGlobalFilters = [
     "clients",
     "team",
@@ -1870,14 +1869,7 @@ export default function Home() {
               }}
             />
           )}
-          {isSearching ? (
-            <SearchResults
-              records={filtered}
-              query={search}
-              scope={searchScope}
-            />
-          ) : (
-            <>
+          <>
               {page === "overview" && (
                 <Overview
                   records={filtered}
@@ -2042,8 +2034,7 @@ export default function Home() {
                   audit={(auditQuery.data ?? []) as AuditItem[]}
                 />
               )}
-            </>
-          )}
+          </>
         </div>
         <footer className="footer">
           <span>
@@ -3085,161 +3076,6 @@ function SurveyChart({ records }: { records: RecordItem[] }) {
         <Empty text="No hay fechas válidas para graficar." />
       )}
     </section>
-  );
-}
-function SearchResults({
-  records,
-  query,
-  scope,
-}: {
-  records: RecordItem[];
-  query: string;
-  scope: SearchScope;
-}) {
-  const scopeLabel =
-    scope === "clients"
-      ? "clientes"
-      : scope === "comments"
-        ? "comentarios"
-        : scope === "servers"
-          ? "meseros"
-          : "todos los campos";
-  const groupedClients = Array.from(
-    new Map(records.map(record => [clientKeyOf(record), record])).values()
-  );
-  const searchExportColumns = [
-    "Fecha",
-    "Cliente",
-    "Teléfono",
-    "Producto",
-    "Comentario",
-    "Mesero",
-    "Calidad",
-  ];
-  const searchExportRows = records.map(record => [
-    record.timestamp,
-    record.clientName,
-    record.phone,
-    record.dish,
-    record.comment,
-    record.registeredBy,
-    record.quality,
-  ]);
-  const exportResults = () =>
-    downloadGenericCsv(
-      `busqueda-coronel-${new Date().toISOString().slice(0, 10)}.csv`,
-      searchExportColumns,
-      searchExportRows
-    );
-  return (
-    <>
-      <div className="page-intro search-only-intro">
-        <div>
-          <Pill tone="blue">BÚSQUEDA ACTIVA</Pill>
-          <h2>Resultados para “{query}”</h2>
-          <p>
-            El resto del dashboard está oculto mientras buscas. Elimina la
-            búsqueda para volver a la vista anterior.
-          </p>
-        </div>
-        <div className="intro-note">
-          <Search size={17} />
-          <span>
-            <b>{records.length} resultado(s)</b>
-            <small>Filtro aplicado: {scopeLabel}.</small>
-          </span>
-        </div>
-      </div>
-      {records.length ? (
-        <>
-          <div className="stats-grid">
-            <Stat
-              label="RESULTADOS"
-              value={records.length}
-              detail="encuestas coincidentes"
-              icon={Search}
-            />
-            <Stat
-              label="CLIENTES"
-              value={groupedClients.length}
-              detail="contactos encontrados"
-              accent="purple"
-              icon={Users}
-            />
-            <Stat
-              label="COMENTARIOS"
-              value={records.filter(record => record.comment.trim()).length}
-              detail="con texto coincidente"
-              accent="orange"
-              icon={MessageSquareText}
-            />
-          </div>
-          <section className="panel search-results-panel">
-            <div className="panel-head">
-              <div>
-                <p className="eyebrow">DETALLE DE RESULTADOS</p>
-                <h3>Solo información relacionada con tu búsqueda</h3>
-              </div>
-              <div className="export-group">
-                <button onClick={exportResults}>
-                  <Download size={14} /> CSV
-                </button>
-                <button
-                  onClick={() =>
-                    downloadTablePdf(
-                      "Resultados de búsqueda",
-                      `${records.length} registros relacionados`,
-                      searchExportColumns,
-                      searchExportRows
-                    )
-                  }
-                >
-                  <FileText size={14} /> PDF
-                </button>
-              </div>
-            </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Fecha</th>
-                    <th>Cliente</th>
-                    <th>Teléfono</th>
-                    <th>Producto</th>
-                    <th>Comentario</th>
-                    <th>Mesero / canal</th>
-                    <th>Calidad</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {records.map(record => (
-                    <tr key={record.id}>
-                      <td>{formatDateTime(record.timestamp)}</td>
-                      <td>
-                        <b>{record.clientName || "Sin nombre"}</b>
-                      </td>
-                      <td>{record.phone || "—"}</td>
-                      <td>{record.dish || "—"}</td>
-                      <td>{record.comment || "—"}</td>
-                      <td>{displayServer(record.registeredBy)}</td>
-                      <td>{record.quality || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </>
-      ) : (
-        <section className="panel search-empty-panel">
-          <Search size={26} />
-          <h3>No encontramos resultados</h3>
-          <p>
-            Prueba con otro nombre, teléfono, comentario, producto o mesero.
-          </p>
-        </section>
-      )}
-    </>
   );
 }
 
@@ -8694,11 +8530,6 @@ function Clients({
     .filter(
       p => !fraseActiva || (p.comment || "").toLowerCase().includes(fraseActiva)
     )
-    .filter(p => {
-      const query = normalizeText(search.trim());
-      if (!query) return true;
-      return normalizeText(`${p.name} ${p.phone} ${p.comment}`).includes(query);
-    })
     .sort((a, b) => {
       const segmentRank = (value: string) =>
         value === "En riesgo" ? 0 : value === "Fiel" ? 1 : value === "Recurrente" ? 2 : 3;
@@ -9104,6 +8935,16 @@ function Clients({
                   Dijeron «{fraseActiva}» · quitar
                   <X size={13} />
                 </button>
+              ) : search.trim() ? (
+                <button
+                  type="button"
+                  className="clients-frase-filtro"
+                  onClick={() => setSearch("")}
+                  title="Limpiar búsqueda"
+                >
+                  Filtro: «{search.trim()}» · quitar
+                  <X size={13} />
+                </button>
               ) : (
                 `${repeated} han venido más de una vez`
               )}
@@ -9190,7 +9031,36 @@ function Clients({
               )}
             </>
           ) : (
-            <Empty text="No hay clientes en este segmento con la búsqueda actual." />
+            <div style={{ display: "grid", gap: "10px", justifyItems: "center", paddingBottom: "8px" }}>
+              <Empty text="No hay clientes en este segmento con la búsqueda actual." />
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "center" }}>
+                {segment !== "Todos" && profiles.length > 0 && (
+                  <button
+                    type="button"
+                    className="clients-frase-filtro"
+                    onClick={() => {
+                      setSegment("Todos");
+                      setShowAllClients(false);
+                    }}
+                  >
+                    Ver los {profiles.length} en Todos
+                  </button>
+                )}
+                {(search.trim() || qualityFilter !== "Todos" || fraseActiva) && (
+                  <button
+                    type="button"
+                    className="clients-frase-filtro"
+                    onClick={() => {
+                      setFraseActiva(null);
+                      onReset();
+                    }}
+                  >
+                    Limpiar filtros
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
           )}
         </section>
         <aside className="clients-side">
