@@ -16933,7 +16933,21 @@ html body .bw-card {
   gap: 12px !important;
 }
 
-html body .bw-card.is-expanded { grid-column: 1 / -1 !important; }
+html body .bw-card.is-expanded {
+  grid-column: 1 / -1 !important;
+  overflow: visible !important;
+  position: relative !important;
+  z-index: 6 !important;
+}
+html body .bw-card.is-expanded::before,
+html body .bw-card.is-expanded::after { display: none !important; }
+html body .bw-card.is-expanded .bw-actions .bw-action-whatsapp,
+html body .bw-card.is-expanded .bw-actions .bw-action-quick,
+html body .bw-card.is-expanded .bw-actions .bw-action-redeem {
+  flex: 0 0 auto !important;
+  min-width: 140px !important;
+  padding: 9px 18px !important;
+}
 html body .bw-card::before { opacity: .18 !important; }
 html body .bw-card::after { opacity: .28 !important; }
 
