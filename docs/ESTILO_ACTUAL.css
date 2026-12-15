@@ -17213,3 +17213,9 @@ html .bw-tpl-preview p {
   color: var(--ink);
   white-space: pre-wrap;
 }
+
+@media (max-width: 900px) {
+  html .overview-datos > span:nth-child(odd) { border-right: 1px solid var(--v1-linea) !important; }
+  html .overview-datos > span:nth-child(-n+2) { border-bottom: 1px solid var(--v1-linea) !important; }
+  html .overview-datos > span:nth-last-child(-n+2) { border-bottom: 0 !important; }
+}
