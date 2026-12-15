@@ -17288,20 +17288,6 @@ html .bw-rec-head b { font-weight: 800; color: var(--v1-verde); }
 html .bw-rec-box.alerta .bw-rec-head b { color: #b32412; }
 html .bw-rec-box.ambar .bw-rec-head b { color: #9c610b; }
 
-html .bw-rec-edit-btn {
-  border: 0;
-  background: transparent;
-  padding: 2px 6px;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--v1-verde);
-  cursor: pointer;
-  white-space: nowrap;
-}
-html .bw-rec-edit-btn:hover { background: #e7f2ea; }
-
 html .bw-rec-how {
   margin: 4px 0 0;
   font-size: 12px;
@@ -17310,53 +17296,14 @@ html .bw-rec-how {
 }
 html .bw-rec-how b { color: var(--ink); font-weight: 700; }
 
-html .bw-rec-badge {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: #e7f2ea;
-  color: var(--v1-verde);
-  font-style: normal;
-  font-size: 10.5px;
-  font-weight: 700;
+html .bw-wa-client-meta {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
-html .bw-rec-editor { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; }
-html .bw-rec-editor textarea {
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--v1-linea);
-  background: #ffffff;
-  font-family: inherit;
-  font-size: 12px;
-  color: var(--ink);
-  resize: vertical;
-}
-html .bw-rec-editor-actions { display: flex; justify-content: flex-end; gap: 6px; }
-html .bw-rec-reset {
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--v1-linea);
-  background: #ffffff;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--muted);
-  cursor: pointer;
-}
-html .bw-rec-save {
-  padding: 5px 13px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--v1-verde);
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #ffffff;
-  cursor: pointer;
-}
+html .bw-modal-backdrop { z-index: 140 !important; }
 
 /* Protocolo del equipo v1b */
 html .bw-playbook-toggle {

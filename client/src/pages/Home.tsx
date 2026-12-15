@@ -4215,25 +4215,30 @@ function BirthdayWorkspace({
   const [historyEditOpen, setHistoryEditOpen] = useState(false);
   const [historyPhone, setHistoryPhone] = useState("");
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [waRowKey, setWaRowKey] = useState<string | null>(null);
+  const [waStage, setWaStage] = useState<
+    "dia" | "semana" | "mes" | "seguimiento"
+  >("dia");
+  const [waDraft, setWaDraft] = useState("");
+  const [waCopied, setWaCopied] = useState(false);
   useEffect(() => {
-    if (!callKey && !historyKey && !templatesOpen) return;
+    if (!callKey && !historyKey && !templatesOpen && !waRowKey) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setCallKey(null);
         setHistoryKey(null);
         setTemplatesOpen(false);
+        setWaRowKey(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [callKey, historyKey, templatesOpen]);
+  }, [callKey, historyKey, templatesOpen, waRowKey]);
   const [activeTemplate, setActiveTemplate] = useState("mes");
   const [templateDraft, setTemplateDraft] = useState("");
   const [templateSaved, setTemplateSaved] = useState(false);
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
-  const [noteDraft, setNoteDraft] = useState("");
   const [planOpen, setPlanOpen] = useState(false);
 
   const campaignByKey = useMemo(
@@ -4513,19 +4518,42 @@ function BirthdayWorkspace({
     templateByKey.get(BIRTHDAY_TEMPLATE_KEYS[row.horizon]) ??
     FALLBACK_TEMPLATES[row.horizon];
 
-  const messageFor = (row: (typeof rows)[number]) => {
+  const fillTemplateForRow = (
+    row: (typeof rows)[number],
+    stageKey?: "dia" | "semana" | "mes" | "seguimiento"
+  ) => {
     const item = row.item;
     const name = (item.record.clientName || "").trim().split(/\s+/)[0] || "amigo";
     const date = item.target.toLocaleDateString("es-PE", {
       day: "numeric",
       month: "long",
     });
-    return renderBirthdayTemplate(templateFor(row), {
+    const rawTemplate = stageKey
+      ? templateByKey.get(stageKey) || FALLBACK_TEMPLATES[stageKey]
+      : templateFor(row);
+    return renderBirthdayTemplate(rawTemplate, {
       name,
       date,
       promotion: promoteFor(row),
       dish: item.profile?.dish || "tu plato favorito",
     });
+  };
+
+  const messageFor = (row: (typeof rows)[number]) => fillTemplateForRow(row);
+
+  const openWaComposer = (row: (typeof rows)[number]) => {
+    const stage = (
+      row.horizon === "dia" ||
+      row.horizon === "semana" ||
+      row.horizon === "mes" ||
+      row.horizon === "seguimiento"
+        ? row.horizon
+        : "dia"
+    ) as "dia" | "semana" | "mes" | "seguimiento";
+    setWaStage(stage);
+    setWaDraft(fillTemplateForRow(row, stage));
+    setWaCopied(false);
+    setWaRowKey(row.key);
   };
 
   const persist = (
@@ -5127,8 +5155,6 @@ function BirthdayWorkspace({
                                 what: "Anticipar su beneficio con calma",
                                 how: `Envía un recordatorio amable 4 a 7 días antes de su fecha ofreciendo su ${promoteFor(row)}.`,
                               };
-                const customNote = campaign?.notes?.trim() || "";
-                const isEditingNote = editingNoteKey === row.key;
                 return (
                   <article
                     className={`bw-card bw-card-${row.horizon} ${item.days === 0 ? "is-birthday-today" : ""} ${expanded ? "is-expanded" : ""}`}
@@ -5227,63 +5253,10 @@ function BirthdayWorkspace({
                             <span>
                               <b>Qué hacer:</b> {rec.what}
                             </span>
-                            <button
-                              type="button"
-                              className="bw-rec-edit-btn"
-                              onClick={() => {
-                                if (isEditingNote) {
-                                  setEditingNoteKey(null);
-                                } else {
-                                  setEditingNoteKey(row.key);
-                                  setNoteDraft(customNote || rec.how);
-                                }
-                              }}
-                            >
-                              {isEditingNote ? "Cerrar" : "Editar"}
-                            </button>
                           </div>
-                          {isEditingNote ? (
-                            <div className="bw-rec-editor">
-                              <textarea
-                                rows={2}
-                                value={noteDraft}
-                                onChange={event => setNoteDraft(event.target.value)}
-                                placeholder="Escribe qué y cómo hacer con este cliente…"
-                              />
-                              <div className="bw-rec-editor-actions">
-                                {customNote && (
-                                  <button
-                                    type="button"
-                                    className="bw-rec-reset"
-                                    onClick={() => {
-                                      persist(row, { notes: "" });
-                                      setEditingNoteKey(null);
-                                    }}
-                                  >
-                                    Usar sugerida
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  className="bw-rec-save"
-                                  disabled={saveCampaign.isPending}
-                                  onClick={() => {
-                                    persist(row, { notes: noteDraft.trim() });
-                                    setEditingNoteKey(null);
-                                  }}
-                                >
-                                  Guardar
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <p className="bw-rec-how">
-                              <b>Cómo:</b> {customNote || rec.how}
-                              {customNote && (
-                                <em className="bw-rec-badge">Personalizada</em>
-                              )}
-                            </p>
-                          )}
+                          <p className="bw-rec-how">
+                            <b>Cómo:</b> {rec.how}
+                          </p>
                         </div>
                         <div className="bw-card-foot">
                           <select
@@ -5350,14 +5323,13 @@ function BirthdayWorkspace({
                       </div>
                       <div className="bw-actions">
                         {whatsappHref ? (
-                          <a
+                          <button
+                            type="button"
                             className="bw-action bw-action-whatsapp"
-                            href={whatsappHref}
-                            target="_blank"
-                            rel="noreferrer"
+                            onClick={() => openWaComposer(row)}
                           >
                             <MessageSquareText size={13} /> WhatsApp
-                          </a>
+                          </button>
                         ) : (
                           <span className="bw-action is-disabled">
                             Sin teléfono
@@ -5826,6 +5798,130 @@ function BirthdayWorkspace({
         </div>,
         document.body
       )}
+
+      {waRowKey &&
+        (() => {
+          const waRow = rowsByKey.get(waRowKey);
+          if (!waRow) return null;
+          const rawPhone = (
+            waRow.item.record.phone ||
+            waRow.item.profile?.phone ||
+            ""
+          ).replace(/\D/g, "");
+          const waNum =
+            rawPhone.length === 9 && rawPhone.startsWith("9")
+              ? `51${rawPhone}`
+              : rawPhone;
+          const waLink = waNum
+            ? `https://wa.me/${waNum}?text=${encodeURIComponent(waDraft)}`
+            : "";
+          return createPortal(
+            <div
+              className="bw-modal-backdrop"
+              onClick={() => setWaRowKey(null)}
+            >
+              <div
+                className="bw-modal bw-modal-wide"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Enviar WhatsApp a ${waRow.item.record.clientName || "cliente"}`}
+                onClick={event => event.stopPropagation()}
+              >
+                <div className="bw-modal-head">
+                  <div>
+                    <h3>
+                      Mensaje para{" "}
+                      {waRow.item.record.clientName || "este cliente"}
+                    </h3>
+                    <p className="bw-wa-client-meta">
+                      {waRow.item.record.phone || "Sin teléfono"} ·{" "}
+                      {promoteFor(waRow)} · {daysLabel(waRow.item.days)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setWaRowKey(null)}
+                    aria-label="Cerrar"
+                  >
+                    ×
+                  </button>
+                </div>
+                <p className="bw-modal-hint" style={{ marginTop: 8 }}>
+                  Elige el momento del cliente o ajusta el texto antes de abrir
+                  WhatsApp.
+                </p>
+                <div className="bw-playbook-tabs">
+                  {([
+                    ["dia", "El mismo día (0–3 d)"],
+                    ["semana", "Esta semana (4–7 d)"],
+                    ["mes", "Con anticipación (8–30 d)"],
+                    ["seguimiento", "Después del cumple"],
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={waStage === key ? "active" : ""}
+                      onClick={() => {
+                        setWaStage(key);
+                        setWaDraft(fillTemplateForRow(waRow, key));
+                        setWaCopied(false);
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  className="bw-template-textarea"
+                  value={waDraft}
+                  onChange={event => setWaDraft(event.target.value)}
+                  rows={5}
+                />
+                <div className="bw-modal-actions">
+                  {waLink && (
+                    <a
+                      className="bw-action bw-action-whatsapp"
+                      href={waLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => {
+                        if (!waRow.contacted) {
+                          persist(waRow, { progressStatus: "contacted" });
+                        }
+                        setWaRowKey(null);
+                      }}
+                    >
+                      <MessageSquareText size={14} /> Enviar por WhatsApp
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="bw-action"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(waDraft);
+                        setWaCopied(true);
+                        window.setTimeout(() => setWaCopied(false), 2000);
+                      } catch {
+                        window.prompt("Copia el mensaje:", waDraft);
+                      }
+                    }}
+                  >
+                    {waCopied ? "Copiado" : "Copiar mensaje"}
+                  </button>
+                  <button
+                    type="button"
+                    className="bw-action"
+                    onClick={() => setWaRowKey(null)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body
+          );
+        })()}
 
       {templatesOpen && createPortal(
         <div className="bw-modal-backdrop" onClick={() => setTemplatesOpen(false)}>
