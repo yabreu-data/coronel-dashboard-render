@@ -7963,43 +7963,6 @@ function Priorities({
         </span>
       </section>
 
-      <nav
-        className="prio-estados"
-        role="tablist"
-        aria-label="Estado de prioridades"
-      >
-        {[
-          { key: "Vencidas" as const, label: "Atrasadas", count: overdueCount },
-          {
-            key: "Pendientes" as const,
-            label: "Sin vencer",
-            count: pendingOnlyCount,
-          },
-          {
-            key: "En seguimiento" as const,
-            label: "En proceso",
-            count: followupCount,
-          },
-          {
-            key: "Atendidas" as const,
-            label: "Resueltas",
-            count: attendedCount,
-          },
-          { key: "Todos" as const, label: "Todas", count: allItems.length },
-        ].map(tab => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={statusFilter === tab.key}
-            className={statusFilter === tab.key ? "activo" : ""}
-            onClick={() => setStatusFilter(tab.key)}
-          >
-            {tab.label} <b>{tab.count}</b>
-          </button>
-        ))}
-      </nav>
-
       {topUrgentItems.length > 0 && (
         <section className="prio-criticos-sec">
           <div className="prio-sec-cab">
@@ -8180,6 +8143,43 @@ function Priorities({
             </div>
           </div>
         </details>
+
+        <nav
+          className="prio-estados"
+          role="tablist"
+          aria-label="Estado de prioridades"
+        >
+          {[
+            { key: "Vencidas" as const, label: "Atrasadas", count: overdueCount },
+            {
+              key: "Pendientes" as const,
+              label: "Sin vencer",
+              count: pendingOnlyCount,
+            },
+            {
+              key: "En seguimiento" as const,
+              label: "En proceso",
+              count: followupCount,
+            },
+            {
+              key: "Atendidas" as const,
+              label: "Resueltas",
+              count: attendedCount,
+            },
+            { key: "Todos" as const, label: "Todas", count: allItems.length },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === tab.key}
+              className={statusFilter === tab.key ? "activo" : ""}
+              onClick={() => setStatusFilter(tab.key)}
+            >
+              {tab.label} <b>{tab.count}</b>
+            </button>
+          ))}
+        </nav>
 
         <div className="panel prio-cola-panel">
           <div className="prio-cola-barra">

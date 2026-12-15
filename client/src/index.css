@@ -13749,7 +13749,7 @@ html .prio-estados {
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 16px 0 0;
+  margin: 0 0 12px;
   padding: 7px 9px;
   background: #ffffff;
   border: 1px solid var(--v1-linea);
