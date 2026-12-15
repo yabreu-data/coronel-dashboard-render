@@ -9680,167 +9680,7 @@ function CallsHistory({
       {logs.length > 0 && (
         <PageHint title="Toca las tarjetas para bajar al historial." />
       )}
-      {logs.length > 0 && (
-      <section className="panel calls-agenda-panel">
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">AGENDA</p>
-            <h3>Próximas llamadas</h3>
-          </div>
-          <Pill tone={overdueCalls.length ? "red" : "green"}>
-            {overdueCalls.length
-              ? plural(overdueCalls.length, "atrasada", "atrasadas")
-              : plural(upcomingCalls.length, "programada", "programadas")}
-          </Pill>
-        </div>
-        {overdueCalls.length > 0 && (
-          <div className="calls-overdue-note">
-            Tienes {plural(overdueCalls.length, "llamada atrasada", "llamadas atrasadas")}.
-            Empieza por ellas.
-          </div>
-        )}
-        {scheduledCalls.length ? (
-          <div className="calls-agenda-list">
-            {[...overdueCalls, ...upcomingCalls].slice(0, 4).map(({ log, date }) => (
-              <div className={`calls-agenda-row ${date < todayStart ? "is-overdue" : ""}`} key={log.id}>
-                <span className="calls-agenda-date">
-                  <b>{String(date.getDate()).padStart(2, "0")}</b>
-                  <small>
-                    {new Intl.DateTimeFormat("es-PE", { month: "short" })
-                      .format(date)
-                      .replace(".", "")}
-                  </small>
-                </span>
-                <span className="calls-agenda-copy">
-                  <b>{log.clientName || "Cliente sin nombre"}</b>
-                  <small>
-                    {log.phone || "Sin teléfono"} ·{" "}
-                    {log.nextCallDate
-                      ? formatDateTime(log.nextCallDate)
-                      : "Sin fecha"}
-                  </small>
-                </span>
-                <button
-                  className="calls-agenda-action"
-                  onClick={() => onRegisterCall(log.clientName)}
-                >
-                  <Phone size={13} /> Registrar
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Empty text="No tienes llamadas programadas. Registra una cuando termines un contacto." />
-        )}
-        <button className="panel-link" onClick={() => onRegisterCall()}>
-          Registrar una llamada <ChevronRight size={15} />
-        </button>
-      </section>
-      )}
-      {logs.length > 0 && (
-      <div className="stats-grid">
-        <Stat
-          label="LLAMADAS"
-          value={visible.length}
-          detail="en este período"
-          icon={Phone}
-          onClick={() =>
-            document
-              .getElementById("calls-history-panel")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
-        />
-        <Stat
-          label="CONTACTADOS"
-          value={contacted}
-          detail="con contacto logrado"
-          accent="green"
-          icon={Users}
-          onClick={() =>
-            document
-              .getElementById("calls-history-panel")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
-        />
-        <Stat
-          label="RECUPERADOS"
-          value={recovered}
-          detail="con recuperación registrada"
-          accent="purple"
-          icon={Sparkles}
-          onClick={() =>
-            document
-              .getElementById("calls-history-panel")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
-        />
-      </div>
-      )}
       <section className="panel calls-history-panel" id="calls-history-panel">
-        {logs.length > 0 && (
-        <div className="calls-filter-row">
-          <label>
-            Desde
-            <DatePickerField value={fromDate} onChange={setFromDate} ariaLabel="Fecha desde" />
-          </label>
-          <label>
-            Hasta
-            <DatePickerField value={toDate} onChange={setToDate} ariaLabel="Fecha hasta" />
-          </label>
-          <label>
-            Resultado
-            <select
-              value={outcome}
-              onChange={event => setOutcome(event.target.value)}
-            >
-              <option>Todos</option>
-              {Array.from(new Set(logs.map(log => log.outcome)))
-                .filter(Boolean)
-                .map(value => (
-                  <option key={value}>{value}</option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Promoción
-            <select
-              value={promotion}
-              onChange={event => setPromotion(event.target.value)}
-            >
-              <option>Todas</option>
-              {Array.from(
-                new Set([
-                  ...promotions.map(item => item.name),
-                  ...logs.map(log => log.promotion || "Sin promoción"),
-                ])
-              )
-                .filter(Boolean)
-                .map(value => (
-                  <option key={value}>{value}</option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Redimida
-            <select
-              value={redeemed}
-              onChange={event => setRedeemed(event.target.value)}
-            >
-              <option>Todos</option>
-              <option>Sí</option>
-              <option>No</option>
-            </select>
-          </label>
-          <div className="export-group">
-            <button onClick={exportCalls}>
-              <Download size={14} /> CSV
-            </button>
-            <button onClick={exportCallsPdf}>
-              <FileText size={14} /> PDF
-            </button>
-          </div>
-        </div>
-        )}
         {visible.length ? (
           <div className="table-wrap calls-table-wrap">
             <table className="calls-table">
@@ -9866,7 +9706,9 @@ function CallsHistory({
                         {log.phone || "Sin teléfono"}
                       </small>
                     </td>
-                    <td data-label="Resultado">{log.outcome}</td>
+                    <td data-label="Resultado">
+                      <span className={`pill pill-${/no contest/i.test(log.outcome) ? "red" : /contactado|aceptad|redimid/i.test(log.outcome) ? "green" : "neutral"}`}>{log.outcome}</span>
+                    </td>
                     <td data-label="Promoción">
                       {log.promotion || "—"}
                       <small className="table-sub">
@@ -10154,6 +9996,19 @@ function CallsHistory({
           </div>
         </div>
       )}
+      <section className="calls-pending-banner" aria-label="Pendientes de llamada">
+        <img src="/fotos/hero-pollo.jpg" alt="" aria-hidden="true" />
+        <div className="calls-pending-copy">
+          <h3>
+            {sinRespuesta === 1 ? "Hay 1 sin respuesta." : `Hay ${sinRespuesta} sin respuesta.`}{" "}
+            <span>{"La hora importa m\u00e1s que el mensaje."}</span>
+          </h3>
+          <p>{"Vuelve a llamar mientras el cliente a\u00fan recuerda la propuesta."}</p>
+        </div>
+        <button type="button" onClick={() => setVistaRapida("SinRespuesta")}>
+          Ver los pendientes
+        </button>
+      </section>
     </>
   );
 }
