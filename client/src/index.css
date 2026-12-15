@@ -17439,3 +17439,44 @@ html .bw-plan-toggle {
   white-space: nowrap;
 }
 html .bw-plan-toggle:hover { background: #e7f2ea; border-color: #cfe3d6; }
+
+/* Contrastes limpios en pestañas y pasos del protocolo */
+html body .birthday-playbook .eyebrow { color: var(--v1-verde) !important; }
+
+html body .birthday-playbook-tabs button {
+  background: #fdfbf5 !important;
+  border: 1px solid var(--v1-linea) !important;
+  color: var(--ink) !important;
+  border-radius: 16px !important;
+  padding: 10px 14px !important;
+  box-shadow: none !important;
+}
+html body .birthday-playbook-tabs button b {
+  color: var(--ink) !important;
+  font-size: 13px !important;
+}
+html body .birthday-playbook-tabs button small {
+  color: var(--muted) !important;
+  font-size: 11.5px !important;
+}
+html body .birthday-playbook-tabs button:hover {
+  background: #f1f8f3 !important;
+  border-color: #cfe3d6 !important;
+}
+html body .birthday-playbook-tabs button.active {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+}
+html body .birthday-playbook-tabs button.active b { color: #ffffff !important; }
+html body .birthday-playbook-tabs button.active small { color: rgba(255, 255, 255, .86) !important; }
+
+html body .birthday-playbook-steps {
+  margin: 8px 0 0 !important;
+  padding-left: 18px !important;
+}
+html body .birthday-playbook-steps li {
+  color: var(--ink) !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  margin-bottom: 5px !important;
+}
