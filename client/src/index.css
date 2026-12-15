@@ -17530,3 +17530,129 @@ html body .pdf-preview-sheet .export-preview-table td.export-group-cell {
   font-weight: 700 !important;
   color: var(--v1-verde) !important;
 }
+
+/* Gráfico de progreso por personal en Historial de metas */
+html body .th-chart-head {
+  align-items: flex-start !important;
+  gap: 14px 20px !important;
+}
+html body .th-chart-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+html body .th-chart-staff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+html body .th-chart-staff button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--v1-linea);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+html body .th-chart-staff button span {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #eef4ef;
+  color: var(--v1-verde);
+  font-size: 11px;
+  font-weight: 800;
+}
+html body .th-chart-staff button:hover {
+  background: #f1f8f3;
+  border-color: #cfe3d6;
+}
+html body .th-chart-staff button.activo {
+  background: var(--v1-verde);
+  border-color: var(--v1-verde);
+  color: #ffffff;
+}
+html body .th-chart-staff button.activo span {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+html body .th-chart-story {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  border: 1px solid var(--v1-linea);
+  background: var(--v1-crema);
+  color: var(--ink);
+}
+html body .th-chart-story.verde {
+  background: #eef7f1;
+  border-color: #cce3d3;
+  color: #145c36;
+}
+html body .th-chart-story.alerta {
+  background: #fef2f1;
+  border-color: #f6cdc8;
+  color: #a62214;
+}
+html body .th-chart-story.ambar {
+  background: #fef7ea;
+  border-color: #f1dcb4;
+  color: #8c590c;
+}
+html body .th-line-chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 0;
+}
+html body .th-line-svg {
+  display: block;
+  width: 100%;
+  min-width: 340px;
+  height: auto;
+  max-height: 270px;
+}
+html body .th-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--v1-linea);
+  font-size: 12px;
+  color: var(--muted);
+}
+html body .th-chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+html body .th-chart-legend .dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+html body .th-chart-legend .dot.verde { background: #145c36; }
+html body .th-chart-legend .dot.ref { background: #9aa8a0; }
+html body .th-chart-legend .dot.meta { background: #d98a1c; }
+html body .th-chart-legend .dot.alerta { background: #e02f1b; }
+
+@media (max-width: 720px) {
+  html body .th-chart-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

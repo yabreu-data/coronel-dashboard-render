@@ -11249,6 +11249,8 @@ function TargetHistory({
       string,
       {
         month: string;
+        monthKey: string;
+        shortMonth: string;
         server: string;
         surveys: number;
         answered: number;
@@ -11261,11 +11263,17 @@ function TargetHistory({
       const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
       if ((fromDate && day < fromDate) || (toDate && day > toDate)) return;
       const server = displayName(record.registeredBy);
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}\u0000${server}`;
+      const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const key = `${monthKey}\u0000${server}`;
       map[key] ??= {
         month: new Intl.DateTimeFormat("es-PE", {
           month: "long",
           year: "numeric",
+        }).format(date),
+        monthKey,
+        shortMonth: new Intl.DateTimeFormat("es-PE", {
+          month: "short",
+          year: "2-digit",
         }).format(date),
         server,
         surveys: 0,
@@ -11280,8 +11288,11 @@ function TargetHistory({
       }
     });
     return Object.values(map)
-      .sort((a, b) =>
-        `${b.month}${b.server}`.localeCompare(`${a.month}${a.server}`)
+      .sort(
+        (a, b) =>
+          a.monthKey.localeCompare(b.monthKey) ||
+          b.surveys - a.surveys ||
+          a.server.localeCompare(b.server, "es")
       )
       .map(row => ({
         ...row,
@@ -11784,7 +11795,11 @@ function TargetHistory({
         </div>
       </section>
 
-      <TargetPerformanceChart rows={rows} />
+      <TargetPerformanceChart
+        rows={rows}
+        goalSurveys={goalSurveys}
+        goalQuality={goalQuality}
+      />
       <section className="panel eq-panel-aire" id="history-results" style={{ marginTop: 20 }}>
         <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
           <div>
@@ -12060,72 +12075,502 @@ function buildProfiles(records: RecordItem[]): ClientProfile[] {
 
 function TargetPerformanceChart({
   rows,
+  goalSurveys = 10,
+  goalQuality = 80,
 }: {
   rows: {
     month: string;
+    monthKey?: string;
+    shortMonth?: string;
     server: string;
     surveys: number;
     answered: number;
     good: number;
     positive: number | null;
   }[];
+  goalSurveys?: number;
+  goalQuality?: number;
 }) {
-  const months = Array.from(new Set(rows.map(row => row.month)));
-  const [selectedMonth, setSelectedMonth] = useState(months[0] || "");
+  const months = useMemo(() => {
+    const map = new Map<
+      string,
+      { month: string; monthKey: string; shortMonth: string }
+    >();
+    rows.forEach(row => {
+      const monthKey = row.monthKey || row.month;
+      if (!map.has(monthKey)) {
+        map.set(monthKey, {
+          month: row.month,
+          monthKey,
+          shortMonth: row.shortMonth || row.month,
+        });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) =>
+      a.monthKey.localeCompare(b.monthKey)
+    );
+  }, [rows]);
+  const staffList = useMemo(() => {
+    const totals = new Map<string, number>();
+    rows.forEach(row => {
+      totals.set(row.server, (totals.get(row.server) || 0) + row.surveys);
+    });
+    return Array.from(totals.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
+      .map(([server, surveys]) => ({ server, surveys }));
+  }, [rows]);
+  const [viewMode, setViewMode] = useState<"trend" | "month">("trend");
+  const [selectedServer, setSelectedServer] = useState<string>("TODOS");
+  const [metric, setMetric] = useState<"positive" | "surveys">("positive");
+  const [selectedMonth, setSelectedMonth] = useState(
+    months[months.length - 1]?.month || ""
+  );
+  useEffect(() => {
+    if (!months.length) {
+      setSelectedMonth("");
+      return;
+    }
+    if (!months.some(item => item.month === selectedMonth)) {
+      setSelectedMonth(months[months.length - 1].month);
+    }
+  }, [months, selectedMonth]);
+  useEffect(() => {
+    if (
+      selectedServer !== "TODOS" &&
+      !staffList.some(item => item.server === selectedServer)
+    ) {
+      setSelectedServer("TODOS");
+    }
+  }, [staffList, selectedServer]);
+
+  const seriesPoints = useMemo(() => {
+    return months.map(m => {
+      const monthRows = rows.filter(
+        r => (r.monthKey || r.month) === m.monthKey
+      );
+      const teamSurveysTotal = monthRows.reduce((sum, r) => sum + r.surveys, 0);
+      const teamAnswered = monthRows.reduce((sum, r) => sum + r.answered, 0);
+      const teamGood = monthRows.reduce((sum, r) => sum + r.good, 0);
+      const teamPositive = teamAnswered
+        ? Math.round((teamGood / teamAnswered) * 100)
+        : null;
+      const teamAvgSurveys = monthRows.length
+        ? Math.round((teamSurveysTotal / monthRows.length) * 10) / 10
+        : 0;
+      if (selectedServer === "TODOS") {
+        return {
+          ...m,
+          value: metric === "positive" ? teamPositive : teamAvgSurveys,
+          teamRef: metric === "positive" ? teamPositive : teamAvgSurveys,
+          surveys: teamSurveysTotal,
+          answered: teamAnswered,
+          activePeople: monthRows.length,
+        };
+      }
+      const personRow = monthRows.find(r => r.server === selectedServer);
+      return {
+        ...m,
+        value: personRow
+          ? metric === "positive"
+            ? personRow.positive
+            : personRow.surveys
+          : metric === "surveys"
+            ? 0
+            : null,
+        teamRef: metric === "positive" ? teamPositive : teamAvgSurveys,
+        surveys: personRow?.surveys ?? 0,
+        answered: personRow?.answered ?? 0,
+        activePeople: 1,
+      };
+    });
+  }, [months, rows, selectedServer, metric]);
+
+  const validPoints = seriesPoints.filter(p => p.value !== null);
+  const firstPoint = validPoints[0];
+  const lastPoint = validPoints[validPoints.length - 1];
+  const deltaValue =
+    firstPoint && lastPoint && firstPoint.monthKey !== lastPoint.monthKey
+      ? Math.round(((lastPoint.value as number) - (firstPoint.value as number)) * 10) / 10
+      : null;
+  const targetGoal = metric === "positive" ? goalQuality : goalSurveys;
+  const meetsLatest =
+    lastPoint && lastPoint.value !== null
+      ? (lastPoint.value as number) >= targetGoal
+      : false;
+  const actorName =
+    selectedServer === "TODOS" ? "Todo el equipo" : selectedServer;
+  const storySummary = !validPoints.length
+    ? `Sin datos suficientes para ${actorName} en este período.`
+    : deltaValue === null
+      ? `${actorName} tiene 1 mes registrado (${lastPoint.value}${metric === "positive" ? "% Bueno" : " encuestas"}). Con 2 o más meses verás su progreso.`
+      : `${actorName} ${
+          deltaValue > 0
+            ? `subió +${deltaValue}`
+            : deltaValue < 0
+              ? `bajó ${deltaValue}`
+              : "se mantuvo igual"
+        }${metric === "positive" ? " pts" : " enc."} (${firstPoint.shortMonth}: ${firstPoint.value}${metric === "positive" ? "%" : ""} → ${lastPoint.shortMonth}: ${lastPoint.value}${metric === "positive" ? "%" : ""}) y hoy ${
+          meetsLatest
+            ? `cumple la meta (${targetGoal}${metric === "positive" ? "%" : ""}).`
+            : `está debajo de la meta (${targetGoal}${metric === "positive" ? "%" : ""}).`
+        }`;
+
+  const chartW = 640;
+  const chartH = 230;
+  const padL = 46;
+  const padR = 26;
+  const padT = 24;
+  const padB = 36;
+  const innerW = chartW - padL - padR;
+  const innerH = chartH - padT - padB;
+  const maxY =
+    metric === "positive"
+      ? 100
+      : Math.max(
+          goalSurveys * 1.2,
+          ...seriesPoints.map(p => p.value ?? 0),
+          ...seriesPoints.map(p => p.teamRef ?? 0),
+          5
+        );
+  const yTicks =
+    metric === "positive"
+      ? [0, 25, 50, 75, 100]
+      : [
+          0,
+          Math.round(maxY * 0.25),
+          Math.round(maxY * 0.5),
+          Math.round(maxY * 0.75),
+          Math.ceil(maxY),
+        ];
+  const xFor = (idx: number) =>
+    seriesPoints.length <= 1
+      ? padL + innerW / 2
+      : padL + (idx / (seriesPoints.length - 1)) * innerW;
+  const yFor = (val: number) =>
+    padT + innerH - (Math.min(Math.max(val, 0), maxY) / Math.max(maxY, 1)) * innerH;
+  const buildPolyline = (pts: { x: number; y: number }[]) =>
+    pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const mainCoords = seriesPoints
+    .map((p, idx) =>
+      p.value === null ? null : { x: xFor(idx), y: yFor(p.value), point: p }
+    )
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const refCoords =
+    selectedServer === "TODOS"
+      ? []
+      : seriesPoints
+          .map((p, idx) =>
+            p.teamRef === null
+              ? null
+              : { x: xFor(idx), y: yFor(p.teamRef), point: p }
+          )
+          .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const goalY = yFor(targetGoal);
+
   const visible = rows.filter(row => row.month === selectedMonth);
   const max = Math.max(...visible.map(row => row.surveys), 1);
   return (
     <section className="panel target-chart-panel">
-      <div className="panel-head">
+      <div className="panel-head th-chart-head">
         <div>
-          <p className="eyebrow">COMPARATIVA VISUAL</p>
-          <h3>Encuestas por mesero y mes</h3>
+          <p className="eyebrow">EVOLUCIÓN Y COMPARATIVA</p>
+          <h3>
+            {viewMode === "trend"
+              ? "Progreso del equipo en el tiempo"
+              : "Encuestas por mesero y mes"}
+          </h3>
           <small className="muted">
-            Elige un mes para ver cuántas encuestas hizo cada persona.
+            {viewMode === "trend"
+              ? "Filtra por persona para ver si mejora o necesita apoyo mes a mes."
+              : "Elige un mes para ver cuántas encuestas hizo cada persona."}
           </small>
         </div>
-        <select
-          className="chart-month-select"
-          value={selectedMonth}
-          onChange={event => setSelectedMonth(event.target.value)}
-        >
-          {months.map(month => (
-            <option key={month}>{month}</option>
-          ))}
-        </select>
+        <div className="th-chart-controls">
+          <div className="eq-periodo-btns" role="tablist" aria-label="Vista del gráfico">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "trend"}
+              className={viewMode === "trend" ? "activo" : ""}
+              onClick={() => setViewMode("trend")}
+            >
+              Progreso en el tiempo
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === "month"}
+              className={viewMode === "month" ? "activo" : ""}
+              onClick={() => setViewMode("month")}
+            >
+              Comparativa por mes
+            </button>
+          </div>
+          {viewMode === "trend" ? (
+            <div className="eq-periodo-btns" role="group" aria-label="Métrica del gráfico">
+              <button
+                type="button"
+                className={metric === "positive" ? "activo" : ""}
+                onClick={() => setMetric("positive")}
+              >
+                Calidad (%)
+              </button>
+              <button
+                type="button"
+                className={metric === "surveys" ? "activo" : ""}
+                onClick={() => setMetric("surveys")}
+              >
+                Encuestas
+              </button>
+            </div>
+          ) : (
+            <select
+              className="chart-month-select"
+              value={selectedMonth}
+              onChange={event => setSelectedMonth(event.target.value)}
+            >
+              {months.map(m => (
+                <option key={m.monthKey} value={m.month}>
+                  {m.month}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
-      {visible.length ? (
+
+      {viewMode === "trend" ? (
+        rows.length ? (
+          <>
+            <div
+              className="th-chart-staff"
+              role="group"
+              aria-label="Filtrar gráfico por personal"
+            >
+              <button
+                type="button"
+                className={selectedServer === "TODOS" ? "activo" : ""}
+                onClick={() => setSelectedServer("TODOS")}
+              >
+                Todo el equipo
+              </button>
+              {staffList.map(item => (
+                <button
+                  type="button"
+                  key={item.server}
+                  className={selectedServer === item.server ? "activo" : ""}
+                  onClick={() => setSelectedServer(item.server)}
+                >
+                  {item.server} <span>{item.surveys}</span>
+                </button>
+              ))}
+            </div>
+
+            <div
+              className={`th-chart-story ${
+                deltaValue === null
+                  ? "neutro"
+                  : meetsLatest && deltaValue >= 0
+                    ? "verde"
+                    : !meetsLatest
+                      ? "alerta"
+                      : "ambar"
+              }`}
+            >
+              <span>{storySummary}</span>
+            </div>
+
+            <div className="th-line-chart-wrap">
+              <svg
+                className="th-line-svg"
+                viewBox={`0 0 ${chartW} ${chartH}`}
+                role="img"
+                aria-label={`Gráfico de progreso para ${actorName}`}
+              >
+                {yTicks.map(tick => {
+                  const y = yFor(tick);
+                  return (
+                    <g key={tick}>
+                      <line
+                        x1={padL}
+                        x2={chartW - padR}
+                        y1={y}
+                        y2={y}
+                        stroke="#e6ebe5"
+                        strokeWidth="1"
+                      />
+                      <text
+                        x={padL - 8}
+                        y={y + 4}
+                        textAnchor="end"
+                        fill="#6d7871"
+                        fontSize="10.5"
+                        fontWeight="600"
+                      >
+                        {metric === "positive" ? `${tick}%` : tick}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                <line
+                  x1={padL}
+                  x2={chartW - padR}
+                  y1={goalY}
+                  y2={goalY}
+                  stroke="#d98a1c"
+                  strokeWidth="1.6"
+                  strokeDasharray="5 4"
+                />
+                <text
+                  x={chartW - padR}
+                  y={Math.max(padT + 10, goalY - 6)}
+                  textAnchor="end"
+                  fill="#b77514"
+                  fontSize="10.5"
+                  fontWeight="800"
+                >
+                  Meta {targetGoal}
+                  {metric === "positive" ? "%" : ""}
+                </text>
+
+                {refCoords.length > 1 && (
+                  <polyline
+                    fill="none"
+                    stroke="#9aa8a0"
+                    strokeWidth="1.75"
+                    strokeDasharray="4 4"
+                    points={buildPolyline(refCoords)}
+                  />
+                )}
+
+                {mainCoords.length > 1 && (
+                  <polyline
+                    fill="none"
+                    stroke="#145c36"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={buildPolyline(mainCoords)}
+                  />
+                )}
+
+                {seriesPoints.map((p, idx) => (
+                  <text
+                    key={p.monthKey}
+                    x={xFor(idx)}
+                    y={chartH - 12}
+                    textAnchor="middle"
+                    fill="#526057"
+                    fontSize="11"
+                    fontWeight="700"
+                  >
+                    {p.shortMonth}
+                  </text>
+                ))}
+
+                {mainCoords.map(({ x, y, point }) => {
+                  const val = point.value as number;
+                  const belowGoal = val < targetGoal;
+                  return (
+                    <g key={point.monthKey}>
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r="5.5"
+                        fill={belowGoal ? "#e02f1b" : "#145c36"}
+                        stroke="#ffffff"
+                        strokeWidth="2"
+                      >
+                        <title>
+                          {`${actorName} · ${point.month}: ${val}${
+                            metric === "positive" ? "% Bueno" : " encuestas"
+                          } (${point.surveys} encuestas totales)`}
+                        </title>
+                      </circle>
+                      <text
+                        x={x}
+                        y={Math.max(14, y - 10)}
+                        textAnchor="middle"
+                        fill={belowGoal ? "#b91c1c" : "#145c36"}
+                        fontSize="11.5"
+                        fontWeight="800"
+                      >
+                        {metric === "positive" ? `${val}%` : val}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+
+            <div className="th-chart-legend">
+              <span>
+                <i className="dot verde" />
+                {selectedServer === "TODOS"
+                  ? metric === "positive"
+                    ? "Equipo (% Bueno)"
+                    : "Promedio del equipo por persona"
+                  : `${selectedServer} (${metric === "positive" ? "% Bueno" : "Encuestas"})`}
+              </span>
+              {selectedServer !== "TODOS" && (
+                <span>
+                  <i className="dot ref" />
+                  {metric === "positive"
+                    ? "Promedio del equipo"
+                    : "Promedio por persona del equipo"}
+                </span>
+              )}
+              <span>
+                <i className="dot meta" />
+                Meta ({targetGoal}
+                {metric === "positive" ? "% Bueno" : " encuestas"})
+              </span>
+              <span>
+                <i className="dot alerta" />
+                Debajo de la meta
+              </span>
+            </div>
+          </>
+        ) : (
+          <Empty text="No hay datos de meseros para graficar." />
+        )
+      ) : visible.length ? (
         <div className="target-bar-chart">
           {visible
             .sort((a, b) => b.surveys - a.surveys)
             .map(row => {
-              const good = row.positive === null ? 0 : Math.round((row.positive / 100) * row.surveys);
-              const ci = row.positive === null ? null : wilsonInterval(good, row.surveys);
+              const good =
+                row.positive === null
+                  ? 0
+                  : Math.round((row.positive / 100) * row.surveys);
+              const ci =
+                row.positive === null ? null : wilsonInterval(good, row.surveys);
               return (
-              <button
-                className="target-bar-row"
-                key={row.server}
-                title={`${row.server}: ${row.surveys} encuestas · ${row.positive === null ? "sin calidad" : `${row.positive}% positivo · IC95 ${ci ? `${Math.round(ci[0] * 100)}–${Math.round(ci[1] * 100)}%` : "—"}`}`}
-                onClick={() => {
-                  const target =
-                    document.getElementById("history-results") ||
-                    document.getElementById("team-scorecard");
-                  target?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-              >
-                <span className="target-bar-name">{row.server}</span>
-                <span className="target-bar-track">
-                  <i
-                    style={{
-                      width: `${Math.max((row.surveys / max) * 100, 5)}%`,
-                    }}
-                  />
-                </span>
-                <b>{row.surveys}</b>
-                <small>
-                  {row.positive === null ? "—" : `${row.positive}%`}
-                </small>
-              </button>
+                <button
+                  className="target-bar-row"
+                  key={row.server}
+                  title={`${row.server}: ${row.surveys} encuestas · ${row.positive === null ? "sin calidad" : `${row.positive}% positivo · IC95 ${ci ? `${Math.round(ci[0] * 100)}–${Math.round(ci[1] * 100)}%` : "—"}`}`}
+                  onClick={() => {
+                    const target =
+                      document.getElementById("history-results") ||
+                      document.getElementById("team-scorecard");
+                    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                >
+                  <span className="target-bar-name">{row.server}</span>
+                  <span className="target-bar-track">
+                    <i
+                      style={{
+                        width: `${Math.max((row.surveys / max) * 100, 5)}%`,
+                      }}
+                    />
+                  </span>
+                  <b>{row.surveys}</b>
+                  <small>
+                    {row.positive === null ? "—" : `${row.positive}%`}
+                  </small>
+                </button>
               );
             })}
         </div>
