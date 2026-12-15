@@ -17884,3 +17884,44 @@ html body .pdf-chart-labels small {
 }
 html body .pdf-chart-labels small.verde { color: #145c36; }
 html body .pdf-chart-labels small.alerta { color: #b91c1c; }
+
+/* Clientes en móvil: evitar solapamiento de avatar/texto y recorte de encabezado */
+@media (max-width: 900px) {
+  html body .clients-list-panel,
+  html body .clients-list-panel .panel-head {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  html body .clients-list-panel .panel-head {
+    flex-wrap: wrap !important;
+    gap: 6px 12px !important;
+  }
+  html body .clients-list-note {
+    white-space: normal !important;
+  }
+  html body .clients-row {
+    grid-template-columns: 44px minmax(0, 1fr) auto !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+  html body .clients-avatar {
+    width: 44px !important;
+    height: 44px !important;
+    flex: 0 0 44px !important;
+  }
+  html body .clients-row-main {
+    min-width: 0 !important;
+  }
+  html body .clients-row-title {
+    flex-wrap: wrap !important;
+  }
+  html body .clients-row-action {
+    position: static !important;
+    margin-top: 0 !important;
+    width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    align-self: center !important;
+  }
+}
