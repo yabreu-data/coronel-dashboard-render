@@ -4716,6 +4716,31 @@ function BirthdayWorkspace({
 
   return (
     <>
+      <section className="bw-datos" aria-label="Resumen de cumpleaños">
+        <span>
+          <b className={pendingCount > 0 ? "alerta" : ""}>{pendingCount}</b>{" "}
+          por saludar
+        </span>
+        <span>
+          <b>{todayCount}</b> hoy
+        </span>
+        <span>
+          <b>{weekCount}</b> esta semana
+        </span>
+        <span>
+          <b>{redeemedCount}</b> usaron promo
+        </span>
+        {overdueCount > 0 && (
+          <button
+            type="button"
+            className="birthday-overdue-chip bw-tira-alerta"
+            onClick={() => setFilter("vencidas")}
+          >
+            <AlertTriangle size={13} /> {plural(overdueCount, "vencida", "vencidas")}
+          </button>
+        )}
+      </section>
+
       <section className="bw-sec" id="bw-plan-dia">
         <div className="bw-sec-cab">
           <div>
@@ -4827,34 +4852,6 @@ function BirthdayWorkspace({
       </section>
 
       <section className="panel bw-panel" id="bw-workspace">
-        <div className="bw-resumen-tira" aria-label="Resumen de cumpleaños">
-          <span>
-            <b>{todayCount}</b> hoy
-          </span>
-          <span>
-            <b>{weekCount}</b> esta semana
-          </span>
-          <span>
-            <b className={pendingCount > 0 ? "alerta" : ""}>{pendingCount}</b>{" "}
-            por saludar
-          </span>
-          <span>
-            <b>{contactedCount}</b> saludados
-          </span>
-          <span>
-            <b className="verde">{redeemedCount}</b> usaron promo
-          </span>
-          {overdueCount > 0 && (
-            <button
-              type="button"
-              className="birthday-overdue-chip bw-tira-alerta"
-              onClick={() => setFilter("vencidas")}
-            >
-              <AlertTriangle size={13} /> {plural(overdueCount, "vencida", "vencidas")}
-            </button>
-          )}
-        </div>
-
         <div className="bw-filters bw-filters-chips">
         <div className="bw-chips">
           {chipButton("hoy", "Hoy")}
@@ -5052,19 +5049,20 @@ function BirthdayWorkspace({
                       bright={item.days === 0}
                     />
                     <div className="bw-card-top">
-                      <button
-                        type="button"
-                        className="bw-date"
-                        onClick={() => {
-                          setHistoryKey(row.key);
-                          setHistorySection("summary");
-                        }}
-                        title="Abrir ficha del cliente"
-                      >
-                        <b>{date.split(" ")[0]}</b>
-                        <small>{date.split(" ")[1]?.replace(".", "")}</small>
-                      </button>
-                      <div className="bw-main">
+                      <div className="bw-card-head-row">
+                        <button
+                          type="button"
+                          className="bw-date"
+                          onClick={() => {
+                            setHistoryKey(row.key);
+                            setHistorySection("summary");
+                          }}
+                          title="Abrir ficha del cliente"
+                        >
+                          <b>{date.split(" ")[0]}</b>
+                          <small>{date.split(" ")[1]?.replace(".", "")}</small>
+                        </button>
+                        <div className="bw-main">
                         <div className="bw-title">
                           <button
                             type="button"
@@ -5193,6 +5191,7 @@ function BirthdayWorkspace({
                             <CheckCircle2 size={13} /> Cambios guardados
                           </div>
                         )}
+                        </div>
                       </div>
                       <div className="bw-actions">
                         {whatsappHref ? (
@@ -5233,42 +5232,22 @@ function BirthdayWorkspace({
                           </button>
                         )}
                         <button
+                          type="button"
                           className="bw-action"
                           onClick={() => setCallKey(row.key)}
                         >
-                          <Phone size={13} /> Registrar llamada
+                          <Phone size={13} /> Llamar
                         </button>
-                        <details className="bw-more">
-                          <summary className="bw-action">⋯ Más</summary>
-                          <div className="bw-more-menu">
-                            <button
-                              className="bw-action"
-                              onClick={() => {
-                                setHistoryKey(row.key);
-                                setHistorySection("summary");
-                              }}
-                            >
-                              Ver ficha
-                            </button>
-                            <button
-                              className="bw-action bw-action-copy"
-                              onClick={() => copyMessage(row)}
-                            >
-                              {copiedKey === row.key
-                                ? "✓ Copiado"
-                                : "Copiar"}
-                            </button>
-                            <button
-                              className="bw-action bw-action-edit"
-                              onClick={() =>
-                                setExpandedKey(expanded ? null : row.key)
-                              }
-                              aria-expanded={expanded}
-                            >
-                              {expanded ? "Cerrar" : "Ajustar"}
-                            </button>
-                          </div>
-                        </details>
+                        <button
+                          type="button"
+                          className="bw-action bw-action-edit"
+                          onClick={() =>
+                            setExpandedKey(expanded ? null : row.key)
+                          }
+                          aria-expanded={expanded}
+                        >
+                          {expanded ? "Cerrar" : "Detalles"}
+                        </button>
                       </div>
                     </div>
                     {expanded && (
@@ -6242,7 +6221,11 @@ function BirthdayPage({
               <>
                 Hoy estás al día.{" "}
                 <span className="titular-suave">
-                  Prepara {plural(weekPendingItems.length, "el cumpleaños", "los cumpleaños")} de esta semana.
+                  Prepara{" "}
+                  {weekPendingItems.length === 1
+                    ? "el cumpleaños de esta semana"
+                    : `los ${weekPendingItems.length} cumpleaños de esta semana`}
+                  .
                 </span>
               </>
             ) : (

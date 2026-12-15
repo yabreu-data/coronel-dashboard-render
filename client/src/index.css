@@ -16914,60 +16914,163 @@ html body .bw-sec-cab h3 {
 html .bw-sec-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
 html .bw-sec-cuenta { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 
-html .bw-resumen-tira {
+/* Barra de números estilo overview-datos */
+html .bw-datos {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 0;
-  margin-bottom: 14px;
-  padding: 12px 16px;
-  border-radius: 16px;
-  background: var(--v1-crema);
-  border: 1px solid var(--v1-linea);
+  justify-content: space-between;
+  margin: 22px 0 6px;
+  padding: 18px 0;
+  border-top: 1px solid var(--v1-linea);
+  border-bottom: 1px solid var(--v1-linea);
+  background: transparent;
 }
 
-html .bw-resumen-tira > span {
-  display: inline-flex;
+html .bw-datos > span {
+  flex: 1 1 150px;
+  display: flex;
   align-items: baseline;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
   padding: 2px 16px;
   border-right: 1px solid var(--v1-linea);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--muted);
 }
 
-html .bw-resumen-tira > span:first-child { padding-left: 2px; }
-html .bw-resumen-tira > span:last-of-type { border-right: 0; }
+html .bw-datos > span:last-of-type { border-right: 0; }
 
-html .bw-resumen-tira b {
+html .bw-datos b {
   font-family: "Bricolage Grotesque", "Figtree", sans-serif;
-  font-size: 21px;
+  font-size: 28px;
   font-weight: 800;
   line-height: 1;
-  color: var(--ink);
+  letter-spacing: -.03em;
+  color: var(--v1-verde);
   font-variant-numeric: tabular-nums;
 }
 
-html .bw-resumen-tira b.alerta { color: #b32412; }
-html .bw-resumen-tira b.verde { color: var(--v1-verde); }
+html .bw-datos b.alerta { color: var(--v1-rojo); }
 
-html .bw-tira-alerta { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+html .bw-tira-alerta { margin-left: 12px; display: inline-flex; align-items: center; gap: 5px; }
 
-html .bw-action {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 5px !important;
+/* Grid limpio de tarjetas de cumpleaños */
+html body .bw-list {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)) !important;
+  gap: 16px !important;
+  align-items: start !important;
 }
 
-html .bw-action-redeem {
+html body .bw-card {
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 20px !important;
+  padding: 18px 20px !important;
+  box-shadow: var(--v1-sombra-suave) !important;
+  gap: 12px !important;
+}
+
+html body .bw-card.is-expanded { grid-column: 1 / -1 !important; }
+html body .bw-card::before { opacity: .18 !important; }
+html body .bw-card::after { opacity: .28 !important; }
+
+html body .bw-card-top {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+}
+
+html body .bw-card-head-row {
+  display: grid !important;
+  grid-template-columns: 52px minmax(0, 1fr) !important;
+  gap: 14px !important;
+  align-items: start !important;
+}
+
+html body .bw-date {
+  width: 52px !important;
+  height: 52px !important;
+  padding: 0 !important;
+  border-radius: 14px !important;
+  background: #e7f2ea !important;
+  border: 1px solid #cfe3d6 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+}
+
+html body .bw-date b {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  color: var(--v1-verde) !important;
+  line-height: 1 !important;
+}
+
+html body .bw-date small {
+  margin: 0 !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  color: var(--v1-verde) !important;
+  text-transform: uppercase !important;
+}
+
+html body .bw-card.is-birthday-today .bw-date {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+}
+
+html body .bw-card.is-birthday-today .bw-date b,
+html body .bw-card.is-birthday-today .bw-date small {
+  color: #ffffff !important;
+}
+
+html body .bw-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  padding-top: 12px !important;
+  border-top: 1px solid var(--v1-linea) !important;
+}
+
+html body .bw-actions .bw-action {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 9px 12px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+}
+
+html body .bw-actions .bw-action-whatsapp,
+html body .bw-actions .bw-action-quick,
+html body .bw-actions .bw-action-redeem {
+  flex: 1 1 118px !important;
+  font-size: 12.5px !important;
+}
+
+html body .bw-action-redeem {
   background: #e7f2ea !important;
   border-color: #b7d9c2 !important;
   color: var(--v1-verde) !important;
   font-weight: 800 !important;
 }
 
-html .bw-action-redeem:hover {
+html body .bw-action-redeem:hover {
   background: var(--v1-verde) !important;
   border-color: var(--v1-verde) !important;
   color: #ffffff !important;
@@ -17082,11 +17185,13 @@ html .bw-accion-linea.neutro { color: var(--muted); }
   html .bw-sec-cab { flex-wrap: wrap; gap: 6px; }
   html body .bw-sec-cab h3 { font-size: 20px !important; }
   html .bw-guia-grid { grid-template-columns: 1fr; gap: 12px; }
-  html .bw-resumen-tira { padding: 10px 12px; gap: 6px; }
-  html .bw-resumen-tira > span {
+  html .bw-datos { padding: 12px 0; }
+  html .bw-datos > span {
     flex: 1 1 42%;
-    padding: 4px 8px;
+    padding: 8px 10px;
     border-right: 0;
   }
+  html .bw-datos b { font-size: 23px; }
+  html body .bw-list { grid-template-columns: 1fr !important; }
   html .bw-tira-alerta { margin-left: 0; }
 }
