@@ -11455,6 +11455,78 @@ function TargetHistory({
     "Calidad positiva",
   ];
   const [historyPdfPreview, setHistoryPdfPreview] = useState<ExportPreviewData | null>(null);
+  const [statusFilter, setStatusFilter] = useState<
+    "todos" | "cumple" | "reforzar" | "pocas"
+  >("todos");
+  const goalQuality = targetPct ?? 80;
+  const goalSurveys = latestTarget?.surveysPerServer ?? 10;
+  const analyzedRows = useMemo(
+    () =>
+      rows.map(row => {
+        const isDelivery = row.server === "DELIVERY / WEB";
+        const rowGoalSurveys = isDelivery
+          ? (latestTarget?.surveysPerDelivery ?? 10)
+          : goalSurveys;
+        const lowSample = row.answered < 20;
+        const lowQuality = row.positive !== null && row.positive < goalQuality;
+        const lowVolume = row.surveys < rowGoalSurveys;
+        if (lowSample) {
+          return {
+            ...row,
+            rowGoalSurveys,
+            status: "pocas" as const,
+            tone: "neutro" as const,
+            actionTone: "neutro" as const,
+            label: "Pocas encuestas",
+            action: `Aún son pocas opiniones (${row.answered} de 20) para evaluar; pedir más encuestas QR.`,
+          };
+        }
+        if (lowQuality) {
+          return {
+            ...row,
+            rowGoalSurveys,
+            status: "reforzar" as const,
+            tone: "rojo" as const,
+            actionTone: "alerta" as const,
+            label: "Reforzar atención",
+            action: `Está debajo de tu meta (${goalQuality}%); revisa sus comentarios en Voz del cliente.`,
+          };
+        }
+        if (lowVolume) {
+          return {
+            ...row,
+            rowGoalSurveys,
+            status: "reforzar" as const,
+            tone: "ambar" as const,
+            actionTone: "ambar" as const,
+            label: "Falta volumen",
+            action: `Buena calidad (${row.positive ?? 0}%); recuérdale pedir más encuestas QR.`,
+          };
+        }
+        return {
+          ...row,
+          rowGoalSurveys,
+          status: "cumple" as const,
+          tone: "verde" as const,
+          actionTone: "verde" as const,
+          label: "Cumple meta",
+          action: "Buen desempeño ese mes; reconocer y mantener el estándar.",
+        };
+      }),
+    [rows, goalQuality, goalSurveys, latestTarget]
+  );
+  const filteredHistoryRows = useMemo(
+    () =>
+      statusFilter === "todos"
+        ? analyzedRows
+        : analyzedRows.filter(row => row.status === statusFilter),
+    [analyzedRows, statusFilter]
+  );
+  const historyInitials = (name: string) => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return name.slice(0, 2).toUpperCase() || "EQ";
+  };
   const historyExportRows = rows.map(row => [
     row.month,
     row.server,
@@ -11755,11 +11827,14 @@ function TargetHistory({
       </section>
 
       <TargetPerformanceChart rows={rows} />
-      <section className="panel admin-table-panel" id="history-results">
-        <div className="panel-head">
+      <section className="panel eq-panel-aire" id="history-results" style={{ marginTop: 20 }}>
+        <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
           <div>
-            <p className="eyebrow">DESEMPEÑO POR EQUIPO / MESERO</p>
-            <h3>Resultados observados</h3>
+            <h3>Resultados observados por mes y persona</h3>
+            <p className="eq-sec-sub">
+              Compara cada mes contra tu meta (<b>{goalSurveys} encuestas</b> y{" "}
+              <b>{goalQuality}% Bueno</b>) para saber qué pasó y qué hacer.
+            </p>
           </div>
           <div className="export-group">
             <button onClick={exportHistory}>
@@ -11770,35 +11845,106 @@ function TargetHistory({
             </button>
           </div>
         </div>
-        {rows.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mes</th>
-                  <th>Equipo / mesero</th>
-                  <th>Encuestas</th>
-                  <th>Calidad respondida</th>
-                  <th>Calidad positiva</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, index) => (
-                  <tr key={`${row.month}-${row.server}-${index}`}>
-                    <td>{row.month}</td>
-                    <td>
-                      <b>{row.server}</b>
-                    </td>
-                    <td>{row.surveys}</td>
-                    <td>{row.answered}</td>
-                    <td>{row.positive === null ? "—" : `${row.positive}%`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+        <div className="eq-periodo-btns" style={{ marginBottom: 14 }}>
+          {([
+            ["todos", `Todos (${analyzedRows.length})`],
+            [
+              "cumple",
+              `Cumple meta (${analyzedRows.filter(r => r.status === "cumple").length})`,
+            ],
+            [
+              "reforzar",
+              `Por reforzar (${analyzedRows.filter(r => r.status === "reforzar").length})`,
+            ],
+            [
+              "pocas",
+              `Pocas encuestas (${analyzedRows.filter(r => r.status === "pocas").length})`,
+            ],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={statusFilter === key ? "activo" : ""}
+              onClick={() => setStatusFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {filteredHistoryRows.length ? (
+          <div className="eq-lista">
+            {filteredHistoryRows.map((row, index) => {
+              const volPct = Math.round(
+                (row.surveys / Math.max(row.rowGoalSurveys, 1)) * 100
+              );
+              const qualPct = row.positive ?? 0;
+              return (
+                <article
+                  className={`eq-fila ${row.status === "cumple" ? "cumple" : ""}`}
+                  key={`${row.month}-${row.server}-${index}`}
+                >
+                  <span className="eq-rank">#{index + 1}</span>
+                  <span className="eq-avatar" aria-hidden="true">
+                    {historyInitials(row.server)}
+                  </span>
+                  <div className="eq-nombre">
+                    <b>
+                      {row.server} · {row.month}
+                    </b>
+                    <small>
+                      {row.surveys} encuestas · {row.answered} con calificación
+                    </small>
+                    <span className={`eq-accion-linea ${row.actionTone}`}>
+                      {row.action}
+                    </span>
+                  </div>
+                  <div className="eq-metric">
+                    <div className="eq-metric-top">
+                      <span>Encuestas logradas</span>
+                      <b>
+                        {row.surveys} / {row.rowGoalSurveys} ({volPct}%)
+                      </b>
+                    </div>
+                    <div className="eq-bar">
+                      <i
+                        className={row.surveys < row.rowGoalSurveys ? "ambar" : ""}
+                        style={{ width: `${Math.min(100, volPct)}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="eq-metric">
+                    <div className="eq-metric-top">
+                      <span>Opiniones buenas</span>
+                      <b
+                        className={
+                          row.positive !== null && row.positive < goalQuality
+                            ? "alerta"
+                            : ""
+                        }
+                      >
+                        {row.positive === null ? "Sin dato" : `${qualPct}% Bueno`}
+                      </b>
+                    </div>
+                    <div className="eq-bar">
+                      <i
+                        className={
+                          row.positive !== null && row.positive < goalQuality
+                            ? "alerta"
+                            : ""
+                        }
+                        style={{ width: `${row.positive === null ? 0 : qualPct}%` }}
+                      />
+                    </div>
+                  </div>
+                  <span className={`eq-et ${row.tone}`}>{row.label}</span>
+                </article>
+              );
+            })}
           </div>
         ) : (
-          <Empty text="No hay desempeño en el rango seleccionado." />
+          <Empty text="No hay resultados en este filtro o período." />
         )}
       </section>
       <section className="panel admin-table-panel">
