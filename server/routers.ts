@@ -513,6 +513,32 @@ export const appRouter = router({
         });
         return result;
       }),
+    markRedeemed: protectedProcedure
+      .input(z.object({ id: z.number().int() }))
+      .mutation(async ({ input, ctx }) => {
+        if (ctx.user.role !== "admin" && !ctx.user.canManageCalls) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "No tienes permiso para marcar promociones como redimidas",
+          });
+        }
+        const updated = await db.markCallPromotionRedeemed(input.id);
+        if (!updated) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Registro de llamada no encontrado",
+          });
+        }
+        await db.syncBirthdayProgressFromHistory(updated.clientKey);
+        await db.recordAdminAudit({
+          entity: "promocion",
+          action: "redimida",
+          entityId: String(input.id),
+          details: `${updated.clientName} · ${updated.promotion || "promoción"}`,
+          changedBy: currentActor(ctx),
+        });
+        return updated;
+      }),
   }),
   birthdayCampaigns: router({
     list: protectedProcedure.query(() => db.listBirthdayCampaigns()),

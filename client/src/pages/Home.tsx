@@ -201,6 +201,11 @@ type AdminSessionEvent = SessionEvent & {
   userName: string | null;
   userEmail: string | null;
 };
+function hasOfferedPromotion(promotion?: string | null) {
+  return Boolean(
+    promotion && promotion.trim() && !/^sin promoci[oó]n$/i.test(promotion.trim())
+  );
+}
 const avatarChoices = [
   "coronel",
   "chef",
@@ -905,6 +910,7 @@ export default function Home() {
   const scrollByPageRef = useRef<Record<string, number>>(readScrollByPage());
   const restoringScrollRef = useRef(false);
   const [quickCallOpen, setQuickCallOpen] = useState(false);
+  const [quickRedeemOpen, setQuickRedeemOpen] = useState(false);
   const [quickCallQuery, setQuickCallQuery] = useState("");
   const [quickCallProfile, setQuickCallProfile] = useState<ClientProfile | null>(
     null
@@ -1204,6 +1210,13 @@ export default function Home() {
   const isAdmin = user?.role === "admin";
   const canViewCustomers = isAdmin || Boolean(user?.canViewCustomers);
   const canManageCalls = isAdmin || Boolean(user?.canManageCalls);
+  const pendingRedeemLogs = useMemo(
+    () =>
+      ((callsQuery.data ?? []) as CallLog[]).filter(
+        log => hasOfferedPromotion(log.promotion) && !log.promotionRedeemed
+      ),
+    [callsQuery.data]
+  );
   const canManageTargets = isAdmin || Boolean(user?.canManageTargets);
   const canManageUsers = isAdmin || Boolean(user?.canManageUsers);
   const canViewAudit = isAdmin || Boolean(user?.canViewAudit);
@@ -1635,6 +1648,21 @@ export default function Home() {
               <Phone size={15} />
               <span>Registrar llamada</span>
             </button>
+            {canManageCalls && (
+              <button
+                type="button"
+                className="quick-redeem-button"
+                onClick={() => setQuickRedeemOpen(true)}
+              >
+                <Sparkles size={15} />
+                <span>Canjear promo</span>
+                {pendingRedeemLogs.length > 0 && (
+                  <b className="quick-redeem-badge">
+                    {pendingRedeemLogs.length}
+                  </b>
+                )}
+              </button>
+            )}
             <label className="source-selector">
               <span>Datos</span>
               <select
@@ -2162,6 +2190,12 @@ export default function Home() {
             setQuickCallOpen(false);
             setQuickCallProfile(profile);
           }}
+        />
+      )}
+      {quickRedeemOpen && (
+        <QuickRedeemModal
+          logs={pendingRedeemLogs}
+          onClose={() => setQuickRedeemOpen(false)}
         />
       )}
       {quickCallProfile && (
@@ -8962,6 +8996,123 @@ function QuickCallPicker({
   );
 }
 
+function QuickRedeemModal({
+  logs,
+  onClose,
+}: {
+  logs: CallLog[];
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [redeemedNotice, setRedeemedNotice] = useState("");
+  const dialogRef = useDialogFocus(true, onClose);
+  const utils = trpc.useUtils();
+  const markRedeemed = trpc.calls.markRedeemed.useMutation({
+    onSuccess: async updated => {
+      await Promise.all([
+        utils.calls.list.invalidate(),
+        utils.birthdayCampaigns.list.invalidate(),
+        utils.priorities.list.invalidate(),
+      ]);
+      setRedeemedNotice(
+        `✓ Promoción de ${updated.clientName} marcada como redimida.`
+      );
+      window.setTimeout(() => setRedeemedNotice(""), 4000);
+    },
+  });
+  const search = normalizeText(query.trim());
+  const matches = logs
+    .filter(log => {
+      if (!search) return true;
+      return normalizeText(
+        `${log.clientName} ${log.phone || ""} ${log.promotion || ""}`
+      ).includes(search);
+    })
+    .slice(0, 12);
+
+  return createPortal(
+    <div className="quick-call-backdrop" onClick={onClose}>
+      <div
+        className="quick-call-modal quick-redeem-modal"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Canjear promoción ofrecida"
+        onClick={event => event.stopPropagation()}
+      >
+        <div className="quick-call-head">
+          <div>
+            <p className="eyebrow">CANJE EN LOCAL</p>
+            <h3>Canjear promoción ofrecida</h3>
+            <p className="muted">
+              Busca al cliente por nombre o teléfono y marca su promoción como
+              redimida en un clic.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onClose}
+            aria-label="Cerrar"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <label className="quick-call-search">
+          <Search size={15} />
+          <input
+            autoFocus
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Nombre, teléfono o promoción…"
+          />
+        </label>
+        {redeemedNotice && (
+          <div className="success-notice" role="status">
+            {redeemedNotice}
+          </div>
+        )}
+        {markRedeemed.error && (
+          <p className="form-error">{markRedeemed.error.message}</p>
+        )}
+        <div className="qr-list">
+          {matches.map(log => (
+            <div className="qr-row" key={log.id}>
+              <div className="qr-info">
+                <b>{log.clientName}</b>
+                <small>
+                  {log.phone || "Sin teléfono"} · {log.promotion}
+                </small>
+                <span className="qr-date">
+                  Ofrecida el {formatDate(log.callDate)}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="qr-btn"
+                disabled={markRedeemed.isPending}
+                onClick={() => markRedeemed.mutate({ id: log.id })}
+              >
+                Canjear
+              </button>
+            </div>
+          ))}
+          {!matches.length && (
+            <Empty
+              text={
+                logs.length
+                  ? "No hay promociones pendientes que coincidan con esa búsqueda."
+                  : "No quedan promociones pendientes por redimir."
+              }
+            />
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
 /**
  * Ficha del cliente: primero quién es y qué dijo, después el historial y al
  * final la acción. Antes se abría el formulario directamente y el equipo tenía
@@ -8978,6 +9129,15 @@ function ClientSheet({
 }) {
   const [showForm, setShowForm] = useState(false);
   const dialogRef = useDialogFocus(true, onClose);
+  const utils = trpc.useUtils();
+  const markRedeemed = trpc.calls.markRedeemed.useMutation({
+    onSuccess: () =>
+      Promise.all([
+        utils.calls.list.invalidate(),
+        utils.birthdayCampaigns.list.invalidate(),
+        utils.priorities.list.invalidate(),
+      ]),
+  });
 
   const historial = logs
     .filter(log => log.clientKey === profile.key)
@@ -8987,6 +9147,9 @@ function ClientSheet({
         new Date(b.callDate).getTime() - new Date(a.callDate).getTime()
     )
     .slice(0, 6);
+  const pendingPromoLog = historial.find(
+    log => hasOfferedPromotion(log.promotion) && !log.promotionRedeemed
+  );
 
   const fecha = (valor: Date | string) =>
     new Intl.DateTimeFormat("es-PE", {
@@ -9078,6 +9241,24 @@ function ClientSheet({
           </p>
         )}
       </div>
+
+      {pendingPromoLog && (
+        <div className="cs-promo-pending">
+          <div className="cs-promo-copy">
+            <span className="cs-promo-eyebrow">PROMOCIÓN POR CANJEAR</span>
+            <b>{pendingPromoLog.promotion}</b>
+            <small>Ofrecida el {fecha(pendingPromoLog.callDate)}</small>
+          </div>
+          <button
+            type="button"
+            className="cs-promo-btn"
+            disabled={markRedeemed.isPending}
+            onClick={() => markRedeemed.mutate({ id: pendingPromoLog.id })}
+          >
+            {markRedeemed.isPending ? "Guardando…" : "✓ Marcar como redimida"}
+          </button>
+        </div>
+      )}
 
       <div className="client-sheet-block">
         <h4>Llamadas anteriores</h4>
@@ -9742,10 +9923,25 @@ function CallsHistory({
   const [outcome, setOutcome] = useState("Todos");
   const [redeemed, setRedeemed] = useState("Todos");
   const [vistaRapida, setVistaRapida] = useState("Todas");
+  const [callSearch, setCallSearch] = useState("");
+  const [redeemNotice, setRedeemNotice] = useState("");
   const [promotion, setPromotion] = useState("Todas");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const utils = trpc.useUtils();
+  const markRedeemed = trpc.calls.markRedeemed.useMutation({
+    onSuccess: async updated => {
+      await Promise.all([
+        utils.calls.list.invalidate(),
+        utils.birthdayCampaigns.list.invalidate(),
+        utils.priorities.list.invalidate(),
+      ]);
+      setRedeemNotice(
+        `✓ Promoción de ${updated.clientName} marcada como redimida.`
+      );
+      window.setTimeout(() => setRedeemNotice(""), 4000);
+    },
+  });
   const [editLog, setEditLog] = useState<CallLog | null>(null);
   const [pinAction, setPinAction] = useState<
     { type: "edit"; log: CallLog } | { type: "delete"; log: CallLog } | null
@@ -9840,7 +10036,7 @@ function CallsHistory({
     setPinDraft("");
     setPinError("");
   };
-  const query = normalizeText(search);
+  const query = normalizeText(callSearch.trim() || search);
   const dateMatch = (value: Date | string, from: string, to: string) => {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return false;
@@ -9864,6 +10060,9 @@ function CallsHistory({
     if (vistaRapida === "Semana") return iso >= lunesIso && iso <= hoyIso;
     if (vistaRapida === "Contesto") return /^contactado$/i.test(log.outcome);
     if (vistaRapida === "SinRespuesta") return /no contest/i.test(log.outcome);
+    if (vistaRapida === "PorRedimir") {
+      return hasOfferedPromotion(log.promotion) && !log.promotionRedeemed;
+    }
     return true;
   });
 
@@ -9951,6 +10150,9 @@ function CallsHistory({
     log => new Date(log.callDate).toDateString() === hoyISO
   ).length;
   const sinRespuesta = logs.filter(log => /no contest/i.test(log.outcome)).length;
+  const porRedimir = logs.filter(
+    log => hasOfferedPromotion(log.promotion) && !log.promotionRedeemed
+  ).length;
 
   return (
     <>
@@ -9992,36 +10194,51 @@ function CallsHistory({
         </span>
       </section>
 
-      <nav className="llamadas-filtros" aria-label="Filtros de llamadas">
-        {[
-          ["Todas", "Todas", logs.length],
-          ["Hoy", "Hoy", llamadasHoy],
-          [
-            "Semana",
-            "Esta semana",
-            logs.filter(log => isoDe(log.callDate) >= lunesIso).length,
-          ],
-          [
-            "Contesto",
-            "Contestó",
-            logs.filter(log => /^contactado$/i.test(log.outcome)).length,
-          ],
-          ["SinRespuesta", "Sin respuesta", sinRespuesta],
-        ].map(([clave, etiqueta, cuenta]) => (
-          <button
-            key={String(clave)}
-            type="button"
-            className={vistaRapida === clave ? "activo" : ""}
-            onClick={() => setVistaRapida(String(clave))}
-            aria-pressed={vistaRapida === clave}
-          >
-            {etiqueta} <b>{cuenta}</b>
-          </button>
-        ))}
-      </nav>
+      <div className="llamadas-filtros-wrap">
+        <nav className="llamadas-filtros" aria-label="Filtros de llamadas">
+          {[
+            ["Todas", "Todas", logs.length],
+            ["Hoy", "Hoy", llamadasHoy],
+            [
+              "Semana",
+              "Esta semana",
+              logs.filter(log => isoDe(log.callDate) >= lunesIso).length,
+            ],
+            [
+              "Contesto",
+              "Contestó",
+              logs.filter(log => /^contactado$/i.test(log.outcome)).length,
+            ],
+            ["SinRespuesta", "Sin respuesta", sinRespuesta],
+            ["PorRedimir", "Por redimir", porRedimir],
+          ].map(([clave, etiqueta, cuenta]) => (
+            <button
+              key={String(clave)}
+              type="button"
+              className={vistaRapida === clave ? "activo" : ""}
+              onClick={() => setVistaRapida(String(clave))}
+              aria-pressed={vistaRapida === clave}
+            >
+              {etiqueta} <b>{cuenta}</b>
+            </button>
+          ))}
+        </nav>
+        <label className="calls-inline-search">
+          <Search size={14} />
+          <input
+            type="search"
+            value={callSearch}
+            onChange={event => setCallSearch(event.target.value)}
+            placeholder="Buscar cliente, teléfono o promo…"
+            aria-label="Buscar en llamadas"
+          />
+        </label>
+      </div>
 
-      {logs.length > 0 && (
-        <PageHint title="Toca las tarjetas para bajar al historial." />
+      {redeemNotice && (
+        <div className="success-notice" role="status">
+          {redeemNotice}
+        </div>
       )}
       <section className="panel calls-history-panel" id="calls-history-panel">
         {visible.length ? (
@@ -10054,13 +10271,24 @@ function CallsHistory({
                     </td>
                     <td data-label="Promoción">
                       {log.promotion || "—"}
-                      <small className="table-sub">
-                        {log.promotion
-                          ? log.promotionRedeemed
-                            ? "Redimida"
-                            : "No redimida"
-                          : ""}
-                      </small>
+                      {hasOfferedPromotion(log.promotion) && (
+                        <div className="promo-cell-status">
+                          {log.promotionRedeemed ? (
+                            <span className="promo-redeemed-badge">
+                              ✓ Redimida
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="promo-redeem-btn"
+                              disabled={markRedeemed.isPending}
+                              onClick={() => markRedeemed.mutate({ id: log.id })}
+                            >
+                              Marcar redimida
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td data-label="Seguimiento">
                       {log.recoveryResult || "Pendiente"}

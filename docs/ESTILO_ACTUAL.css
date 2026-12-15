@@ -14731,3 +14731,209 @@ html .call-modal.call-modal-v2 .cm-btn-pri:disabled { opacity: .6 !important; cu
   html .call-modal.call-modal-v2 .cm-btn-sec,
   html .call-modal.call-modal-v2 .cm-btn-pri { width: 100% !important; text-align: center !important; }
 }
+
+/* ============================================================
+   CANJE RÁPIDO DE PROMOCIONES
+   ============================================================ */
+html .quick-redeem-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 9px 15px !important;
+  border-radius: 999px !important;
+  border: 1px solid #cfe3d6 !important;
+  background: #f1f8f3 !important;
+  color: var(--v1-verde) !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background .15s ease, border-color .15s ease !important;
+}
+
+html .quick-redeem-button:hover {
+  background: #e7f2ea !important;
+  border-color: var(--v1-verde-600) !important;
+}
+
+html .quick-redeem-badge {
+  display: inline-grid !important;
+  place-items: center !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+}
+
+html .llamadas-filtros-wrap {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 0 0 16px !important;
+}
+
+html .llamadas-filtros-wrap .llamadas-filtros { margin: 0 !important; }
+
+html .calls-inline-search {
+  position: relative !important;
+  flex: 1 1 230px !important;
+  max-width: 310px !important;
+}
+
+html .calls-inline-search svg {
+  position: absolute !important;
+  left: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  color: var(--muted) !important;
+  pointer-events: none !important;
+}
+
+html .calls-inline-search input {
+  width: 100% !important;
+  padding: 9px 14px 9px 34px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: #ffffff !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  color: var(--ink) !important;
+  box-shadow: var(--v1-sombra-suave) !important;
+}
+
+html .calls-inline-search input:focus {
+  outline: none !important;
+  border-color: var(--v1-verde-600) !important;
+  box-shadow: 0 0 0 3px #e7f2ea !important;
+}
+
+html .promo-cell-status { margin-top: 5px !important; }
+
+html .promo-redeem-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 4px 11px !important;
+  border-radius: 999px !important;
+  border: 1px solid #cfe3d6 !important;
+  background: #f1f8f3 !important;
+  color: var(--v1-verde) !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  transition: background .15s ease, color .15s ease !important;
+}
+
+html .promo-redeem-btn:hover {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .promo-redeem-btn:disabled { opacity: .6 !important; cursor: not-allowed !important; }
+
+html .promo-redeemed-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  background: #e7f2ea !important;
+  color: var(--v1-verde) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+}
+
+html .cs-promo-pending {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin-top: 16px !important;
+  padding: 13px 15px !important;
+  border-radius: 14px !important;
+  border: 1px solid #cfe3d6 !important;
+  background: #f1f8f3 !important;
+}
+
+html .cs-promo-copy { display: flex !important; flex-direction: column !important; gap: 2px !important; }
+
+html .cs-promo-eyebrow {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: .09em !important;
+  color: var(--v1-verde) !important;
+}
+
+html .cs-promo-copy b { font-size: 13.5px !important; font-weight: 700 !important; color: var(--ink) !important; }
+html .cs-promo-copy small { font-size: 11.5px !important; color: var(--muted) !important; }
+
+html .cs-promo-btn {
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+
+html .cs-promo-btn:hover { background: var(--v1-verde-600) !important; }
+html .cs-promo-btn:disabled { opacity: .6 !important; cursor: not-allowed !important; }
+
+html .quick-redeem-modal { width: min(560px, calc(100vw - 24px)) !important; }
+
+html .qr-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  margin-top: 12px !important;
+  max-height: 52vh !important;
+  overflow-y: auto !important;
+}
+
+html .qr-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 12px 14px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: #ffffff !important;
+}
+
+html .qr-info { display: flex !important; flex-direction: column !important; gap: 2px !important; min-width: 0 !important; }
+html .qr-info b { font-size: 14px !important; font-weight: 700 !important; color: var(--ink) !important; }
+html .qr-info small { font-size: 12.5px !important; color: var(--muted) !important; }
+html .qr-date { font-size: 11px !important; color: var(--muted) !important; font-weight: 600 !important; }
+
+html .qr-btn {
+  flex: 0 0 auto !important;
+  padding: 8px 16px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+
+html .qr-btn:hover { background: var(--v1-verde-600) !important; }
+html .qr-btn:disabled { opacity: .6 !important; cursor: not-allowed !important; }
+
+@media (max-width: 900px) {
+  html .calls-inline-search { flex: 1 1 100% !important; max-width: none !important; }
+}

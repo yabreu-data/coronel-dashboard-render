@@ -135,6 +135,21 @@ export async function updateCallLog(input: {
   return rows[0];
 }
 
+export async function markCallPromotionRedeemed(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("La base de datos no está disponible");
+  await db
+    .update(callLogs)
+    .set({ promotionRedeemed: 1 })
+    .where(eq(callLogs.id, id));
+  const rows = await db
+    .select()
+    .from(callLogs)
+    .where(eq(callLogs.id, id))
+    .limit(1);
+  return rows[0];
+}
+
 export async function deleteCallLog(id: number) {
   const db = await getDb();
   if (!db) throw new Error("La base de datos no está disponible");
