@@ -1434,7 +1434,6 @@ export default function Home() {
   const isSearching = Boolean(search.trim());
   const showGlobalFilters = [
     "clients",
-    "voice",
     "team",
   ].includes(page);
   if (authLoading)
@@ -1974,14 +1973,17 @@ export default function Home() {
                 <Voice
                   comments={comments}
                   reviewRecords={reviewRecords}
-                  reviewCount={reviewCount}
-                  topicPhrases={topicPhrases}
                   positiveHighlights={positiveHighlights}
                   negativeHighlights={negativeHighlights}
                   positive={positive}
                   positiveCount={answered.length}
+                  good={good}
+                  regular={regular}
+                  bad={bad}
                   profiles={profiles}
+                  serverCatalog={serverCatalog}
                   onNavigate={navigate}
+                  onOpenClient={openPriorityClient}
                 />
               )}
               {page === "team" && (
@@ -11353,25 +11355,31 @@ function TargetPerformanceChart({
 function Voice({
   comments,
   reviewRecords,
-  reviewCount,
-  topicPhrases,
   positiveHighlights,
   negativeHighlights,
   positive,
   positiveCount,
+  good,
+  regular,
+  bad,
   profiles,
+  serverCatalog,
   onNavigate,
+  onOpenClient,
 }: {
   comments: RecordItem[];
   reviewRecords: RecordItem[];
-  reviewCount: number;
-  topicPhrases: [string, number][];
   positiveHighlights: SentimentHighlight[];
   negativeHighlights: SentimentHighlight[];
   positive: number;
   positiveCount: number;
+  good: number;
+  regular: number;
+  bad: number;
   profiles: ClientProfile[];
+  serverCatalog: ServerCatalogItem[];
   onNavigate: (page: Page) => void;
+  onOpenClient: (key: string) => void;
 }) {
   const productGroups = useMemo(() => {
     const map: Record<
@@ -11395,43 +11403,54 @@ function Voice({
       }))
       .sort((a, b) => b.count - a.count);
   }, [reviewRecords]);
-  const starClients = useMemo(
-    () =>
-      profiles
-        .filter(p => p.count >= 2 && clean(p.quality) === "bueno")
-        .slice(0, 4),
-    [profiles]
-  );
-  const [selected, setSelected] = useState<SentimentHighlight | null>(null);
-  const [selectedPhrase, setSelectedPhrase] = useState<string | null>(null);
-  const [commentSheet, setCommentSheet] = useState<
-    | {
-        kind: "review" | "repeated" | "last";
-        title: string;
-        subtitle: string;
-        items?: RecordItem[];
-      }
-    | null
-  >(null);
-  const phraseMatches = useMemo(() => {
-    if (!selectedPhrase) return [];
-    const tokens = normalizeText(selectedPhrase)
-      .split(/\s+/)
-      .filter(token => token.length > 2);
-    return comments.filter(record => {
-      const text = normalizeText(record.comment);
-      return tokens.length
-        ? tokens.every(token => text.includes(token))
-        : text.includes(normalizeText(selectedPhrase));
+
+  const starClients = useMemo(() => {
+    const staffNames = new Set<string>();
+    serverCatalog.forEach(item => {
+      if (item.id) staffNames.add(normalizeText(item.id));
+      if (item.name) staffNames.add(normalizeText(item.name));
     });
-  }, [comments, selectedPhrase]);
-  const repeatedComments = useMemo(() => buildRepeatedComments(comments), [comments]);
-  const requestComments = useMemo(() => buildRequestComments(comments), [comments]);
-  const [showAllRequests, setShowAllRequests] = useState(false);
-  const visibleRequests = requestComments.slice(
-    0,
-    showAllRequests ? requestComments.length : 5
+    reviewRecords.forEach(record => {
+      if (record.registeredBy) {
+        staffNames.add(normalizeText(record.registeredBy));
+        staffNames.add(normalizeText(displayServer(record.registeredBy)));
+      }
+    });
+    return profiles
+      .filter(p => {
+        const name = normalizeText(p.name);
+        if (!name || p.count < 2 || clean(p.quality) !== "bueno") return false;
+        if (staffNames.has(name)) return false;
+        if (/^(cliente|anonimo|prueba|sin nombre|delivery|salon|web)$/i.test(name)) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4);
+  }, [profiles, serverCatalog, reviewRecords]);
+
+  const [selected, setSelected] = useState<SentimentHighlight | null>(null);
+  const [explorerTab, setExplorerTab] = useState<
+    "todos" | "pedidos" | "alertas" | "elogios"
+  >("todos");
+  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
+  const [voiceQuery, setVoiceQuery] = useState("");
+  const [showAllComments, setShowAllComments] = useState(false);
+
+  const praiseComments = useMemo(
+    () => comments.filter(record => clean(record.quality) === "bueno"),
+    [comments]
   );
+  const alertComments = useMemo(
+    () =>
+      comments.filter(record => {
+        const q = clean(record.quality);
+        return q === "malo" || q === "regular";
+      }),
+    [comments]
+  );
+  const requestComments = useMemo(() => buildRequestComments(comments), [comments]);
   const requestTags = useMemo(() => {
     const counts: Record<string, number> = {};
     requestComments.forEach(record => {
@@ -11440,364 +11459,557 @@ function Voice({
     });
     return Object.entries(counts).sort((a, b) => b[1] - a[1]);
   }, [requestComments]);
-  const openPhrase = (phrase: string) => {
-    setSelectedPhrase(phrase);
-    window.setTimeout(() => {
-      document
-        .getElementById("voice-topics")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
-  };
-  const wordCard = (
-    item: SentimentHighlight,
-    tone: "positive" | "negative"
-  ) => (
-    <button
-      className={`sentiment-word sentiment-${tone}`}
-      key={item.word}
-      onClick={() => setSelected(item)}
-    >
-      <span>{tone === "positive" ? "✦" : "⚠"}</span>
-      <b>{item.word}</b>
-      <strong>{item.count}</strong>
-      <small>menciones · ver comentarios</small>
-    </button>
+
+  const newestFirst = useCallback(
+    (list: RecordItem[]) =>
+      list
+        .slice()
+        .sort(
+          (a, b) =>
+            (parseDate(b.timestamp)?.getTime() || 0) -
+            (parseDate(a.timestamp)?.getTime() || 0)
+        ),
+    []
   );
+
+  const explorerPool = useMemo(() => {
+    const base =
+      explorerTab === "pedidos"
+        ? requestComments
+        : explorerTab === "alertas"
+          ? alertComments
+          : explorerTab === "elogios"
+            ? praiseComments
+            : comments;
+    const topicFiltered = selectedTopic
+      ? base.filter(record => requestTag(record.comment) === selectedTopic)
+      : base;
+    const query = normalizeText(voiceQuery.trim());
+    const searched = query
+      ? topicFiltered.filter(record =>
+          normalizeText(
+            `${record.comment} ${record.dish || ""} ${record.clientName || ""} ${requestTag(record.comment)}`
+          ).includes(query)
+        )
+      : topicFiltered;
+    return newestFirst(searched);
+  }, [
+    explorerTab,
+    requestComments,
+    alertComments,
+    praiseComments,
+    comments,
+    selectedTopic,
+    voiceQuery,
+    newestFirst,
+  ]);
+
+  const visibleComments = explorerPool.slice(
+    0,
+    showAllComments ? explorerPool.length : 6
+  );
+
+  const totalScored = Math.max(1, good + regular + bad);
+  const goodPct = Math.round((good / totalScored) * 100);
+  const regularPct = Math.round((regular / totalScored) * 100);
+  const badPct = Math.max(0, 100 - goodPct - regularPct);
+
+  const focusPhrase = useMemo(() => {
+    const topTwo = requestTags.slice(0, 2).map(([tag]) => tag.toLowerCase());
+    if (topTwo.length === 2) return `El ${topTwo[0]} y ${topTwo[1]}`;
+    if (topTwo.length === 1) return `El ${topTwo[0]}`;
+    return "Los detalles del servicio";
+  }, [requestTags]);
+
+  const featuredPraise =
+    newestFirst(praiseComments)[0]?.comment ||
+    "Muy rico el pollo y buena atención del equipo.";
+  const featuredAlert =
+    newestFirst(alertComments)[0]?.comment ||
+    "Hay comentarios regulares o malos esperando revisión.";
+
+  const dishPhotos = [
+    "/fotos/hero-pollo.jpg",
+    "/fotos/cliente-1.jpg",
+    "/fotos/cliente-2.jpg",
+    "/fotos/cliente-3.jpg",
+  ];
+
   return (
     <>
-      <div className="page-intro">
-        <div>
-          <Pill tone="blue">VOZ DEL CLIENTE</Pill>
-          <h2>Lo que dicen, convertido en mejora.</h2>
+      <section className="voz-hero">
+        <img className="voz-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="voz-hero-caja">
+          <h2>
+            Tus clientes aman el sabor.{" "}
+            <span className="voz-problema">{focusPhrase}</span>{" "}
+            <span className="titular-suave">son lo único que te resta</span>.
+          </h2>
           <p>
-            Las palabras positivas como “excelente” o “rico” muestran lo que
-            funciona. Las señales negativas ayudan a detectar qué se repite y
-            llevan al comentario completo.
+            De <b>{plural(positiveCount, "encuesta", "encuestas")}</b>,{" "}
+            <b>{praiseComments.length} son elogios</b>,{" "}
+            <b>{requestComments.length} traen pedidos concretos</b> y{" "}
+            <b>{alertComments.length} requieren atención</b>.
           </p>
-        </div>
-        <QualityFace percent={positive} count={positiveCount} />
-      </div>
-      <div className="stats-grid">
-        <Stat
-          label="COMENTARIOS"
-          value={comments.length}
-          detail="con texto"
-          icon={MessageSquareText}
-          onClick={() =>
-            document
-              .getElementById("voice-repeated")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
-        />
-        <Stat
-          label="FRASES REPETIDAS"
-          value={topicPhrases.length}
-          detail="2+ apariciones"
-          accent="purple"
-          icon={Sparkles}
-          onClick={() =>
-            document
-              .getElementById("voice-topics")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
-        />
-        <Stat
-          label="ÚLTIMO COMENTARIO"
-          value={
-            comments.length
-              ? formatDate(comments[comments.length - 1].timestamp)
-              : "—"
-          }
-          detail="fecha de captura"
-          accent="orange"
-          icon={Clock3}
-          onClick={() =>
-            setCommentSheet({
-              kind: "last",
-              title: "Último comentario",
-              subtitle: comments.length ? "Comentario más reciente" : "Sin comentarios",
-              items: comments.length ? [comments[comments.length - 1]] : [],
-            })
-          }
-        />
-        <Stat
-          label="PARA REVISAR"
-          value={reviewCount}
-          detail="asociados a alerta"
-          accent="red"
-          icon={AlertTriangle}
-          onClick={() =>
-            setCommentSheet({
-              kind: "review",
-              title: "Para revisar",
-              subtitle: `${reviewRecords.length} respuestas con calidad Regular o Mala`,
-              items: reviewRecords,
-            })
-          }
-        />
-        <Stat
-          label="COMENTARIOS REPETIDOS"
-          value={repeatedComments.length}
-          detail="frases que se repiten"
-          accent="purple"
-          icon={MessageSquareText}
-          onClick={() =>
-            setCommentSheet({
-              kind: "repeated",
-              title: "Comentarios repetidos",
-              subtitle: `${repeatedComments.length} frases agrupadas`,
-            })
-          }
-        />
-        <Stat
-          label="PEDIDOS"
-          value={requestComments.length}
-          detail="sugerencias detectadas"
-          accent="orange"
-          icon={Sparkles}
-          onClick={() =>
-            document
-              .getElementById("voice-requests")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
-        />      </div>
-      <div className="dashboard-grid voice-grid">
-        <section className="panel" id="voice-repeated">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">LO QUE MÁS SE REPITE</p>
-              <h3>Comentarios frecuentes</h3>
-            </div>
-            <Pill tone="blue">{repeatedComments.length}</Pill>
-          </div>
-          <div className="voice-list">
-            {repeatedComments.length ? (
-              repeatedComments.slice(0, 10).map(item => (
-                <button
-                  type="button"
-                  className="voice-list-item voice-list-button"
-                  key={item.text}
-                  onClick={() => openPhrase(item.text)}
-                >
-                  <span className="voice-count">×{item.count}</span>
-                  <p>{item.text}</p>
-                  <ChevronRight size={14} />
-                </button>
-              ))
-            ) : (
-              <Empty text="Aún no hay comentarios repetidos." />
-            )}
-          </div>
-          <p className="micro-note">
-            Agrupado por texto equivalente; el número indica cuántas veces
-            aparece.
-          </p>
-        </section>
-        <section className="panel" id="voice-requests">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">LO QUE PIDEN</p>
-              <h3>Pedidos y sugerencias</h3>
-            </div>
-            <Pill tone="orange">{requestComments.length}</Pill>
-          </div>
-          {requestTags.length ? (
-            <div className="voice-tag-row">
-              {requestTags.map(([tag, count]) => (
-                <span className="voice-tag" key={tag}>
-                  {tag} · {count}
-                </span>
-              ))}
-            </div>
-          ) : null}
-          <div className="voice-list">
-            {requestComments.length ? (
-              visibleRequests.map(record => (
-                <button
-                  type="button"
-                  className="voice-list-item voice-list-button"
-                  key={`${record.id}-${record.timestamp}`}
-                  onClick={() => openPhrase(record.comment)}
-                >
-                  <span className="voice-tag">
-                    {requestTag(record.comment)}
-                  </span>
-                  <p>{record.comment}</p>
-                  <ChevronRight size={14} />
-                </button>
-              ))
-            ) : (
-              <Empty text="No se detectaron pedidos en los comentarios." />
-            )}
-          </div>
-          {requestComments.length > 5 && (
+          <div className="voz-hero-acciones">
             <button
-              className="voice-list-more"
-              onClick={() => setShowAllRequests(value => !value)}
-              aria-expanded={showAllRequests}
+              type="button"
+              className="voz-cta-claro"
+              onClick={() => {
+                setExplorerTab("pedidos");
+                setSelectedTopic(null);
+                document
+                  .getElementById("voz-explorador")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
             >
-              {showAllRequests
-                ? "Ver solo los principales"
-                : `Ver los ${requestComments.length} pedidos`}
+              Explorar {requestComments.length} pedidos
             </button>
-          )}
-          <p className="micro-note">
-            Detectado por palabras clave: tiempo, papas, salsa, variedad,
-            promos, bebidas, ambiente.
+            <button
+              type="button"
+              className="voz-cta-suave"
+              onClick={() =>
+                document
+                  .getElementById("voz-duelo-bloque")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
+              }
+            >
+              Ver qué corregir hoy
+            </button>
+          </div>
+        </div>
+        <aside className="voz-pulso-card" aria-label="Sentimiento de calidad">
+          <span className="voz-pulso-eyebrow">SENTIMIENTO DE CALIDAD</span>
+          <div className="voz-pulso-top">
+            <span className="voz-pulso-num num">{positive}%</span>
+            <span className="voz-pulso-tag">
+              {positive >= 85
+                ? "Muy positiva"
+                : positive >= 70
+                  ? "Positiva"
+                  : "Atención"}
+            </span>
+          </div>
+          <p className="voz-pulso-sub">
+            {positiveCount} encuestas respondidas · {comments.length} con comentario
           </p>
-        </section>
-      </div>
-      <div className="dashboard-grid voice-grid">
-        <section className="panel voice-highlight-panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">SEÑALES POSITIVAS</p>
-              <h3>Lo que más elogian</h3>
+          <div className="voz-pulso-barra" aria-hidden="true">
+            <i className="b" style={{ width: `${goodPct}%` }} />
+            <i className="r" style={{ width: `${regularPct}%` }} />
+            <i className="m" style={{ width: `${badPct}%` }} />
+          </div>
+          <div className="voz-pulso-ley">
+            <span>
+              <i style={{ background: "#34c471" }} />
+              {goodPct}% Bueno
+            </span>
+            <span>
+              <i style={{ background: "#8aa79a" }} />
+              {regularPct}% Regular
+            </span>
+            <span>
+              <i style={{ background: "#ff7b66" }} />
+              {badPct}% Malo
+            </span>
+          </div>
+        </aside>
+      </section>
+
+      <section className="voz-sec" id="voz-duelo-bloque">
+        <div className="voz-sec-cab">
+          <div>
+            <h3>Qué funciona y qué toca corregir hoy</h3>
+            <p className="voz-sec-sub">
+              Empieza aquí: refuerza lo que enamora al equipo y ataca hoy los
+              focos que te quitan puntos.
+            </p>
+          </div>
+          <span className="voz-sec-cuenta">
+            {comments.length} comentarios analizados
+          </span>
+        </div>
+
+        <div className="voz-duelo">
+          <article className="voz-card-ama">
+            <div className="voz-duelo-top">
+              <span className="voz-duelo-eyebrow">SIGUE HACIENDO ESTO</span>
+              <span className="voz-duelo-badge-dark">
+                {praiseComments.length} elogios
+              </span>
             </div>
-            <Pill tone="green">Interactivo</Pill>
-          </div>
-          <div className="positive-word-list">
-            {positiveHighlights.length ? (
-              positiveHighlights.map(item => wordCard(item, "positive"))
-            ) : (
-              <Empty text="Aún no hay elogios repetidos." />
-            )}
-          </div>
-          <p className="micro-note">
-            Haz clic en una palabra para ver el comentario completo del cliente.
-          </p>
-        </section>
-        <section className="panel voice-negative-panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">LO QUE HAY QUE MEJORAR</p>
-              <h3>Lo malo que más se repite</h3>
+            <p className="voz-duelo-cita">“{featuredPraise}”</p>
+            <p className="voz-duelo-sub">
+              El sabor de la brasa y el trato en salón sostienen tu nota. Toca
+              una señal para leer las citas.
+            </p>
+            <div className="voz-chips">
+              {positiveHighlights.length ? (
+                positiveHighlights.map(item => (
+                  <button
+                    type="button"
+                    key={item.word}
+                    className="voz-chip ama-dark"
+                    onClick={() => setSelected(item)}
+                  >
+                    {item.word} <b>×{item.count}</b>
+                  </button>
+                ))
+              ) : (
+                <span className="voz-duelo-sub">
+                  Sin palabras positivas repetidas todavía.
+                </span>
+              )}
             </div>
-            <Pill tone="red">Contexto completo</Pill>
-          </div>
-          <div className="negative-word-list">
-            {negativeHighlights.length ? (
-              negativeHighlights.map(item => wordCard(item, "negative"))
-            ) : (
-              <Empty text="No hay señales negativas repetidas." />
-            )}
-          </div>
-          <p className="micro-note">
-            Las señales negativas se muestran con acceso directo a los
-            comentarios originales.
-          </p>
-        </section>
-        <section className="panel topics-panel" id="voice-topics">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">LECTURA RÁPIDA</p>
-              <h3>Frases que se repiten</h3>
-            </div>
-            <Pill tone="blue">Contexto incluido</Pill>
-          </div>
-          <div className="word-cloud" aria-label="Frases que más se repiten">
-            {topicPhrases.map(([phrase, count], i) => (
+            <div className="voz-duelo-foot">
+              <span>Comparte esto con el equipo antes del turno</span>
               <button
                 type="button"
-                key={phrase}
-                className={`word word-${i % 5} ${selectedPhrase === phrase ? "is-active" : ""}`}
-                style={{ fontSize: `${14 + Math.min(count, 5) * 3}px` }}
-                onClick={() =>
-                  setSelectedPhrase(current =>
-                    current === phrase ? null : phrase
-                  )
-                }
-                title={`Ver comentarios que mencionan “${phrase}”`}
+                className="voz-duelo-link claro"
+                onClick={() => {
+                  setExplorerTab("elogios");
+                  setSelectedTopic(null);
+                  document
+                    .getElementById("voz-explorador")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
               >
-                {phrase}
-                <sup>{count}</sup>
+                Ver {praiseComments.length} elogios →
               </button>
-            ))}
-          </div>
-          {!topicPhrases.length && (
-            <Empty text="Aún no hay frases repetidas." />
-          )}
-          {selectedPhrase && (
-            <div className="word-cloud-detail">
-              <div className="word-cloud-detail-head">
-                <div>
-                  <span className="eyebrow">FRASE SELECCIONADA</span>
-                  <b>“{selectedPhrase}”</b>
-                  <small>
-                    {plural(phraseMatches.length, "comentario", "comentarios")}
-                  </small>
-                </div>
-                <button
-                  className="icon-button"
-                  onClick={() => setSelectedPhrase(null)}
-                  aria-label="Cerrar frase"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              {phraseMatches.length ? (
-                <div className="word-cloud-comments">
-                  {phraseMatches.slice(0, 6).map(record => (
-                    <div
-                      className="word-cloud-comment"
-                      key={`${record.id}-${record.timestamp}`}
-                    >
-                      <span className={`visit-quality ${clean(record.quality)}`}>
-                        {record.quality || "Sin calificar"}
-                      </span>
-                      <p>{record.comment}</p>
-                      <small>
-                        {formatDate(record.timestamp)} ·{" "}
-                        {record.registeredBy || "Sin mesero"}
-                      </small>
-                    </div>
-                  ))}
-                </div>
+            </div>
+          </article>
+
+          <article className="voz-card-duele">
+            <div className="voz-duelo-top">
+              <span className="voz-duelo-eyebrow alerta">CORRIGE ESTO HOY</span>
+              <span className="voz-et rojo">{alertComments.length} alertas</span>
+            </div>
+            <p className="voz-duelo-cita oscuro">“{featuredAlert}”</p>
+            <p className="voz-duelo-sub oscuro">
+              Focos concretos que concentran las observaciones de esta semana.
+            </p>
+            <div className="voz-chips">
+              {negativeHighlights.length ? (
+                negativeHighlights.map(item => (
+                  <button
+                    type="button"
+                    key={item.word}
+                    className="voz-chip mal"
+                    onClick={() => setSelected(item)}
+                  >
+                    {item.word} <b>×{item.count}</b>
+                  </button>
+                ))
               ) : (
-                <Empty text="No encontramos comentarios con esa frase." />
+                <span className="voz-duelo-sub oscuro">
+                  No hay señales negativas repetidas.
+                </span>
+              )}
+            </div>
+            <div className="voz-duelo-foot oscuro">
+              <span>Cada queja abierta ya está en tu cola</span>
+              <button
+                type="button"
+                className="voz-duelo-link"
+                onClick={() => onNavigate("priorities")}
+              >
+                Ir a Prioridades →
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section className="voz-sec" id="voz-explorador">
+        <div className="voz-sec-cab">
+          <div>
+            <h3>Explora los comentarios</h3>
+            <p className="voz-sec-sub">
+              Filtra por tipo, tema o palabra clave para leer exactamente qué
+              dijo cada cliente.
+            </p>
+          </div>
+          <span className="voz-sec-cuenta">
+            {explorerPool.length} comentario{explorerPool.length === 1 ? "" : "s"}
+          </span>
+        </div>
+
+        <div className="panel voz-explorador">
+          <div className="voz-exp-barra">
+            <div
+              className="voz-exp-tabs"
+              role="tablist"
+              aria-label="Filtrar comentarios"
+            >
+              {(
+                [
+                  ["todos", "Todos", comments.length],
+                  ["pedidos", "Pedidos", requestComments.length],
+                  ["alertas", "Alertas", alertComments.length],
+                  ["elogios", "Elogios", praiseComments.length],
+                ] as const
+              ).map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={explorerTab === key}
+                  className={explorerTab === key ? "activo" : ""}
+                  onClick={() => {
+                    setExplorerTab(key);
+                    setShowAllComments(false);
+                  }}
+                >
+                  {label} <b>{count}</b>
+                </button>
+              ))}
+            </div>
+            <label className="voz-exp-buscar">
+              <Search size={14} />
+              <input
+                type="search"
+                value={voiceQuery}
+                onChange={event => {
+                  setVoiceQuery(event.target.value);
+                  setShowAllComments(false);
+                }}
+                placeholder="Buscar por plato, tema o palabra…"
+                aria-label="Buscar comentarios"
+              />
+            </label>
+          </div>
+
+          {requestTags.length > 0 && (
+            <div
+              className="voz-exp-temas"
+              role="group"
+              aria-label="Temas que se repiten"
+            >
+              <span className="voz-exp-temas-lbl">Temas frecuentes:</span>
+              <button
+                type="button"
+                className={selectedTopic === null ? "activo" : ""}
+                onClick={() => setSelectedTopic(null)}
+              >
+                Todos
+              </button>
+              {requestTags.slice(0, 6).map(([tag, count]) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={selectedTopic === tag ? "activo" : ""}
+                  onClick={() =>
+                    setSelectedTopic(current => (current === tag ? null : tag))
+                  }
+                >
+                  {tag} <b>{count}</b>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {visibleComments.length ? (
+            <div className="voz-exp-lista">
+              {visibleComments.map(record => {
+                const q = clean(record.quality);
+                const topic = requestTag(record.comment);
+                const cKey = clientKeyOf(record);
+                return (
+                  <article
+                    className={`voz-exp-fila ${q === "malo" ? "malo" : q === "regular" ? "regular" : ""}`}
+                    key={`${record.id}-${record.timestamp}`}
+                  >
+                    <div>
+                      <div className="voz-exp-meta">
+                        <span
+                          className={`voz-et ${q === "malo" ? "rojo" : q === "bueno" ? "verde" : "neutro"}`}
+                        >
+                          {record.quality || "Sin calidad"}
+                        </span>
+                        {topic && (
+                          <span className="voz-et neutro">{topic}</span>
+                        )}
+                        <span>
+                          {formatDate(record.timestamp)} ·{" "}
+                          {record.dish || "Producto no indicado"} ·{" "}
+                          {channelOf(record)}
+                        </span>
+                      </div>
+                      <p>“{record.comment}”</p>
+                    </div>
+                    {cKey && (
+                      <button
+                        type="button"
+                        className="voz-exp-ir"
+                        onClick={() => onOpenClient(cKey)}
+                      >
+                        Ver ficha →
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <Empty text="No hay comentarios que coincidan con este filtro." />
+          )}
+
+          {explorerPool.length > 0 && (
+            <div className="voz-exp-pie">
+              <span>
+                Mostrando {visibleComments.length} de {explorerPool.length}{" "}
+                comentarios
+              </span>
+              {explorerPool.length > 6 && (
+                <button
+                  type="button"
+                  className="voz-ver-mas"
+                  onClick={() => setShowAllComments(value => !value)}
+                >
+                  {showAllComments
+                    ? "Ver menos"
+                    : `Ver los ${explorerPool.length} comentarios`}
+                </button>
               )}
             </div>
           )}
-          <p className="micro-note">
-            {selectedPhrase
-              ? "Haz clic en la frase o en la X para volver al mapa."
-              : "Haz clic en una frase para ver los comentarios que la mencionan."}
-          </p>
-        </section>
-        <section className="panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">COMENTARIOS RECIENTES</p>
-              <h3>Contexto original</h3>
+        </div>
+      </section>
+
+      <section className="voz-sec">
+        <div className="voz-sec-cab">
+          <div>
+            <h3>Platos y clientes fieles</h3>
+            <p className="voz-sec-sub">
+              Qué categorías sostienen tu nota y qué clientes frecuentes merecen
+              un detalle o reseña.
+            </p>
+          </div>
+          <span className="voz-sec-cuenta">Por producto y cliente</span>
+        </div>
+
+        <div className="voz-grid-2">
+          <div className="panel voz-panel-aire">
+            <div className="voz-bloque-tit">
+              <h4>Qué platos gustan más (y cuál revisar)</h4>
+              <span className="voz-et verde">
+                {productGroups.length} grupos
+              </span>
+            </div>
+            <div className="voz-productos">
+              {productGroups.map((group, index) => {
+                const pct = group.answered ? Math.round(group.score * 100) : 0;
+                const isLow = Boolean(group.answered) && pct < 88;
+                return (
+                  <div className="voz-prod" key={group.name}>
+                    <img
+                      className="voz-prod-foto"
+                      src={dishPhotos[index % dishPhotos.length]}
+                      alt=""
+                    />
+                    <div className="voz-prod-info">
+                      <b>{group.name}</b>
+                      <small>
+                        {plural(group.count, "encuesta", "encuestas")} ·{" "}
+                        {reviewRecords.length
+                          ? `${Math.round((group.count / reviewRecords.length) * 100)}% del total`
+                          : "Sin total"}
+                      </small>
+                    </div>
+                    <span
+                      className={`voz-prod-pct num ${isLow ? "alerta" : ""}`}
+                    >
+                      {group.answered ? `${pct}% Bueno` : "Sin dato"}
+                    </span>
+                    <div className="voz-prod-barra">
+                      <i
+                        className={isLow ? "alerta" : ""}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
-          <div className="comment-list">
-            {comments
-              .slice(-7)
-              .reverse()
-              .map(r => (
-                <div className="comment-row" key={r.id}>
-                  <div className="comment-meta">
-                    <span>{formatDate(r.timestamp)}</span>
-                    <Pill
-                      tone={
-                        clean(r.quality) === "malo"
-                          ? "red"
-                          : clean(r.quality) === "regular"
-                            ? "orange"
-                            : "green"
-                      }
-                    >
-                      {r.quality || "Sin calidad"}
-                    </Pill>
-                  </div>
-                  <p>“{r.comment}”</p>
-                  <small>{r.dish || "Producto no indicado"}</small>
-                </div>
-              ))}
+
+          <div className="panel voz-panel-aire">
+            <div className="voz-bloque-tit">
+              <h4>Clientes fieles para premiar</h4>
+              <span className="voz-et verde">
+                {starClients.length} destacados
+              </span>
+            </div>
+            <p className="voz-nota" style={{ marginTop: 0 }}>
+              Vuelven seguido y califican bien (sin incluir personal del local).
+              Ideales para agradecer o pedir reseña.
+            </p>
+            {starClients.length ? (
+              <div className="voz-estrellas">
+                {starClients.map((client, idx) => (
+                  <button
+                    type="button"
+                    className={`voz-estrella ${idx === 0 ? "top" : ""}`}
+                    key={client.key}
+                    onClick={() => onOpenClient(client.key)}
+                  >
+                    <span className="voz-estrella-ico" aria-hidden="true">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z" />
+                      </svg>
+                    </span>
+                    <div>
+                      <b>
+                        {client.name}
+                        {idx === 0 ? " · Cliente #1" : ""}
+                      </b>
+                      <small>
+                        {client.count} visitas · {client.quality} ·{" "}
+                        {client.phone || "Sin teléfono"}
+                      </small>
+                    </div>
+                    <span className="voz-et verde">Fiel</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <Empty text="Aún no hay clientes fieles con 2+ visitas buenas." />
+            )}
           </div>
-        </section>
+        </div>
+      </section>
+
+      <div className="dashboard-grid overview-bottom-charts">
+        <SurveyChart records={reviewRecords} />
+        <MonthlyComparison records={reviewRecords} />
       </div>
+
+      <section className="voz-banda">
+        <img className="voz-banda-fondo" src="/fotos/hero-pollo.jpg" alt="" />
+        <div className="voz-banda-caja">
+          <h3>
+            Escuchar sin actuar{" "}
+            <span className="titular-suave">no cambia el próximo turno</span>.
+          </h3>
+          <p>
+            Cada comentario negativo que se repite ya aparece en tu cola de
+            Prioridades. Revisa los casos abiertos y convierte una queja en una
+            segunda visita.
+          </p>
+          <button
+            type="button"
+            className="voz-cta-claro"
+            onClick={() => onNavigate("priorities")}
+          >
+            Ir a Prioridades
+          </button>
+        </div>
+      </section>
+
       {selected && (
         <div className="modal-backdrop" onClick={() => setSelected(null)}>
           <div
@@ -11814,7 +12026,11 @@ function Voice({
                   {selected.count} mención(es) encontrada(s).
                 </p>
               </div>
-              <button className="icon-button" onClick={() => setSelected(null)}>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => setSelected(null)}
+              >
                 <X size={17} />
               </button>
             </div>
@@ -11846,154 +12062,6 @@ function Voice({
           </div>
         </div>
       )}
-      {commentSheet &&
-        createPortal(
-          <div className="client-sheet-backdrop" onClick={() => setCommentSheet(null)}>
-            <aside
-              className="client-sheet voice-comments-sheet"
-              role="dialog"
-              aria-modal="true"
-              aria-label={commentSheet.title}
-              onClick={event => event.stopPropagation()}
-            >
-              <div className="client-sheet-head">
-                <div>
-                  <p className="eyebrow">VOZ DEL CLIENTE</p>
-                  <h3>{commentSheet.title}</h3>
-                  <small className="muted">{commentSheet.subtitle}</small>
-                </div>
-                <button className="icon-button" onClick={() => setCommentSheet(null)} aria-label="Cerrar ficha">
-                  <X size={17} />
-                </button>
-              </div>
-              <div className="voice-sheet-list">
-                {commentSheet.kind === "repeated" ? (
-                  repeatedComments.length ? (
-                    repeatedComments.map(item => (
-                      <article className="voice-sheet-comment" key={item.text}>
-                        <div className="voice-sheet-top">
-                          <span className="voice-count">×{item.count}</span>
-                          <small>Comentario repetido</small>
-                        </div>
-                        <p>“{item.text}”</p>
-                      </article>
-                    ))
-                  ) : (
-                    <Empty text="No hay comentarios repetidos." />
-                  )
-                ) : commentSheet.items?.length ? (
-                  commentSheet.items.map(item => (
-                    <article className="voice-sheet-comment" key={`${item.id}-${item.timestamp}`}>
-                      <div className="voice-sheet-top">
-                        <b>{item.clientName || "Cliente sin nombre"}</b>
-                        <Pill
-                          tone={
-                            clean(item.quality) === "malo"
-                              ? "red"
-                              : clean(item.quality) === "regular"
-                                ? "orange"
-                                : "green"
-                          }
-                        >
-                          {item.quality || "Sin calidad"}
-                        </Pill>
-                      </div>
-                      <p>{item.comment?.trim() ? `“${item.comment}”` : "No dejó comentario."}</p>
-                      <small>{formatDateTime(item.timestamp)} · {item.dish || "Producto no indicado"}</small>
-                    </article>
-                  ))
-                ) : (
-                  <Empty text="No hay comentarios para mostrar." />
-                )}
-              </div>
-              <div className="client-sheet-footer">
-                <small>Se cierra sin salir de Voz del cliente.</small>
-                <button className="btn-borde" onClick={() => setCommentSheet(null)}>Cerrar</button>
-              </div>
-            </aside>
-          </div>,
-          document.body
-        )}
-      <div className="voice-analysis">
-        <section className="panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">CLIENTES ESTRELLA</p>
-              <h3>Los que merecen un detalle</h3>
-            </div>
-            <Pill tone="orange">{starClients.length} destacados</Pill>
-          </div>
-          <p className="appreciation-lead">
-            Vuelven, califican bien y son parte de la historia de Coronel.
-          </p>
-          {starClients.map(client => (
-            <button
-              className="star-row"
-              key={client.key}
-              onClick={() => onNavigate("clients")}
-            >
-              <span className="star-badge" aria-hidden="true">
-                ★
-              </span>
-              <span>
-                <b>{client.name}</b>
-                <small>
-                  {client.count} visitas · {client.quality} ·{" "}
-                  {client.phone || "Sin teléfono"}
-                </small>
-              </span>
-            </button>
-          ))}
-          {!starClients.length && <Empty text="Aún no hay clientes estrella." />}
-        </section>
-
-        <section className="panel">
-          <div className="panel-head">
-            <div>
-              <p className="eyebrow">PRODUCTO Y EVALUACIÓN</p>
-              <h3>Grupos de productos</h3>
-            </div>
-            <Pill tone="green">Categorías</Pill>
-          </div>
-          <div className="product-list">
-            {productGroups.map((group, index) => (
-              <div className="product-row" key={group.name}>
-                <span className="product-rank">{index + 1}</span>
-                <span>
-                  <b>{group.name}</b>
-                  <small>
-                    {group.count} encuesta(s) ·{" "}
-                    {reviewRecords.length
-                      ? `${Math.round(
-                          (group.count / reviewRecords.length) * 100
-                        )}% del total`
-                      : "Sin total"}{" "}
-                    ·{" "}
-                    <b className="product-quality-percent">
-                      {group.answered
-                        ? `${Math.round(group.score * 100)}% Bueno`
-                        : "Sin calificación"}
-                    </b>
-                  </small>
-                </span>
-                <div className="mini-track">
-                  <i style={{ width: `${group.score * 100}%` }} />
-                </div>
-                <strong>{group.count}</strong>
-              </div>
-            ))}
-          </div>
-          <p className="micro-note">
-            Agrupamos por categoría para no comparar nombres sueltos. “Otros”
-            reúne lo que todavía no está clasificado.
-          </p>
-        </section>
-
-        <div className="dashboard-grid overview-bottom-charts">
-          <SurveyChart records={reviewRecords} />
-          <MonthlyComparison records={reviewRecords} />
-        </div>
-      </div>
     </>
   );
 }
