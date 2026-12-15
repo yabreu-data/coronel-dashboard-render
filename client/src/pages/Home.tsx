@@ -4715,125 +4715,147 @@ function BirthdayWorkspace({
   );
 
   return (
-    <section className="panel bw-panel">
-      <div className="bw-resumen-tira" aria-label="Resumen de cumpleaños">
-        <span>
-          <b>{todayCount}</b> hoy
-        </span>
-        <span>
-          <b>{weekCount}</b> esta semana
-        </span>
-        <span>
-          <b className={pendingCount > 0 ? "alerta" : ""}>{pendingCount}</b>{" "}
-          por saludar
-        </span>
-        <span>
-          <b>{contactedCount}</b> saludados
-        </span>
-        <span>
-          <b className="verde">{redeemedCount}</b> usaron promo
-        </span>
-        {overdueCount > 0 && (
-          <button
-            type="button"
-            className="birthday-overdue-chip bw-tira-alerta"
-            onClick={() => setFilter("vencidas")}
+    <>
+      <section className="bw-sec" id="bw-plan-dia">
+        <div className="bw-sec-cab">
+          <div>
+            <h3>Plan del día</h3>
+            <p className="bw-sec-sub">
+              Tres pasos concretos para convertir cada cumpleaños en una visita.
+            </p>
+          </div>
+          <span className="bw-sec-cuenta">Guía operativa</span>
+        </div>
+
+        <div className="bw-guia-grid" aria-label="Qué hacer hoy con los cumpleaños">
+          <article
+            className={`bw-guia-card ${todayPendingRows.length > 0 ? "alerta" : "verde"}`}
           >
-            ⚠ {plural(overdueCount, "vencida", "vencidas")}
-          </button>
-        )}
-      </div>
+            <span className="bw-guia-paso">01 · SALUDA A LOS DE HOY</span>
+            <h4>
+              {todayPendingRows.length > 0
+                ? `Felicita hoy a ${todayPendingRows
+                    .slice(0, 2)
+                    .map(r => r.item.record.clientName || "un cliente")
+                    .join(" y ")}${todayPendingRows.length > 2 ? ` (+${todayPendingRows.length - 2})` : ""}`
+                : "Sin saludos urgentes hoy"}
+            </h4>
+            <p>
+              {todayPendingRows.length > 0
+                ? "Mándales su saludo por WhatsApp ahora para invitarlos a celebrar en Coronel."
+                : "No hay cumpleaños pendientes para hoy. Puedes adelantar los saludos de esta semana."}
+            </p>
+            {todayPendingRows.length > 0 && (
+              <button
+                type="button"
+                className="bw-guia-link alerta"
+                onClick={() => {
+                  setFilter("hoy");
+                  setOnlyPending(true);
+                  document
+                    .getElementById("bw-workspace")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                Ver los de hoy →
+              </button>
+            )}
+          </article>
 
-      <div className="bw-guia-grid" aria-label="Qué hacer hoy con los cumpleaños">
-        <article
-          className={`bw-guia-card ${todayPendingRows.length > 0 ? "alerta" : "verde"}`}
-        >
-          <span className="bw-guia-paso">1 · SALUDA A LOS DE HOY</span>
-          <h4>
-            {todayPendingRows.length > 0
-              ? `Felicita hoy a ${todayPendingRows
-                  .slice(0, 2)
-                  .map(r => r.item.record.clientName || "un cliente")
-                  .join(" y ")}${todayPendingRows.length > 2 ? ` (+${todayPendingRows.length - 2})` : ""}`
-              : "Sin saludos urgentes hoy"}
-          </h4>
-          <p>
-            {todayPendingRows.length > 0
-              ? "Mándales su saludo por WhatsApp ahora para invitarlos a celebrar en Coronel."
-              : "No hay cumpleaños pendientes para hoy. Puedes adelantar los saludos de esta semana."}
-          </p>
-          {todayPendingRows.length > 0 && (
+          <article
+            className={`bw-guia-card ${weekPendingRows.length > 0 ? "ambar" : "verde"}`}
+          >
+            <span className="bw-guia-paso">02 · ASEGURA ESTA SEMANA</span>
+            <h4>
+              {weekPendingRows.length > 0
+                ? `${plural(weekPendingRows.length, "cliente espera", "clientes esperan")} su saludo`
+                : "Semana de cumpleaños al día"}
+            </h4>
+            <p>
+              {weekPendingRows.length > 0
+                ? "Escríbeles con 2 a 5 días de anticipación para que separen mesa con su familia."
+                : "Todos los cumpleaños de los próximos 7 días ya fueron saludados."}
+            </p>
+            {weekPendingRows.length > 0 && (
+              <button
+                type="button"
+                className="bw-guia-link ambar"
+                onClick={() => {
+                  setFilter("proximos");
+                  setOnlyPending(true);
+                  document
+                    .getElementById("bw-workspace")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                Ver esta semana →
+              </button>
+            )}
+          </article>
+
+          <article className="bw-guia-card verde">
+            <span className="bw-guia-paso">03 · CIERRA EL CICLO EN SALÓN</span>
+            <h4>
+              {waitingVisitRows.length > 0
+                ? `${plural(waitingVisitRows.length, "cliente saludado", "clientes saludados")} por visitar`
+                : redeemedCount > 0
+                  ? `${plural(redeemedCount, "cliente ya celebró", "clientes ya celebraron")} aquí`
+                  : "Registra cada visita en 1 clic"}
+            </h4>
+            <p>
+              {waitingVisitRows.length > 0
+                ? "Cuando vengan al local a celebrar, toca “Usó su promo” en su tarjeta para registrar la visita."
+                : "Cada vez que un cumpleañero venga por su beneficio, márcalo con “Usó su promo” para medir el retorno."}
+            </p>
+            {waitingVisitRows.length > 0 && (
+              <button
+                type="button"
+                className="bw-guia-link"
+                onClick={() => {
+                  setFilter("todos");
+                  setOnlyPending(false);
+                  document
+                    .getElementById("bw-workspace")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                Ver saludados →
+              </button>
+            )}
+          </article>
+        </div>
+      </section>
+
+      <section className="panel bw-panel" id="bw-workspace">
+        <div className="bw-resumen-tira" aria-label="Resumen de cumpleaños">
+          <span>
+            <b>{todayCount}</b> hoy
+          </span>
+          <span>
+            <b>{weekCount}</b> esta semana
+          </span>
+          <span>
+            <b className={pendingCount > 0 ? "alerta" : ""}>{pendingCount}</b>{" "}
+            por saludar
+          </span>
+          <span>
+            <b>{contactedCount}</b> saludados
+          </span>
+          <span>
+            <b className="verde">{redeemedCount}</b> usaron promo
+          </span>
+          {overdueCount > 0 && (
             <button
               type="button"
-              className="bw-guia-link alerta"
-              onClick={() => {
-                setFilter("hoy");
-                setOnlyPending(true);
-              }}
+              className="birthday-overdue-chip bw-tira-alerta"
+              onClick={() => setFilter("vencidas")}
             >
-              Ver los de hoy →
+              <AlertTriangle size={13} /> {plural(overdueCount, "vencida", "vencidas")}
             </button>
           )}
-        </article>
+        </div>
 
-        <article
-          className={`bw-guia-card ${weekPendingRows.length > 0 ? "ambar" : "verde"}`}
-        >
-          <span className="bw-guia-paso">2 · ASEGURA ESTA SEMANA</span>
-          <h4>
-            {weekPendingRows.length > 0
-              ? `${plural(weekPendingRows.length, "cliente espera", "clientes esperan")} su saludo`
-              : "Semana de cumpleaños al día"}
-          </h4>
-          <p>
-            {weekPendingRows.length > 0
-              ? "Escríbeles con 2 a 5 días de anticipación para que separen mesa con su familia."
-              : "Todos los cumpleaños de los próximos 7 días ya fueron saludados."}
-          </p>
-          {weekPendingRows.length > 0 && (
-            <button
-              type="button"
-              className="bw-guia-link ambar"
-              onClick={() => {
-                setFilter("proximos");
-                setOnlyPending(true);
-              }}
-            >
-              Ver esta semana →
-            </button>
-          )}
-        </article>
-
-        <article className="bw-guia-card verde">
-          <span className="bw-guia-paso">3 · CIERRA EL CICLO EN SALÓN</span>
-          <h4>
-            {waitingVisitRows.length > 0
-              ? `${plural(waitingVisitRows.length, "cliente saludado", "clientes saludados")} por visitar`
-              : redeemedCount > 0
-                ? `${plural(redeemedCount, "cliente ya celebró", "clientes ya celebraron")} aquí`
-                : "Registra cada visita en 1 clic"}
-          </h4>
-          <p>
-            {waitingVisitRows.length > 0
-              ? "Cuando vengan al local a celebrar, toca “★ Usó su promo” en su tarjeta para registrar la visita."
-              : "Cada vez que un cumpleañero venga por su beneficio, márcalo con “★ Usó su promo” para medir el retorno."}
-          </p>
-          {waitingVisitRows.length > 0 && (
-            <button
-              type="button"
-              className="bw-guia-link"
-              onClick={() => {
-                setFilter("todos");
-                setOnlyPending(false);
-              }}
-            >
-              Ver saludados →
-            </button>
-          )}
-        </article>
-      </div>
-
-      <div className="bw-filters bw-filters-chips">
+        <div className="bw-filters bw-filters-chips">
         <div className="bw-chips">
           {chipButton("hoy", "Hoy")}
           {chipButton("proximos", "Próximos 7 días")}
@@ -5008,18 +5030,18 @@ function BirthdayWorkspace({
                   new Date(campaign.nextActionAt) < todayStart &&
                   row.item.days >= 0;
                 const nextStep = row.redeemed
-                  ? { tone: "verde", text: "✓ Ya celebró en Coronel y usó su promo" }
+                  ? { tone: "verde", text: "Ya celebró en Coronel y usó su promo" }
                   : row.progress === "rejected"
                     ? { tone: "neutro", text: "Avisó que no podrá venir en esta ocasión" }
                     : row.noanswer
-                      ? { tone: "ambar", text: "→ No contestó · prueba por WhatsApp o en otro horario" }
+                      ? { tone: "ambar", text: "No contestó · prueba por WhatsApp o en otro horario" }
                       : row.contacted
-                        ? { tone: "verde", text: "→ Ya saludado · cuando venga, pulsa “★ Usó su promo”" }
+                        ? { tone: "verde", text: "Ya saludado · cuando venga, pulsa “Usó su promo”" }
                         : item.days === 0
-                          ? { tone: "alerta", text: "🎂 Cumple hoy · envíale su WhatsApp ahora" }
+                          ? { tone: "alerta", text: "Cumple hoy · envíale su WhatsApp ahora" }
                           : item.days > 0 && item.days <= 7
-                            ? { tone: "ambar", text: "→ Escríbele esta semana para invitarlo a reservar" }
-                            : { tone: "neutro", text: "→ Programa su saludo unos días antes de su fecha" };
+                            ? { tone: "ambar", text: "Escríbele esta semana para invitarlo a reservar" }
+                            : { tone: "neutro", text: "Programa su saludo unos días antes de su fecha" };
                 return (
                   <article
                     className={`bw-card bw-card-${row.horizon} ${item.days === 0 ? "is-birthday-today" : ""} ${expanded ? "is-expanded" : ""}`}
@@ -5126,7 +5148,7 @@ function BirthdayWorkspace({
                               onClick={() => setExpandedKey(row.key)}
                               title="Editar próximo paso"
                             >
-                              ⏰ {campaign.nextActionLabel || "Próximo paso"}:{" "}
+                              <Cake size={12} /> {campaign.nextActionLabel || "Próximo paso"}:{" "}
                               {new Date(campaign.nextActionAt).toLocaleDateString(
                                 "es-PE",
                                 { day: "2-digit", month: "short" }
@@ -5142,9 +5164,14 @@ function BirthdayWorkspace({
                             </button>
                           )}
                           <span className="bw-attempts">
-                            {row.callAttempts > 0
-                              ? `☎ ${row.callAttempts} intento${row.callAttempts === 1 ? "" : "s"}`
-                              : "Sin llamadas"}
+                            {row.callAttempts > 0 ? (
+                              <>
+                                <Phone size={12} /> {row.callAttempts} intento
+                                {row.callAttempts === 1 ? "" : "s"}
+                              </>
+                            ) : (
+                              "Sin llamadas"
+                            )}
                           </span>
                           <button
                             className="bw-history-link"
@@ -5162,7 +5189,9 @@ function BirthdayWorkspace({
                           </div>
                         )}
                         {savedKey === row.key && (
-                          <div className="bw-saved">✓ Cambios guardados</div>
+                          <div className="bw-saved">
+                            <CheckCircle2 size={13} /> Cambios guardados
+                          </div>
                         )}
                       </div>
                       <div className="bw-actions">
@@ -5188,7 +5217,7 @@ function BirthdayWorkspace({
                             }
                             title="Marcar como saludado sin abrir nada más"
                           >
-                            ✓ Ya saludé
+                            <CheckCircle2 size={13} /> Ya saludé
                           </button>
                         )}
                         {row.contacted && !row.redeemed && (
@@ -5200,7 +5229,7 @@ function BirthdayWorkspace({
                             }
                             title="Marcar que el cliente ya usó su promo de cumpleaños"
                           >
-                            ★ Usó su promo
+                            <Sparkles size={13} /> Usó su promo
                           </button>
                         )}
                         <button
@@ -5742,7 +5771,8 @@ function BirthdayWorkspace({
           favorito.
         </small>
       </div>
-    </section>
+      </section>
+    </>
   );
 }
 
@@ -6177,11 +6207,26 @@ function BirthdayPage({
   const weekPendingItems = items.filter(
     item => item.days >= 0 && item.days <= 7 && !isItemContacted(item)
   );
+  const todayItemsCount = items.filter(item => item.days === 0).length;
+  const weekItemsCount = items.filter(
+    item => item.days >= 0 && item.days <= 7
+  ).length;
+  const contactedTotal = items.filter(item => isItemContacted(item)).length;
+  const redeemedTotal = items.filter(
+    item => campaignByKey.get(clientKeyOf(item.record))?.progressStatus === "redeemed"
+  ).length;
+  const pendingTotal = Math.max(0, items.length - contactedTotal);
+  const contactedPct = items.length
+    ? Math.round((contactedTotal / items.length) * 100)
+    : 0;
+  const redeemedPct = items.length
+    ? Math.round((redeemedTotal / items.length) * 100)
+    : 0;
   return (
     <>
-      <div className="page-intro birthday-page-intro">
-        <div>
-          <Pill tone="orange">🎂 CUMPLEAÑOS</Pill>
+      <section className="bw-hero">
+        <img className="bw-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="bw-hero-caja">
           <h2>
             {todayPendingItems.length > 0 ? (
               <>
@@ -6211,31 +6256,88 @@ function BirthdayPage({
           </h2>
           <p>
             {items.length} personas tienen cumpleaños registrados (
-            <b>{items.filter(item => item.days === 0).length} hoy</b> y{" "}
-            <b>{items.filter(item => item.days >= 0 && item.days <= 7).length} esta semana</b>
-            ). Saluda por WhatsApp y marca con un clic cuando vengan a celebrar.
+            <b>{todayItemsCount} hoy</b> y <b>{weekItemsCount} esta semana</b>).
+            Saluda por WhatsApp y marca con un clic cuando vengan a celebrar.
           </p>
+          <div className="bw-hero-acciones">
+            <button
+              type="button"
+              className="bw-cta-claro"
+              onClick={() =>
+                document
+                  .getElementById("bw-workspace")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+            >
+              Ver agenda del día
+            </button>
+            <button
+              type="button"
+              className="bw-cta-suave"
+              onClick={() => {
+                setShowCalendar(value => !value);
+                if (!showCalendar) {
+                  setShowAllBirthdays(false);
+                }
+              }}
+            >
+              {showCalendar ? "Ocultar calendario" : "Ver calendario"}
+            </button>
+          </div>
         </div>
-        <div className="birthday-toolbar">
+        <aside className="bw-pulso-card" aria-label="Avance de cumpleaños">
+          <span className="bw-pulso-eyebrow">AVANCE DE CUMPLEAÑOS</span>
+          <div className="bw-pulso-top">
+            <span className="bw-pulso-num num">{contactedPct}%</span>
+            <span className="bw-pulso-tag">{redeemedTotal} usaron promo</span>
+          </div>
+          <p className="bw-pulso-sub">
+            {todayItemsCount} hoy · {weekItemsCount} esta semana · {pendingTotal}{" "}
+            por saludar
+          </p>
+          <div className="bw-pulso-barra" aria-hidden="true">
+            <i className="b" style={{ width: `${contactedPct}%` }} />
+            <i className="d" style={{ width: `${redeemedPct}%` }} />
+          </div>
+          <div className="bw-pulso-ley">
+            <span>
+              <i style={{ background: "#34c471" }} />
+              {contactedTotal} saludados
+            </span>
+            <span>
+              <i style={{ background: "#f2b24c" }} />
+              {redeemedTotal} usaron promo
+            </span>
+          </div>
+        </aside>
+      </section>
+
+      <div className="bw-mes-bar" role="region" aria-label="Selector de mes de cumpleaños">
+        <div className="bw-mes-nav">
           <button
-            className="birthday-toolbar-arrow"
+            type="button"
+            className="bw-mes-arrow"
             onClick={() => changeMonth(-1)}
             aria-label="Mes anterior"
           >
             <ChevronLeft size={16} />
           </button>
-          <b className="birthday-toolbar-month">
+          <b className="bw-mes-titulo">
             {showAllBirthdays ? "Todos los cumpleaños" : monthLabel}
           </b>
           <button
-            className="birthday-toolbar-arrow"
+            type="button"
+            className="bw-mes-arrow"
             onClick={() => changeMonth(1)}
             aria-label="Mes siguiente"
           >
             <ChevronRight size={16} />
           </button>
+        </div>
+        <div className="bw-mes-acciones">
           <button
-            className={`birthday-toolbar-action ${showAllBirthdays ? "active" : ""}`}
+            type="button"
+            className={showAllBirthdays ? "activo" : ""}
             onClick={() => {
               setShowAllBirthdays(true);
               setSelectedDate(null);
@@ -6245,7 +6347,7 @@ function BirthdayPage({
             Todos
           </button>
           <button
-            className="birthday-toolbar-action"
+            type="button"
             onClick={() => {
               setShowAllBirthdays(false);
               goToday();
@@ -6254,7 +6356,8 @@ function BirthdayPage({
             Hoy
           </button>
           <button
-            className={`birthday-toolbar-action ${showCalendar ? "active" : ""}`}
+            type="button"
+            className={showCalendar ? "activo" : ""}
             onClick={() => {
               setShowCalendar(value => !value);
               if (!showCalendar) {
