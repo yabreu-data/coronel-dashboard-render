@@ -4716,7 +4716,7 @@ function BirthdayWorkspace({
 
   return (
     <>
-      <section className="bw-datos" aria-label="Resumen de cumpleaños">
+      <section className="overview-datos" aria-label="Resumen de cumpleaños">
         <span>
           <b className={pendingCount > 0 ? "alerta" : ""}>{pendingCount}</b>{" "}
           por saludar
@@ -4730,15 +4730,6 @@ function BirthdayWorkspace({
         <span>
           <b>{redeemedCount}</b> usaron promo
         </span>
-        {overdueCount > 0 && (
-          <button
-            type="button"
-            className="birthday-overdue-chip bw-tira-alerta"
-            onClick={() => setFilter("vencidas")}
-          >
-            <AlertTriangle size={13} /> {plural(overdueCount, "vencida", "vencidas")}
-          </button>
-        )}
       </section>
 
       <section className="bw-sec" id="bw-plan-dia">
@@ -5140,37 +5131,20 @@ function BirthdayWorkspace({
                             <option value="rejected">No vino</option>
                             <option value="noanswer">No contestó</option>
                           </select>
-                          {campaign?.nextActionAt ? (
+                          {campaign?.nextActionAt && (
                             <button
                               className={`bw-next ${nextActionOverdue ? "overdue" : ""}`}
                               onClick={() => setExpandedKey(row.key)}
                               title="Editar próximo paso"
                             >
-                              <Cake size={12} /> {campaign.nextActionLabel || "Próximo paso"}:{" "}
+                              <Cake size={12} />{" "}
                               {new Date(campaign.nextActionAt).toLocaleDateString(
                                 "es-PE",
                                 { day: "2-digit", month: "short" }
                               )}
                               {nextActionOverdue ? " · vencida" : ""}
                             </button>
-                          ) : (
-                            <button
-                              className="bw-next empty"
-                              onClick={() => setExpandedKey(row.key)}
-                            >
-                              + Próximo paso
-                            </button>
                           )}
-                          <span className="bw-attempts">
-                            {row.callAttempts > 0 ? (
-                              <>
-                                <Phone size={12} /> {row.callAttempts} intento
-                                {row.callAttempts === 1 ? "" : "s"}
-                              </>
-                            ) : (
-                              "Sin llamadas"
-                            )}
-                          </span>
                           <button
                             className="bw-history-link"
                             onClick={() => {
@@ -5179,6 +5153,7 @@ function BirthdayWorkspace({
                             }}
                           >
                             Historial
+                            {row.callAttempts > 0 ? ` (${row.callAttempts})` : ""}
                           </button>
                         </div>
                         {campaign?.noRedeemReason && (
@@ -5674,23 +5649,62 @@ function BirthdayWorkspace({
 
       {templatesOpen && createPortal(
         <div className="bw-modal-backdrop" onClick={() => setTemplatesOpen(false)}>
-          <div className="bw-modal bw-modal-wide" role="dialog" aria-modal="true" aria-label="Detalle de cumpleaños" onClick={event => event.stopPropagation()}>
+          <div className="bw-modal bw-modal-wide" role="dialog" aria-modal="true" aria-label="Mensajes de WhatsApp" onClick={event => event.stopPropagation()}>
             <div className="bw-modal-head">
-              <h3>Mensajes de WhatsApp por etapa</h3>
-              <button onClick={() => setTemplatesOpen(false)}>×</button>
+              <div>
+                <h3>Qué mensaje enviar en cada momento</h3>
+                <p className="bw-modal-hint" style={{ marginTop: 4 }}>
+                  Elige el momento y edita el texto. Al pulsar WhatsApp en cualquier tarjeta, los datos del cliente se llenan solos.
+                </p>
+              </div>
+              <button onClick={() => setTemplatesOpen(false)} aria-label="Cerrar">×</button>
             </div>
-            <p className="bw-modal-hint">
-              Variables: {"{nombre}"}, {"{fecha}"}, {"{beneficio}"},{" "}
-              {"{plato}"}. Se reemplazan solas al abrir WhatsApp o copiar.
-            </p>
             <div className="bw-playbook-tabs">
-              {(["mes", "semana", "dia", "seguimiento"] as const).map(key => (
+              {([
+                ["dia", "El mismo día (0–3 d)"],
+                ["semana", "Esta semana (4–7 d)"],
+                ["mes", "Con anticipación (8–30 d)"],
+                ["seguimiento", "Después del cumple"],
+              ] as const).map(([key, label]) => (
                 <button
                   key={key}
+                  type="button"
                   className={activeTemplate === key ? "active" : ""}
                   onClick={() => switchTemplate(key)}
                 >
-                  {key === "dia" ? "Día" : key.charAt(0).toUpperCase() + key.slice(1)}
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="bw-tpl-context">
+              {activeTemplate === "dia"
+                ? "Cuándo se usa: cuando el cliente cumple hoy o en los próximos 3 días."
+                : activeTemplate === "semana"
+                  ? "Cuándo se usa: 4 a 7 días antes, ideal para invitarlo a reservar mesa."
+                  : activeTemplate === "mes"
+                    ? "Cuándo se usa: con semanas de anticipación para recordarle su beneficio."
+                    : "Cuándo se usa: si ya pasó la fecha para agradecer o invitarlo esta semana."}
+            </p>
+            <div className="bw-tpl-vars" aria-label="Insertar dato automático">
+              <span>Insertar dato automático:</span>
+              {([
+                ["{nombre}", "+ Nombre"],
+                ["{fecha}", "+ Fecha"],
+                ["{beneficio}", "+ Promo"],
+                ["{plato}", "+ Plato favorito"],
+              ] as const).map(([token, label]) => (
+                <button
+                  key={token}
+                  type="button"
+                  onClick={() =>
+                    setTemplateDraft(current =>
+                      current.endsWith(" ") || !current
+                        ? `${current}${token}`
+                        : `${current} ${token}`
+                    )
+                  }
+                >
+                  {label}
                 </button>
               ))}
             </div>
@@ -5698,8 +5712,19 @@ function BirthdayWorkspace({
               className="bw-template-textarea"
               value={templateDraft}
               onChange={event => setTemplateDraft(event.target.value)}
-              rows={7}
+              rows={5}
             />
+            <div className="bw-tpl-preview">
+              <small>VISTA PREVIA EN WHATSAPP (EJEMPLO REAL)</small>
+              <p>
+                {templateDraft
+                  .replace(/\{nombre\}/gi, "María Ríos")
+                  .replace(/\{fecha\}/gi, "17 de diciembre")
+                  .replace(/\{beneficio\}/gi, "Premio de cumpleaños")
+                  .replace(/\{plato\}/gi, "1/2 Pollo a la brasa") ||
+                  "Escribe un mensaje arriba para ver cómo le llega al cliente."}
+              </p>
+            </div>
             <div className="bw-modal-actions">
               <button
                 className="bw-action bw-action-whatsapp"
@@ -5711,9 +5736,9 @@ function BirthdayWorkspace({
                 }
                 disabled={saveTemplate.isPending}
               >
-                {saveTemplate.isPending ? "Guardando…" : "Guardar plantilla"}
+                {saveTemplate.isPending ? "Guardando…" : "Guardar mensaje"}
               </button>
-              {templateSaved && <span className="bw-saved">✓ Guardado</span>}
+              {templateSaved && <span className="bw-saved">Guardado</span>}
             </div>
           </div>
         </div>

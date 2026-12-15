@@ -16914,47 +16914,7 @@ html body .bw-sec-cab h3 {
 html .bw-sec-sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
 html .bw-sec-cuenta { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 
-/* Barra de números estilo overview-datos */
-html .bw-datos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  margin: 22px 0 6px;
-  padding: 18px 0;
-  border-top: 1px solid var(--v1-linea);
-  border-bottom: 1px solid var(--v1-linea);
-  background: transparent;
-}
-
-html .bw-datos > span {
-  flex: 1 1 150px;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 8px;
-  padding: 2px 16px;
-  border-right: 1px solid var(--v1-linea);
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-html .bw-datos > span:last-of-type { border-right: 0; }
-
-html .bw-datos b {
-  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -.03em;
-  color: var(--v1-verde);
-  font-variant-numeric: tabular-nums;
-}
-
-html .bw-datos b.alerta { color: var(--v1-rojo); }
-
-html .bw-tira-alerta { margin-left: 12px; display: inline-flex; align-items: center; gap: 5px; }
+/* Cumpleaños reutiliza .overview-datos directamente; estilos de tarjetas limpias */
 
 /* Grid limpio de tarjetas de cumpleaños */
 html body .bw-list {
@@ -17185,13 +17145,71 @@ html .bw-accion-linea.neutro { color: var(--muted); }
   html .bw-sec-cab { flex-wrap: wrap; gap: 6px; }
   html body .bw-sec-cab h3 { font-size: 20px !important; }
   html .bw-guia-grid { grid-template-columns: 1fr; gap: 12px; }
-  html .bw-datos { padding: 12px 0; }
-  html .bw-datos > span {
-    flex: 1 1 42%;
-    padding: 8px 10px;
-    border-right: 0;
-  }
-  html .bw-datos b { font-size: 23px; }
   html body .bw-list { grid-template-columns: 1fr !important; }
-  html .bw-tira-alerta { margin-left: 0; }
+}
+
+/* Editor entendible de mensajes WhatsApp con vista previa */
+html .bw-tpl-context {
+  margin: 10px 0 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #f1f8f3;
+  border: 1px solid #cfe3d6;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v1-verde);
+}
+
+html .bw-tpl-vars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+html .bw-tpl-vars span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+html .bw-tpl-vars button {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #cfe3d6;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--v1-verde);
+  cursor: pointer;
+}
+
+html .bw-tpl-vars button:hover { background: #f1f8f3; }
+
+html .bw-tpl-preview {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: #ebf9ee;
+  border: 1px solid #c2e6cb;
+}
+
+html .bw-tpl-preview small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  color: var(--v1-verde);
+  margin-bottom: 5px;
+}
+
+html .bw-tpl-preview p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+  white-space: pre-wrap;
 }
