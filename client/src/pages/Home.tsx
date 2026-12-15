@@ -11299,6 +11299,9 @@ function TargetHistory({
 }) {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [activeRange, setActiveRange] = useState<
+    "month" | "previous" | "30d" | "clear" | "custom"
+  >("clear");
   const catalogKey = (value: string) =>
     normalizeText(value).replace(/[^a-z0-9]/g, "");
   const catalogMap = useMemo(
@@ -11360,6 +11363,7 @@ function TargetHistory({
       }));
   }, [records, catalogMap, fromDate, toDate]);
   const setHistoryRange = (range: "month" | "previous" | "30d" | "clear") => {
+    setActiveRange(range);
     const now = new Date();
     const input = (d: Date) =>
       `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -11474,145 +11478,282 @@ function TargetHistory({
     });
   return (
     <>
-      <div className="page-intro admin-page-intro">
-        <div>
-          <Pill tone="green">METAS</Pill>
-          <h2>Cómo han cambiado las metas.</h2>
+      <section className="eq-hero">
+        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="eq-hero-caja">
+          <h2>
+            {latestPct !== null && targetPct !== null ? (
+              latestPct >= targetPct ? (
+                <>
+                  Tu equipo{" "}
+                  <span className="titular-suave">supera la meta</span> (
+                  {latestPct}% vs {targetPct}%).
+                </>
+              ) : (
+                <>
+                  La calidad está en{" "}
+                  <span className="eq-problema">{latestPct}%</span>,{" "}
+                  <span className="titular-suave">
+                    debajo de tu meta ({targetPct}%)
+                  </span>
+                  .
+                </>
+              )
+            ) : (
+              <>
+                Evolución mensual del equipo{" "}
+                <span className="titular-suave">y sus metas</span>.
+              </>
+            )}
+          </h2>
           <p>
-            Mira cómo cambió el desempeño por mes y por persona, y qué metas se
+            Revisa cómo cambió el desempeño mes a mes por persona y qué metas se
             ajustaron en el camino.
           </p>
-        </div>
-        <div className="intro-note">
-          <Clock3 size={17} />
-          <span>
-            <b>Cómo leer los datos</b>
-            <small>
-              Solo contamos respuestas Bueno, Regular o Malo. Cada cambio de
-              meta queda guardado con fecha y persona.
-            </small>
-          </span>
-        </div>
-      </div>
-      <PageHint title="Toca una tarjeta o barra para ver los resultados." />
-      <section className="insights-section">
-        <div className="insights-head">
-          <div>
-            <p className="eyebrow">INSIGHTS DE HISTORIAL</p>
-            <h2>Cómo va el negocio</h2>
+          <div className="eq-hero-acciones">
+            <button
+              type="button"
+              className="eq-cta-claro"
+              onClick={() =>
+                document
+                  .getElementById("history-results")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+            >
+              Ver resultados por mes
+            </button>
+            <button
+              type="button"
+              className="eq-cta-suave"
+              onClick={exportHistoryPdf}
+            >
+              Exportar PDF
+            </button>
           </div>
-          <p>Sin tablas primero: conclusión, evidencia y contexto.</p>
         </div>
-        <div className="insights-grid">
-          <InsightCard
-            label="CALIDAD VS META"
-            tone={
-              latestPct === null
-                ? "neutral"
-                : targetPct === null || latestPct >= targetPct
-                  ? "positive"
-                  : "warning"
+        <aside className="eq-pulso-card" aria-label="Meta vigente">
+          <span className="eq-pulso-eyebrow">META VIGENTE</span>
+          <div className="eq-pulso-top">
+            <span className="eq-pulso-num num">
+              {latestPct !== null ? `${latestPct}%` : "—"}
+            </span>
+            <span className="eq-pulso-tag">
+              {qualityDelta !== null
+                ? `${qualityDelta >= 0 ? "+" : ""}${qualityDelta} pts vs mes anterior`
+                : targetPct !== null
+                  ? `Meta ${targetPct}%`
+                  : "Sin meta"}
+            </span>
+          </div>
+          <p className="eq-pulso-sub">
+            {latestTarget
+              ? `Salón: ${latestTarget.surveysPerServer} · Delivery: ${latestTarget.surveysPerDelivery ?? 10} · Calidad: ${latestTarget.positiveQualityPercent}%`
+              : "Aún sin metas guardadas"}
+          </p>
+          <div className="eq-pulso-barra" aria-hidden="true">
+            <i className="b" style={{ width: `${latestPct ?? 0}%` }} />
+          </div>
+          <div className="eq-pulso-ley">
+            <span>
+              <i style={{ background: "#34c471" }} />
+              {latestMonth
+                ? `${latestMonth.label} (${latestMonth.answered} respuestas)`
+                : "Sin período activo"}
+            </span>
+          </div>
+        </aside>
+      </section>
+
+      <section className="overview-datos" aria-label="Resumen del historial">
+        <span>
+          <b
+            className={
+              latestPct !== null && targetPct !== null && latestPct < targetPct
+                ? "alerta"
+                : ""
             }
-            icon={Sparkles}
-            title={
-              latestPct === null
+          >
+            {latestPct !== null ? `${latestPct}%` : "—"}
+          </b>{" "}
+          calidad actual
+        </span>
+        <span>
+          <b>{targetPct !== null ? `${targetPct}%` : "—"}</b> meta vigente
+        </span>
+        <span>
+          <b>{monthStats.length}</b> meses con datos
+        </span>
+        <span>
+          <b>{history.length}</b> cambios de meta
+        </span>
+      </section>
+
+      <div
+        className="eq-periodo-bar"
+        role="region"
+        aria-label="Filtro de período del historial"
+      >
+        <div className="eq-periodo-izq">
+          <span className="eq-periodo-lbl">PERÍODO</span>
+          <div className="eq-periodo-btns">
+            <button
+              type="button"
+              className={activeRange === "month" ? "activo" : ""}
+              onClick={() => setHistoryRange("month")}
+            >
+              Este mes
+            </button>
+            <button
+              type="button"
+              className={activeRange === "previous" ? "activo" : ""}
+              onClick={() => setHistoryRange("previous")}
+            >
+              Mes anterior
+            </button>
+            <button
+              type="button"
+              className={activeRange === "30d" ? "activo" : ""}
+              onClick={() => setHistoryRange("30d")}
+            >
+              Últimos 30 días
+            </button>
+            <button
+              type="button"
+              className={activeRange === "clear" ? "activo" : ""}
+              onClick={() => setHistoryRange("clear")}
+            >
+              Todo
+            </button>
+          </div>
+          <div className="eq-fechas">
+            <label>
+              <span>Desde</span>
+              <DatePickerField
+                value={fromDate}
+                onChange={value => {
+                  setFromDate(value);
+                  setActiveRange("custom");
+                }}
+                ariaLabel="Fecha desde"
+              />
+            </label>
+            <label>
+              <span>Hasta</span>
+              <DatePickerField
+                value={toDate}
+                onChange={value => {
+                  setToDate(value);
+                  setActiveRange("custom");
+                }}
+                ariaLabel="Fecha hasta"
+              />
+            </label>
+          </div>
+        </div>
+        <span className="eq-periodo-meta">
+          {plural(rows.length, "registro visible", "registros visibles")}
+        </span>
+      </div>
+
+      <section className="eq-sec">
+        <div className="eq-sec-cab">
+          <div>
+            <h3>Qué nos dice el historial</h3>
+            <p className="eq-sec-sub">
+              Lectura rápida de cumplimiento, tendencia mensual y carga de
+              atención.
+            </p>
+          </div>
+          <span className="eq-sec-cuenta">Resumen ejecutivo</span>
+        </div>
+
+        <div className="eq-guia-grid">
+          <article
+            className={`eq-guia-card ${
+              latestPct !== null && targetPct !== null && latestPct < targetPct
+                ? "ambar"
+                : "verde"
+            }`}
+          >
+            <span className="eq-guia-paso">01 · CALIDAD VS META</span>
+            <h4>
+              {latestPct === null
                 ? "Sin calidad en el período"
-                : `${latestPct}% de clientes satisfechos`
-            }
-            evidence={
-              latestMonth
+                : `${latestPct}% de clientes satisfechos`}
+            </h4>
+            <p>
+              {latestMonth
                 ? `${latestMonth.label} · ${
                     targetPct === null
                       ? "sin meta registrada"
                       : `meta ${targetPct}%`
                   } · ${latestMonth.answered} respuestas calificadas.`
-                : "No hay respuestas calificadas en el rango seleccionado."
-            }
-            action="Ver resultados"
-            onClick={() =>
-              document
-                .getElementById("history-results")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          />
-          <InsightCard
-            label="TENDENCIA"
-            tone={
+                : "No hay respuestas calificadas en el rango seleccionado."}
+            </p>
+            <button
+              type="button"
+              className="eq-guia-link"
+              onClick={() =>
+                document
+                  .getElementById("history-results")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+            >
+              Ver resultados →
+            </button>
+          </article>
+
+          <article
+            className={`eq-guia-card ${
               qualityDelta === null
-                ? "neutral"
+                ? "ambar"
                 : qualityDelta >= 0
-                  ? "positive"
-                  : "critical"
-            }
-            icon={Clock3}
-            title={
-              qualityDelta === null
+                  ? "verde"
+                  : "alerta"
+            }`}
+          >
+            <span className="eq-guia-paso">02 · TENDENCIA MENSUAL</span>
+            <h4>
+              {qualityDelta === null
                 ? "Sin mes anterior comparable"
-                : `${qualityDelta >= 0 ? "+" : ""}${qualityDelta} puntos vs. mes anterior`
-            }
-            evidence={
-              latestPct !== null && previousPct !== null
+                : `${qualityDelta >= 0 ? "+" : ""}${qualityDelta} puntos vs. mes anterior`}
+            </h4>
+            <p>
+              {latestPct !== null && previousPct !== null
                 ? `Pasó de ${previousPct}% a ${latestPct}% entre ${previousMonth?.label} y ${latestMonth?.label}.`
-                : "Se necesitan al menos dos meses con respuestas para medir tendencia."
-            }
-          />
-          <InsightCard
-            label="QUIÉN ATIENDE MÁS"
-            tone={topServer ? "neutral" : "warning"}
-            icon={UserRoundCheck}
-            title={topServer?.[0] || "Sin volumen por mesero"}
-            evidence={
-              topServer
+                : "Se necesitan al menos dos meses con respuestas para medir tendencia."}
+            </p>
+          </article>
+
+          <article className="eq-guia-card verde">
+            <span className="eq-guia-paso">03 · QUIÉN ATIENDE MÁS</span>
+            <h4>{topServer?.[0] || "Sin volumen por mesero"}</h4>
+            <p>
+              {topServer
                 ? `${topServer[1].surveys} encuestas · ${
                     topServer[1].answered
-                      ? Math.round((topServer[1].good / topServer[1].answered) * 100)
+                      ? Math.round(
+                          (topServer[1].good / topServer[1].answered) * 100
+                        )
                       : 0
                   }% positivo.`
-                : "No hay encuestas asociadas a meseros en el período."
-            }
-            action="Ver tabla"
-            onClick={() =>
-              document
-                .getElementById("history-results")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          />
+                : "No hay encuestas asociadas a meseros en el período."}
+            </p>
+            <button
+              type="button"
+              className="eq-guia-link"
+              onClick={() =>
+                document
+                  .getElementById("history-results")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+            >
+              Ver tabla →
+            </button>
+          </article>
         </div>
       </section>
-      <section className="panel team-date-filter target-history-filter">
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">PERÍODO</p>
-            <h3>Elegir fechas</h3>
-            <small className="muted">
-              {plural(rows.length, "grupo equipo/mes visible", "grupos equipo/mes visibles")}.
-            </small>
-          </div>
-        </div>
-        <div className="date-filter-controls">
-          <label>
-            Desde
-            <DatePickerField value={fromDate} onChange={setFromDate} ariaLabel="Fecha desde" />
-          </label>
-          <label>
-            Hasta
-            <DatePickerField value={toDate} onChange={setToDate} ariaLabel="Fecha hasta" />
-          </label>
-          <button onClick={() => setHistoryRange("month")}>Este mes</button>
-          <button onClick={() => setHistoryRange("previous")}>
-            Mes anterior
-          </button>
-          <button onClick={() => setHistoryRange("30d")}>
-            Últimos 30 días
-          </button>
-          <button
-            className="reset-button"
-            onClick={() => setHistoryRange("clear")}
-          >
-            Limpiar
-          </button>
-        </div>
-      </section>
+
       <TargetPerformanceChart rows={rows} />
       <section className="panel admin-table-panel" id="history-results">
         <div className="panel-head">
@@ -11700,6 +11841,12 @@ function TargetHistory({
         )}
       </section>
       <AuditPanel audit={audit.filter(item => item.entity === "metas")} />
+      {historyPdfPreview && (
+        <ExportPreviewModal
+          data={historyPdfPreview}
+          onClose={() => setHistoryPdfPreview(null)}
+        />
+      )}
     </>
   );
 }
