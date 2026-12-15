@@ -4232,6 +4232,8 @@ function BirthdayWorkspace({
   const [templateSaved, setTemplateSaved] = useState(false);
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [editingNoteKey, setEditingNoteKey] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
 
   const campaignByKey = useMemo(
     () => new Map(campaigns.map(campaign => [campaign.clientKey, campaign])),
@@ -4488,6 +4490,7 @@ function BirthdayWorkspace({
       familyName: string;
       familyBirthday: string;
       noRedeemReason: string;
+      notes: string;
       channel: CampaignChannel;
       progressStatus: "pending" | "contacted" | "accepted" | "redeemed" | "rejected" | "noanswer";
     }>
@@ -4519,6 +4522,7 @@ function BirthdayWorkspace({
           patch.familyBirthday ?? campaign?.familyBirthday ?? undefined,
         noRedeemReason:
           patch.noRedeemReason ?? campaign?.noRedeemReason ?? undefined,
+        notes: patch.notes !== undefined ? patch.notes : campaign?.notes ?? undefined,
       },
       {
         onSuccess: () => {
@@ -5017,19 +5021,49 @@ function BirthdayWorkspace({
                   campaign?.nextActionAt &&
                   new Date(campaign.nextActionAt) < todayStart &&
                   row.item.days >= 0;
-                const nextStep = row.redeemed
-                  ? { tone: "verde", text: "Ya celebró en Coronel y usó su promo" }
+                const rec = row.redeemed
+                  ? {
+                      tone: "verde",
+                      what: "Agradecer la visita y pedir reseña",
+                      how: "Escríbele al día siguiente para agradecerle que celebró con Coronel e invitarlo a dejar su opinión.",
+                    }
                   : row.progress === "rejected"
-                    ? { tone: "neutro", text: "Avisó que no podrá venir en esta ocasión" }
+                    ? {
+                        tone: "neutro",
+                        what: "Mantener el vínculo sin presionar",
+                        how: "Agradece su respuesta y déjale abierta la invitación para su próxima visita.",
+                      }
                     : row.noanswer
-                      ? { tone: "ambar", text: "No contestó · prueba por WhatsApp o en otro horario" }
+                      ? {
+                          tone: "ambar",
+                          what: "Reintentar contacto en otro horario",
+                          how: "Envía el saludo por WhatsApp o vuelve a llamar en horario tranquilo (3 p. m. a 5 p. m.).",
+                        }
                       : row.contacted
-                        ? { tone: "verde", text: "Ya saludado · cuando venga, pulsa “Usó su promo”" }
+                        ? {
+                            tone: "verde",
+                            what: "Confirmar mesa y registrar su visita",
+                            how: "Pregúntale hora y cuántas personas vienen; cuando llegue al local, pulsa “Usó su promo”.",
+                          }
                         : item.days === 0
-                          ? { tone: "alerta", text: "Cumple hoy · envíale su WhatsApp ahora" }
+                          ? {
+                              tone: "alerta",
+                              what: "Felicitar hoy mismo antes del turno",
+                              how: `Mándale su saludo por WhatsApp ahora y recuérdale su ${promoteFor(row)} válido hoy.`,
+                            }
                           : item.days > 0 && item.days <= 7
-                            ? { tone: "ambar", text: "Escríbele esta semana para invitarlo a reservar" }
-                            : { tone: "neutro", text: "Programa su saludo unos días antes de su fecha" };
+                            ? {
+                                tone: "ambar",
+                                what: "Invitar a celebrar esta semana",
+                                how: `Escríbele por WhatsApp para que separe mesa con tiempo y aproveche su ${promoteFor(row)}.`,
+                              }
+                            : {
+                                tone: "neutro",
+                                what: "Anticipar su beneficio con calma",
+                                how: `Envía un recordatorio amable 4 a 7 días antes de su fecha ofreciendo su ${promoteFor(row)}.`,
+                              };
+                const customNote = campaign?.notes?.trim() || "";
+                const isEditingNote = editingNoteKey === row.key;
                 return (
                   <article
                     className={`bw-card bw-card-${row.horizon} ${item.days === 0 ? "is-birthday-today" : ""} ${expanded ? "is-expanded" : ""}`}
@@ -5039,6 +5073,27 @@ function BirthdayWorkspace({
                       index={palIndexFor(row.key)}
                       bright={item.days === 0}
                     />
+                    <span className="bw-party-art" aria-hidden="true">
+                      <svg viewBox="0 0 120 90" fill="none">
+                        <path
+                          d="M6 12 Q32 28 62 12 T116 14"
+                          stroke="#d98a1c"
+                          strokeWidth="1.6"
+                          strokeDasharray="3 4"
+                          opacity=".55"
+                        />
+                        <polygon points="22,20 29,21 25,28" fill="#e02f1b" opacity=".55" />
+                        <polygon points="44,21 51,20 48,27" fill="#145c36" opacity=".6" />
+                        <polygon points="68,14 75,16 71,22" fill="#d98a1c" opacity=".7" />
+                        <ellipse cx="94" cy="36" rx="12" ry="15" fill="#145c36" opacity=".2" />
+                        <ellipse cx="78" cy="48" rx="10" ry="12.5" fill="#e02f1b" opacity=".16" />
+                        <path d="M94 51 Q91 66 96 80" stroke="#145c36" strokeWidth="1.2" opacity=".35" />
+                        <path d="M78 61 Q76 72 80 84" stroke="#e02f1b" strokeWidth="1.2" opacity=".28" />
+                        <circle cx="34" cy="48" r="2.2" fill="#d98a1c" opacity=".6" />
+                        <circle cx="56" cy="64" r="2" fill="#145c36" opacity=".4" />
+                        <circle cx="108" cy="64" r="2.4" fill="#d98a1c" opacity=".55" />
+                      </svg>
+                    </span>
                     <div className="bw-card-top">
                       <div className="bw-card-head-row">
                         <button
@@ -5102,9 +5157,69 @@ function BirthdayWorkspace({
                             ? ` · ${campaign.responsible}`
                             : ""}
                         </div>
-                        <span className={`bw-accion-linea ${nextStep.tone}`}>
-                          {nextStep.text}
-                        </span>
+                        <div className={`bw-rec-box ${rec.tone}`}>
+                          <div className="bw-rec-head">
+                            <span>
+                              <b>Qué hacer:</b> {rec.what}
+                            </span>
+                            <button
+                              type="button"
+                              className="bw-rec-edit-btn"
+                              onClick={() => {
+                                if (isEditingNote) {
+                                  setEditingNoteKey(null);
+                                } else {
+                                  setEditingNoteKey(row.key);
+                                  setNoteDraft(customNote || rec.how);
+                                }
+                              }}
+                            >
+                              {isEditingNote ? "Cerrar" : "Editar"}
+                            </button>
+                          </div>
+                          {isEditingNote ? (
+                            <div className="bw-rec-editor">
+                              <textarea
+                                rows={2}
+                                value={noteDraft}
+                                onChange={event => setNoteDraft(event.target.value)}
+                                placeholder="Escribe qué y cómo hacer con este cliente…"
+                              />
+                              <div className="bw-rec-editor-actions">
+                                {customNote && (
+                                  <button
+                                    type="button"
+                                    className="bw-rec-reset"
+                                    onClick={() => {
+                                      persist(row, { notes: "" });
+                                      setEditingNoteKey(null);
+                                    }}
+                                  >
+                                    Usar sugerida
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="bw-rec-save"
+                                  disabled={saveCampaign.isPending}
+                                  onClick={() => {
+                                    persist(row, { notes: noteDraft.trim() });
+                                    setEditingNoteKey(null);
+                                  }}
+                                >
+                                  Guardar
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="bw-rec-how">
+                              <b>Cómo:</b> {customNote || rec.how}
+                              {customNote && (
+                                <em className="bw-rec-badge">Personalizada</em>
+                              )}
+                            </p>
+                          )}
+                        </div>
                         <div className="bw-card-foot">
                           <select
                             className="bw-status-select"
@@ -5941,66 +6056,63 @@ type BirthdayPlaybookStage = {
 const BIRTHDAY_PLAYBOOK: BirthdayPlaybookStage[] = [
   {
     key: "mes",
-    label: "Mes",
-    when: "T-30 a T-21",
-    goal: "Preparar el mes y validar que los datos de contacto sean correctos antes de escribir.",
-    channel: "Interno (revisión en equipo) · sin contacto al cliente todavía",
+    label: "01 · Semanas antes",
+    when: "8 a 30 días antes",
+    goal: "Validar teléfonos y tener claro qué beneficio se ofrecerá antes de empezar.",
+    channel: "Revisión interna rápida (aún no se escribe al cliente)",
     steps: [
-      "Revisar la agenda del mes y detectar cumpleaños con teléfono o fecha incompleta.",
-      "Definir la vigencia del beneficio: día, semana o mes (puede variar por campaña).",
-      "Asignar un responsable para la campaña (la cajera en horario de baja demanda).",
-      "Confirmar qué promoción de cumpleaños está activa y su mensaje.",
+      "Revisa la lista del mes y completa los teléfonos que falten.",
+      "Confirma cuál es el beneficio vigente (postre, descuento o cortesía).",
+      "Asigna quién se encarga de saludar en horas tranquilas (ej. cajera).",
     ],
     example:
-      "Planilla de marzo lista: 14 cumpleaños. Beneficio: postre de cumpleaños, válido la semana del cumpleaños. Responsable: cajera (turno tarde).",
-    avoid: "No contactar al cliente en esta etapa: primero valida datos y evita ofrecer algo que no está disponible.",
+      "Agenda del mes lista: beneficios confirmados y teléfonos completos antes de escribir.",
+    avoid: "No improvisar promociones el mismo día sin validar disponibilidad en cocina o barra.",
   },
   {
     key: "semana",
-    label: "Semana",
-    when: "T-14 y T-7",
-    goal: "Sembrar la expectativa y confirmar si celebrará en salón o pedirá delivery.",
-    channel: "WhatsApp Business (preferido) o WhatsApp personal · llamada si no responde",
+    label: "02 · Esta semana",
+    when: "4 a 7 días antes",
+    goal: "Despertar ilusión y lograr que el cliente separe mesa o planee su pedido.",
+    channel: "WhatsApp (y una llamada corta si no responde en 2 días)",
     steps: [
-      "T-14: enviar un primer mensaje breve, sin pedir nada más que permiso.",
-      "T-7: preguntar salón o delivery, número de personas y horario.",
-      "Registrar la respuesta en el seguimiento (contactado / aceptó / no interesado).",
-      "Si no responde en 48 h, intentar una llamada corta en horario de atención.",
+      "Envía el mensaje amable de WhatsApp directo desde su tarjeta.",
+      "Pregunta si prefiere celebrar en salón o pedir por delivery.",
+      "Marca 'Ya saludado' para no repetirle el mensaje.",
     ],
     example:
-      "Hola {nombre} 👋 En Coronel estamos preparando algo especial para tu cumpleaños del {fecha}. ¿Te gustaría que te reservemos un detalle?",
-    avoid: "No enviar más de un mensaje por semana ni repetir promociones que ya enviaron.",
+      "Hola {nombre}, en Coronel ya nos estamos preparando para tu cumpleaños del {fecha}. Te espera tu {beneficio} para que celebres con nosotros. ¿Separamos mesa?",
+    avoid: "No suenes a anuncio masivo: personaliza con su nombre y plato favorito.",
   },
   {
     key: "dia",
-    label: "Día",
-    when: "T-3, T-1 y el día del cumpleaños",
-    goal: "Confirmar la logística y activar la promoción el mismo día.",
-    channel: "WhatsApp + llamada de confirmación",
+    label: "03 · El mismo día",
+    when: "Hoy o en 1–3 días",
+    goal: "Felicitar con calidez y asegurar que viva una gran experiencia en el local.",
+    channel: "WhatsApp temprano o llamada de confirmación si ya reservó",
     steps: [
-      "T-3: recordar el beneficio y su vigencia; confirmar mesa o pedido.",
-      "T-1: confirmar hora, número de personas y preferencia de plato o torta.",
-      "Día: felicitar, entregar el detalle y registrar si vino o redimió.",
+      "Envía la felicitación de cumpleaños antes del turno fuerte.",
+      "Confirma hora de llegada, número de personas y si habrá torta o plato especial.",
+      "Avisa al equipo de salón cuando llegue para recibirlo con detalle.",
     ],
     example:
-      "¡Feliz cumpleaños, {nombre}! 🎉 Hoy te espera tu {beneficio} en Coronel. ¿Te reservamos mesa para celebrar?",
-    avoid: "No olvides decir la vigencia: el cliente debe saber hasta cuándo puede usar el beneficio.",
+      "¡Feliz cumpleaños, {nombre}! Hoy te espera tu {beneficio} en Coronel para celebrarlo contigo. ¿A qué hora te esperamos?",
+    avoid: "No olvides decir hasta cuándo aplica su cortesía para evitar malentendidos.",
   },
   {
     key: "seguimiento",
-    label: "Seguimiento",
-    when: "T+1, T+3 y T+7",
-    goal: "Agradecer, recuperar a quien no vino y medir el resultado real.",
-    channel: "WhatsApp y llamada",
+    label: "04 · Después del cumple",
+    when: "1 a 7 días después",
+    goal: "Agradecer a quien vino, rescatar a quien no pudo ir y medir cuántas visitas generó.",
+    channel: "WhatsApp y un clic en la tarjeta",
     steps: [
-      "T+1: agradecer la visita y pedir la encuesta (1 minuto).",
-      "T+3: si no vino, ofrecer una segunda oportunidad antes de que venza su beneficio.",
-      "T+7: registrar el resultado (redimido / no redimido) y el motivo.",
-      "Anotar en el comentario del cliente menciones de cumpleaños de familiares (nombre y fecha).",
+      "Si ya vino a celebrar, marca 'Usó su promo' en su tarjeta para contar la visita.",
+      "Si no pudo venir, recuérdale amablemente que aún puede aprovechar la semana.",
+      "Pídele su opinión en 1 minuto para fortalecer la relación.",
     ],
     example:
-      "Gracias por celebrar con nosotros, {nombre} 🎂 ¿Nos cuentas cómo fue tu experiencia? Nos ayuda a atenderte mejor la próxima vez.",
-    avoid: "No cerrar la campaña sin registrar el motivo cuando no se redimió: es el dato que permite mejorar.",
+      "Gracias por celebrar con nosotros, {nombre}. Nos encantó atenderte. ¿Nos cuentas cómo estuvo todo?",
+    avoid: "No dejes cumpleaños sin marcar su resultado final: sin ese cierre no sabes cuántos regresaron.",
   },
 ];
 
@@ -6023,15 +6135,15 @@ function BirthdayPlaybook() {
     <section className={`panel birthday-playbook ${open ? "is-open" : "is-collapsed"}`}>
       <div className="panel-head birthday-playbook-head">
         <div>
-          <p className="eyebrow">PROTOCOLO DE CUMPLEAÑOS</p>
-          <h3>Qué decir en cada momento sin sonar a promoción</h3>
+          <p className="eyebrow">PROTOCOLO DEL EQUIPO</p>
+          <h3>Qué decir y hacer en cada momento</h3>
           <small className="muted">
-            Mes: recordar. Semana: reservar. Día: felicitar. Después: agradecer y
-              registrar si vino.
+            Guía práctica de 4 pasos para que todo el equipo salude, invite y
+            registre visitas con el mismo estándar.
           </small>
         </div>
         <button
-          className="secondary-action"
+          className="bw-playbook-toggle"
           onClick={() => setOpen(value => !value)}
           aria-expanded={open}
         >
@@ -6054,38 +6166,40 @@ function BirthdayPlaybook() {
               </button>
             ))}
           </div>
-          <div className="birthday-playbook-body">
-            <div className="birthday-playbook-col">
-              <p className="eyebrow">OBJETIVO</p>
-              <p>{stage.goal}</p>
-              <p className="eyebrow">CANAL</p>
-              <p>{stage.channel}</p>
-              <p className="eyebrow">NO HACER</p>
-              <p className="birthday-playbook-avoid">{stage.avoid}</p>
-            </div>
-            <div className="birthday-playbook-col">
-              <p className="eyebrow">PASOS</p>
+          <div className="bw-pb-grid">
+            <div className="bw-pb-col">
+              <div className="bw-pb-meta">
+                <span>
+                  <b>Objetivo:</b> {stage.goal}
+                </span>
+                <span>
+                  <b>Canal:</b> {stage.channel}
+                </span>
+              </div>
+              <p className="eyebrow" style={{ marginTop: 14 }}>QUÉ HACER</p>
               <ul className="birthday-playbook-steps">
                 {stage.steps.map(step => (
                   <li key={step}>{step}</li>
                 ))}
               </ul>
+              <p className="bw-pb-avoid">
+                <b>Evita:</b> {stage.avoid}
+              </p>
             </div>
-            <div className="birthday-playbook-col example">
-              <p className="eyebrow">EJEMPLO DE MENSAJE</p>
-              <blockquote>{stage.example}</blockquote>
-              <button className="secondary-action" onClick={copyExample}>
-                {copied ? "✓ Copiado" : "Copiar mensaje"}
+            <div className="bw-pb-col-msg">
+              <div className="bw-tpl-preview" style={{ marginTop: 0 }}>
+                <small>MENSAJE LISTO PARA WHATSAPP</small>
+                <p>{stage.example}</p>
+              </div>
+              <button
+                type="button"
+                className="bw-pb-copy"
+                onClick={copyExample}
+              >
+                {copied ? "Mensaje copiado" : "Copiar mensaje"}
               </button>
             </div>
           </div>
-          <p className="birthday-playbook-note">
-            Canales disponibles: WhatsApp Business, WhatsApp personal, llamada y
-            correo. No hay API de WhatsApp: el mensaje se copia o se abre en
-            wa.me. La vigencia del beneficio puede ser día, semana o mes según la
-            campaña. Aún no hay meta fija: mide cobertura y redención para
-            definirla con datos reales.
-          </p>
         </>
       )}
     </section>
