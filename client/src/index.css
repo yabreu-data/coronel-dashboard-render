@@ -13635,10 +13635,10 @@ html .prio-hero-caja {
 html body .prio-hero-caja h2 {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: clamp(30px, 3.3vw, 44px) !important;
-  font-weight: 800 !important;
-  line-height: 1.05 !important;
-  letter-spacing: -.035em !important;
+  font-size: clamp(24px, 2.4vw, 34px) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -.03em !important;
   color: #ffffff !important;
   text-wrap: balance;
 }
@@ -14276,7 +14276,7 @@ html .prio-banda-caja { padding: 30px 36px; max-width: 600px; }
 html body .prio-banda-caja h3 {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: clamp(24px, 2.7vw, 34px) !important;
+  font-size: clamp(22px, 2.1vw, 28px) !important;
   font-weight: 700 !important;
   line-height: 1.12 !important;
   letter-spacing: -.03em !important;
@@ -14305,7 +14305,7 @@ html .prio-banda-caja p {
     );
   }
   html .prio-hero-caja { padding: 22px 20px 24px; }
-  html body .prio-hero-caja h2 { font-size: 27px !important; }
+  html body .prio-hero-caja h2 { font-size: 24px !important; }
   html .prio-hero-acciones { flex-direction: column; align-items: stretch; }
   html .prio-cta-claro, html .prio-cta-suave { justify-content: center; }
 
@@ -14988,10 +14988,10 @@ html .voz-hero-caja {
 html body .voz-hero-caja h2 {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: clamp(24px, 2.35vw, 34px) !important;
-  font-weight: 800 !important;
-  line-height: 1.08 !important;
-  letter-spacing: -.035em !important;
+  font-size: clamp(24px, 2.4vw, 34px) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -.03em !important;
   color: #ffffff !important;
   text-wrap: balance;
 }

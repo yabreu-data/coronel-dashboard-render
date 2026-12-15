@@ -1972,7 +1972,7 @@ export default function Home() {
               {page === "voice" && (
                 <Voice
                   comments={comments}
-                  reviewRecords={reviewRecords}
+                  records={filtered}
                   positiveHighlights={positiveHighlights}
                   negativeHighlights={negativeHighlights}
                   positive={positive}
@@ -11354,7 +11354,7 @@ function TargetPerformanceChart({
 
 function Voice({
   comments,
-  reviewRecords,
+  records,
   positiveHighlights,
   negativeHighlights,
   positive,
@@ -11368,7 +11368,7 @@ function Voice({
   onOpenClient,
 }: {
   comments: RecordItem[];
-  reviewRecords: RecordItem[];
+  records: RecordItem[];
   positiveHighlights: SentimentHighlight[];
   negativeHighlights: SentimentHighlight[];
   positive: number;
@@ -11386,7 +11386,7 @@ function Voice({
       string,
       { count: number; good: number; answered: number }
     > = {};
-    reviewRecords.forEach(record => {
+    records.forEach(record => {
       const group = productGroupOf(record.dish.trim() || "Sin producto");
       map[group] ??= { count: 0, good: 0, answered: 0 };
       map[group].count += 1;
@@ -11402,7 +11402,7 @@ function Voice({
         score: value.answered ? value.good / value.answered : 0,
       }))
       .sort((a, b) => b.count - a.count);
-  }, [reviewRecords]);
+  }, [records]);
 
   const starClients = useMemo(() => {
     const staffNames = new Set<string>();
@@ -11410,7 +11410,7 @@ function Voice({
       if (item.id) staffNames.add(normalizeText(item.id));
       if (item.name) staffNames.add(normalizeText(item.name));
     });
-    reviewRecords.forEach(record => {
+    records.forEach(record => {
       if (record.registeredBy) {
         staffNames.add(normalizeText(record.registeredBy));
         staffNames.add(normalizeText(displayServer(record.registeredBy)));
@@ -11428,7 +11428,7 @@ function Voice({
       })
       .sort((a, b) => b.count - a.count)
       .slice(0, 4);
-  }, [profiles, serverCatalog, reviewRecords]);
+  }, [profiles, serverCatalog, records]);
 
   const [selected, setSelected] = useState<SentimentHighlight | null>(null);
   const [explorerTab, setExplorerTab] = useState<
@@ -11933,8 +11933,8 @@ function Voice({
                       <b>{group.name}</b>
                       <small>
                         {plural(group.count, "encuesta", "encuestas")} ·{" "}
-                        {reviewRecords.length
-                          ? `${Math.round((group.count / reviewRecords.length) * 100)}% del total`
+                        {records.length
+                          ? `${Math.round((group.count / records.length) * 100)}% del total`
                           : "Sin total"}
                       </small>
                     </div>
@@ -12007,8 +12007,8 @@ function Voice({
       </section>
 
       <div className="dashboard-grid overview-bottom-charts">
-        <SurveyChart records={reviewRecords} />
-        <MonthlyComparison records={reviewRecords} />
+        <SurveyChart records={records} />
+        <MonthlyComparison records={records} />
       </div>
 
       <section className="voz-banda">
