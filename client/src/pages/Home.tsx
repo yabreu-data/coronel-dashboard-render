@@ -11513,11 +11513,31 @@ function Voice({
   const goodPct = Math.round((good / totalScored) * 100);
   const regularPct = Math.round((regular / totalScored) * 100);
   const badPct = Math.max(0, 100 - goodPct - regularPct);
+  const positivePct = Math.round(positive <= 1 ? positive * 100 : positive);
+
+  const profileKeys = useMemo(
+    () => new Set(profiles.map(p => p.key)),
+    [profiles]
+  );
 
   const focusPhrase = useMemo(() => {
-    const topTwo = requestTags.slice(0, 2).map(([tag]) => tag.toLowerCase());
-    if (topTwo.length === 2) return `El ${topTwo[0]} y ${topTwo[1]}`;
-    if (topTwo.length === 1) return `El ${topTwo[0]}`;
+    const articleFor = (rawTag: string) => {
+      const t = rawTag.trim().toLowerCase();
+      if (t === "ambiente") return "el ambiente";
+      if (t === "promos" || t === "promociones") return "las promos";
+      if (t === "tiempo" || t === "espera") return "la espera";
+      if (t === "sabor") return "el sabor";
+      if (t === "papas") return "las papas";
+      if (t === "variedad") return "la variedad";
+      if (t === "sugerencia" || t === "sugerencias") return "las sugerencias";
+      if (t === "servicio" || t === "atencion" || t === "atención") return "el servicio";
+      if (t === "porcion" || t === "porción" || t === "porciones") return "las porciones";
+      return t;
+    };
+    const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+    const topTwo = requestTags.slice(0, 2).map(([tag]) => articleFor(tag));
+    if (topTwo.length === 2) return `${cap(topTwo[0])} y ${topTwo[1]}`;
+    if (topTwo.length === 1) return cap(topTwo[0]);
     return "Los detalles del servicio";
   }, [requestTags]);
 
@@ -11581,11 +11601,11 @@ function Voice({
         <aside className="voz-pulso-card" aria-label="Sentimiento de calidad">
           <span className="voz-pulso-eyebrow">SENTIMIENTO DE CALIDAD</span>
           <div className="voz-pulso-top">
-            <span className="voz-pulso-num num">{positive}%</span>
+            <span className="voz-pulso-num num">{positivePct}%</span>
             <span className="voz-pulso-tag">
-              {positive >= 85
+              {positivePct >= 85
                 ? "Muy positiva"
-                : positive >= 70
+                : positivePct >= 70
                   ? "Positiva"
                   : "Atención"}
             </span>
@@ -11813,6 +11833,7 @@ function Voice({
                 const q = clean(record.quality);
                 const topic = requestTag(record.comment);
                 const cKey = clientKeyOf(record);
+                const hasProfile = Boolean(cKey && profileKeys.has(cKey));
                 return (
                   <article
                     className={`voz-exp-fila ${q === "malo" ? "malo" : q === "regular" ? "regular" : ""}`}
@@ -11836,7 +11857,7 @@ function Voice({
                       </div>
                       <p>“{record.comment}”</p>
                     </div>
-                    {cKey && (
+                    {hasProfile ? (
                       <button
                         type="button"
                         className="voz-exp-ir"
@@ -11844,6 +11865,8 @@ function Voice({
                       >
                         Ver ficha →
                       </button>
+                    ) : (
+                      <span className="voz-et neutro">Sin ficha</span>
                     )}
                   </article>
                 );
@@ -12010,58 +12033,63 @@ function Voice({
         </div>
       </section>
 
-      {selected && (
-        <div className="modal-backdrop" onClick={() => setSelected(null)}>
+      {selected &&
+        createPortal(
           <div
-            className="comment-modal"
-            onClick={event => event.stopPropagation()}
+            className="modal-backdrop voz-modal-backdrop"
+            onClick={() => setSelected(null)}
           >
-            <div className="modal-head">
-              <div>
-                <p className="eyebrow">CONTEXTO DE LA SEÑAL</p>
-                <h3>
-                  Comentarios con <strong>“{selected.word}”</strong>
-                </h3>
-                <p className="muted comment-modal-count">
-                  {selected.count} mención(es) encontrada(s).
-                </p>
+            <div
+              className="comment-modal"
+              onClick={event => event.stopPropagation()}
+            >
+              <div className="modal-head">
+                <div>
+                  <p className="eyebrow">CONTEXTO DE LA SEÑAL</p>
+                  <h3>
+                    Comentarios con <strong>“{selected.word}”</strong>
+                  </h3>
+                  <p className="muted comment-modal-count">
+                    {selected.count} mención(es) encontrada(s).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="icon-button"
+                  onClick={() => setSelected(null)}
+                >
+                  <X size={17} />
+                </button>
               </div>
-              <button
-                type="button"
-                className="icon-button"
-                onClick={() => setSelected(null)}
-              >
-                <X size={17} />
-              </button>
+              <div className="highlight-comments">
+                {selected.comments.map(comment => (
+                  <article key={comment.id}>
+                    <div>
+                      <b>{formatDateTime(comment.timestamp)}</b>
+                      <Pill
+                        tone={
+                          clean(comment.quality) === "malo"
+                            ? "red"
+                            : clean(comment.quality) === "regular"
+                              ? "orange"
+                              : "green"
+                        }
+                      >
+                        {comment.quality || "Sin calidad"}
+                      </Pill>
+                    </div>
+                    <p>“{comment.comment}”</p>
+                    <small>
+                      {comment.clientName || "Cliente sin nombre"} ·{" "}
+                      {comment.dish || "Producto no indicado"}
+                    </small>
+                  </article>
+                ))}
+              </div>
             </div>
-            <div className="highlight-comments">
-              {selected.comments.map(comment => (
-                <article key={comment.id}>
-                  <div>
-                    <b>{formatDateTime(comment.timestamp)}</b>
-                    <Pill
-                      tone={
-                        clean(comment.quality) === "malo"
-                          ? "red"
-                          : clean(comment.quality) === "regular"
-                            ? "orange"
-                            : "green"
-                      }
-                    >
-                      {comment.quality || "Sin calidad"}
-                    </Pill>
-                  </div>
-                  <p>“{comment.comment}”</p>
-                  <small>
-                    {comment.clientName || "Cliente sin nombre"} ·{" "}
-                    {comment.dish || "Producto no indicado"}
-                  </small>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }

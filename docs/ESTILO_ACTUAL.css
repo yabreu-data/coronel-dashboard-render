@@ -14946,12 +14946,12 @@ html .voz-hero {
   overflow: hidden;
   isolation: isolate;
   border-radius: 26px;
-  min-height: 300px;
+  min-height: 260px;
   display: grid;
-  grid-template-columns: 1.45fr .85fr;
+  grid-template-columns: minmax(0, 1.35fr) minmax(270px, 340px);
   align-items: center;
-  gap: 28px;
-  padding: 36px 38px;
+  gap: 24px;
+  padding: 30px 34px;
   box-shadow: var(--v1-sombra);
 }
 
@@ -14962,6 +14962,7 @@ html .voz-hero-fondo {
   height: 100%;
   object-fit: cover;
   z-index: -2;
+  pointer-events: none;
 }
 
 html .voz-hero::after {
@@ -14969,6 +14970,7 @@ html .voz-hero::after {
   position: absolute;
   inset: 0;
   z-index: -1;
+  pointer-events: none;
   background: linear-gradient(
     100deg,
     rgba(6, 26, 13, .96) 0%,
@@ -14977,12 +14979,18 @@ html .voz-hero::after {
   );
 }
 
+html .voz-hero-caja {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
 html body .voz-hero-caja h2 {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: clamp(30px, 3.2vw, 44px) !important;
+  font-size: clamp(24px, 2.35vw, 34px) !important;
   font-weight: 800 !important;
-  line-height: 1.05 !important;
+  line-height: 1.08 !important;
   letter-spacing: -.035em !important;
   color: #ffffff !important;
   text-wrap: balance;
@@ -15055,7 +15063,10 @@ html .voz-cta-suave:hover { background: rgba(255, 255, 255, .24); }
 
 /* Tarjeta de pulso de vidrio en el hero */
 html .voz-pulso-card {
-  padding: 22px 24px;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 20px 22px;
   border-radius: 20px;
   background: rgba(7, 29, 17, .74);
   backdrop-filter: blur(14px);
@@ -15082,7 +15093,7 @@ html .voz-pulso-top {
 
 html .voz-pulso-num {
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: 54px !important;
+  font-size: 42px !important;
   font-weight: 800 !important;
   line-height: .95 !important;
   letter-spacing: -.04em !important;
@@ -15147,7 +15158,7 @@ html .voz-sec-cab {
 html body .voz-sec-cab h3 {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: 24px !important;
+  font-size: 20px !important;
   font-weight: 700 !important;
   letter-spacing: -.03em !important;
   color: var(--ink) !important;
@@ -15244,9 +15255,9 @@ html .voz-duelo-badge-dark {
 html .voz-duelo-cita {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: 21px !important;
+  font-size: 18px !important;
   font-weight: 700 !important;
-  line-height: 1.25 !important;
+  line-height: 1.3 !important;
   letter-spacing: -.02em !important;
   color: #ffffff !important;
 }
@@ -15558,7 +15569,7 @@ html .voz-bloque-tit {
 html body .voz-bloque-tit h4 {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: 18px !important;
+  font-size: 16.5px !important;
   font-weight: 700 !important;
   letter-spacing: -.02em !important;
   color: var(--ink) !important;
@@ -15658,6 +15669,7 @@ html .voz-banda-fondo {
   height: 100%;
   object-fit: cover;
   z-index: -2;
+  pointer-events: none;
 }
 
 html .voz-banda::after {
@@ -15665,6 +15677,7 @@ html .voz-banda::after {
   position: absolute;
   inset: 0;
   z-index: -1;
+  pointer-events: none;
   background: linear-gradient(
     90deg,
     rgba(7, 32, 15, .97) 0%,
@@ -15673,12 +15686,18 @@ html .voz-banda::after {
   );
 }
 
-html .voz-banda-caja { padding: 30px 36px; max-width: 600px; }
+html .voz-banda-caja {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 30px 36px;
+  max-width: 600px;
+}
 
 html body .voz-banda-caja h3 {
   margin: 0 !important;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
-  font-size: clamp(24px, 2.7vw, 34px) !important;
+  font-size: clamp(22px, 2.1vw, 28px) !important;
   font-weight: 700 !important;
   line-height: 1.12 !important;
   letter-spacing: -.03em !important;
@@ -15711,11 +15730,11 @@ html .voz-banda-caja p {
       rgba(6, 26, 13, .97) 100%
     );
   }
-  html body .voz-hero-caja h2 { font-size: 27px !important; }
+  html body .voz-hero-caja h2 { font-size: 24px !important; }
   html .voz-hero-acciones { flex-direction: column; align-items: stretch; }
   html .voz-cta-claro, html .voz-cta-suave { justify-content: center; }
   html .voz-pulso-card { padding: 18px; }
-  html .voz-pulso-num { font-size: 42px !important; }
+  html .voz-pulso-num { font-size: 38px !important; }
 
   html .voz-sec-cab { flex-wrap: wrap; gap: 6px; }
   html body .voz-sec-cab h3 { font-size: 20px !important; }
@@ -15735,5 +15754,8 @@ html .voz-banda-caja p {
 
   html .voz-banda { border-radius: 22px; min-height: 0; }
   html .voz-banda-caja { padding: 22px 20px; }
-  html body .voz-banda-caja h3 { font-size: 23px !important; }
+  html body .voz-banda-caja h3 { font-size: 21px !important; }
 }
+
+html .voz-modal-backdrop { z-index: 140 !important; }
+html .client-sheet-backdrop { z-index: 130 !important; }
