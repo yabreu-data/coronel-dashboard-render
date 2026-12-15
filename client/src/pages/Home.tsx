@@ -9192,6 +9192,22 @@ function CallLogForm({
     .sort(
       (a, b) => new Date(b.callDate).getTime() - new Date(a.callDate).getTime()
     );
+  const initials =
+    profile.name
+      .split(" ")
+      .slice(0, 2)
+      .map(part => part.charAt(0))
+      .join("")
+      .toUpperCase() || "?";
+  const isRisk = profile.segment === "En riesgo";
+  const outcomes = [
+    "Contactado",
+    "Promoción aceptada",
+    "Pidió devolución de llamada",
+    "No contestó",
+    "Número inválido",
+  ] as const;
+
   return createPortal(
     <div
       className="modal-backdrop call-modal-backdrop"
@@ -9201,188 +9217,250 @@ function CallLogForm({
       }}
     >
       <div
-        className="call-modal"
+        className="call-modal call-modal-v2"
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Registrar llamada"
         onClick={event => event.stopPropagation()}
       >
-        <div className="modal-head">
-          <div>
-            <p className="eyebrow">SEGUIMIENTO DE CONTACTO</p>
-            <h3>{profile.name}</h3>
-            <p className="muted">
-              {profile.phone ? (
-                <a className="call-phone-link" href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`}>
-                  ☎ {profile.phone}
-                </a>
-              ) : (
-                "Sin teléfono"
-              )}{" "}
-              · {segmentLabelFor(profile.segment)} · {profile.count} encuesta(s)
-            </p>
-            {campaignStage && (
-              <small className="campaign-context-note">
-                Campaña: {campaignStage} · Canal: {campaignChannel || "llamada"}
-              </small>
-            )}
+        <div className="cm-head">
+          <div className="cm-head-left">
+            <span className={`cm-avatar ${isRisk ? "riesgo" : ""}`}>
+              {initials}
+            </span>
+            <div className="cm-head-meta">
+              <p className="cm-eyebrow">SEGUIMIENTO DE CONTACTO</p>
+              <h3>{profile.name}</h3>
+              <div className="cm-sub">
+                {profile.phone ? (
+                  <a
+                    className="cm-phone"
+                    href={`tel:${profile.phone.replace(/[^\d+]/g, "")}`}
+                  >
+                    <Phone size={13} /> {profile.phone}
+                  </a>
+                ) : (
+                  <span>Sin teléfono</span>
+                )}
+                <span className={`cm-seg ${isRisk ? "riesgo" : ""}`}>
+                  {segmentLabelFor(profile.segment)}
+                </span>
+                <span className="cm-encuestas">
+                  {plural(profile.count, "encuesta", "encuestas")}
+                </span>
+              </div>
+              {campaignStage && (
+                <small className="cm-campaign">
+                  Campaña: {campaignStage} · Canal: {campaignChannel || "llamada"}
+                </small>
+              )}
+            </div>
           </div>
-          <button className="icon-button" onClick={onClose}>
-            <X size={17} />
+          <button
+            type="button"
+            className="cm-close"
+            onClick={onClose}
+            aria-label="Cerrar"
+          >
+            <X size={16} />
           </button>
         </div>
+
         {clientLogs.length > 0 && (
-          <section className="call-history-in-modal">
-            <div className="call-history-modal-head">
-              <b>Historial de llamadas</b>
-              <span>{plural(clientLogs.length, "registro", "registros")}</span>
-            </div>
-            {clientLogs.slice(0, 5).map(log => (
-              <article key={log.id}>
-                <div>
-                  <strong>{formatDateTime(log.callDate)}</strong>
-                  <span>{log.outcome}</span>
-                </div>
-                <p>
-                  {log.promotion || "Sin promoción"} ·{" "}
-                  {log.recoveryResult || "Sin resultado"}
-                </p>
-                <small>
-                  {log.nextCallDate
-                    ? `Próxima: ${formatDateTime(log.nextCallDate)}`
-                    : "Sin próxima llamada"}{" "}
-                  · Responsable: {log.assignedTo || "Sin asignar"}
-                </small>
-              </article>
-            ))}
-          </section>
-        )}
-        <label>
-          Fecha y hora
-          <input
-            type="datetime-local"
-            value={callDate}
-            onChange={e => setCallDate(e.target.value)}
-          />
-        </label>
-        <label>
-          Resultado de la llamada
-          <select value={outcome} onChange={e => setOutcome(e.target.value)}>
-            <option>Contactado</option>
-            <option>No contestó</option>
-            <option>Pidió devolución de llamada</option>
-            <option>Número inválido</option>
-            <option>Promoción aceptada</option>
-          </select>
-        </label>
-        <label>
-          Promoción ofrecida
-          <select
-            value={promotion}
-            onChange={e => setPromotion(e.target.value)}
-          >
-            {options.map(item => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-        </label>
-        <label className="checkbox-field">
-          <input
-            type="checkbox"
-            checked={promotionRedeemed}
-            onChange={e => setPromotionRedeemed(e.target.checked)}
-          />
-          <span>Promoción redimida</span>
-        </label>
-        <label>
-          Motivo / resultado del seguimiento
-          <select
-            value={recoveryResult}
-            onChange={e => setRecoveryResult(e.target.value)}
-          >
-            <option>Pendiente</option>
-            <option>Cliente recuperado</option>
-            <option>Cliente no recuperado</option>
-            <option>Promoción aceptada</option>
-            <option>Por cumpleaños</option>
-            <option>Premio por cliente fiel</option>
-            <option>No aplica</option>
-          </select>
-        </label>
-        <label>
-          Fecha de próxima llamada
-          <input
-            type="datetime-local"
-            value={nextCallDate}
-            onChange={e => setNextCallDate(e.target.value)}
-          />
-          <small className="field-hint">
-            Al elegir una fecha se creará una tarea de seguimiento
-            automáticamente.
-          </small>
-        </label>
-        <label>
-          Responsable de la próxima acción
-          <select
-            value={assignedTo}
-            onChange={e => setAssignedTo(e.target.value)}
-          >
-            <option value="">Sin encargado</option>
-            {(responsibleQuery.data ?? [])
-              .filter(user => user.active)
-              .map(user => (
-                <option key={user.id} value={user.name}>
-                  {user.name}
-                </option>
+          <details className="cm-history">
+            <summary>
+              <span>
+                Historial anterior ·{" "}
+                {plural(clientLogs.length, "llamada", "llamadas")}
+              </span>
+              <ChevronDown size={14} className="cm-chev" />
+            </summary>
+            <div className="cm-history-list">
+              {clientLogs.slice(0, 5).map(log => (
+                <article className="cm-history-item" key={log.id}>
+                  <div className="cm-history-top">
+                    <strong>{formatDateTime(log.callDate)}</strong>
+                    <span className="cm-history-outcome">{log.outcome}</span>
+                  </div>
+                  <p>
+                    {log.promotion || "Sin promoción"} ·{" "}
+                    {log.recoveryResult || "Sin resultado"}
+                  </p>
+                  <small>
+                    {log.nextCallDate
+                      ? `Próxima: ${formatDateTime(log.nextCallDate)}`
+                      : "Sin próxima llamada"}{" "}
+                    · Responsable: {log.assignedTo || "Sin asignar"}
+                  </small>
+                </article>
               ))}
-          </select>
-        </label>
-        <label>
-          Notas
-          <textarea
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            placeholder="Qué comentó el cliente y próximo paso…"
-          />
-        </label>
-        {resolvesPriority && (
-          <p className="call-priority-note">
-            ✓ Al guardar, la prioridad de este cliente se marcará como resuelta.
-          </p>
+            </div>
+          </details>
         )}
-        <div className="modal-actions">
-          <Button variant="outline" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            disabled={create.isPending}
-            onClick={() =>
-              create.mutate({
-                clientKey: profile.key,
-                clientName: profile.name,
-                phone: profile.phone,
-                callDate,
-                outcome,
-                promotion,
-                promotionRedeemed,
-                campaignStage,
-                campaignChannel,
-                nextCallDate: nextCallDate || undefined,
-                recoveryResult,
-                assignedTo: assignedTo || undefined,
-                notes,
-                resolvePriorityKey: resolvesPriority ? priorityKey : undefined,
-              })
-            }
-          >
-            {create.isPending ? "Guardando…" : "Guardar seguimiento"}
-          </Button>
+
+        <div className="cm-body">
+          <div className="cm-outcomes-block">
+            <span className="cm-label">¿Qué pasó en la llamada?</span>
+            <div
+              className="cm-outcomes"
+              role="group"
+              aria-label="Resultado de la llamada"
+            >
+              {outcomes.map(item => {
+                const isNegative = /no contest|inválid/i.test(item);
+                const active = outcome === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-pressed={active}
+                    className={`cm-pill ${active ? "activo" : ""} ${active && isNegative ? "negativo" : ""}`}
+                    onClick={() => setOutcome(item)}
+                  >
+                    {item}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="cm-grid">
+            <label className="cm-field">
+              <span>Fecha y hora</span>
+              <input
+                type="datetime-local"
+                value={callDate}
+                onChange={e => setCallDate(e.target.value)}
+              />
+            </label>
+            <label className="cm-field">
+              <span>Motivo / resultado del seguimiento</span>
+              <select
+                value={recoveryResult}
+                onChange={e => setRecoveryResult(e.target.value)}
+              >
+                <option>Pendiente</option>
+                <option>Cliente recuperado</option>
+                <option>Cliente no recuperado</option>
+                <option>Promoción aceptada</option>
+                <option>Por cumpleaños</option>
+                <option>Premio por cliente fiel</option>
+                <option>No aplica</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="cm-promo-row">
+            <label className="cm-field">
+              <span>Promoción ofrecida</span>
+              <select
+                value={promotion}
+                onChange={e => setPromotion(e.target.value)}
+              >
+                {options.map(item => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label className={`cm-check ${promotionRedeemed ? "activo" : ""}`}>
+              <input
+                type="checkbox"
+                checked={promotionRedeemed}
+                onChange={e => setPromotionRedeemed(e.target.checked)}
+              />
+              <span>Promoción redimida</span>
+            </label>
+          </div>
+
+          <div className="cm-followup">
+            <span className="cm-followup-title">Próxima llamada (opcional)</span>
+            <div className="cm-grid">
+              <label className="cm-field">
+                <span>Fecha de próxima llamada</span>
+                <input
+                  type="datetime-local"
+                  value={nextCallDate}
+                  onChange={e => setNextCallDate(e.target.value)}
+                />
+              </label>
+              <label className="cm-field">
+                <span>Responsable</span>
+                <select
+                  value={assignedTo}
+                  onChange={e => setAssignedTo(e.target.value)}
+                >
+                  <option value="">Sin encargado</option>
+                  {(responsibleQuery.data ?? [])
+                    .filter(user => user.active)
+                    .map(user => (
+                      <option key={user.id} value={user.name}>
+                        {user.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </div>
+            <small className="cm-hint">
+              Al elegir una fecha se crea una tarea de seguimiento
+              automáticamente.
+            </small>
+          </div>
+
+          <label className="cm-field">
+            <span>Notas</span>
+            <textarea
+              rows={3}
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              placeholder="Qué comentó el cliente y próximo paso…"
+            />
+          </label>
+
+          {resolvesPriority && (
+            <p className="cm-priority-ok">
+              ✓ Al guardar, la prioridad de este cliente se marcará como
+              resuelta.
+            </p>
+          )}
+
+          {create.error && (
+            <p className="form-error">{create.error.message}</p>
+          )}
+
+          <div className="cm-actions">
+            <button type="button" className="cm-btn-sec" onClick={onClose}>
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="cm-btn-pri"
+              disabled={create.isPending}
+              onClick={() =>
+                create.mutate({
+                  clientKey: profile.key,
+                  clientName: profile.name,
+                  phone: profile.phone,
+                  callDate,
+                  outcome,
+                  promotion,
+                  promotionRedeemed,
+                  campaignStage,
+                  campaignChannel,
+                  nextCallDate: nextCallDate || undefined,
+                  recoveryResult,
+                  assignedTo: assignedTo || undefined,
+                  notes,
+                  resolvePriorityKey: resolvesPriority ? priorityKey : undefined,
+                })
+              }
+            >
+              {create.isPending ? "Guardando…" : "Guardar seguimiento"}
+            </button>
+          </div>
         </div>
-        {create.error && <p className="form-error">{create.error.message}</p>}
       </div>
-    </div>
-    ,
+    </div>,
     document.body
   );
 }

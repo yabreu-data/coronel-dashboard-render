@@ -13639,13 +13639,14 @@ html .prio-hero-caja h2 {
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -.035em;
-  color: #ffffff;
+  color: #ffffff !important;
   text-wrap: balance;
 }
 
-html .prio-hero-caja h2 .titular-suave { color: #d7e9de; }
+html .prio-hero-caja h2 .titular-suave { color: #d7e9de !important; }
 
 html .prio-hero-caja h2 .prio-problema {
+  color: #ffffff !important;
   text-decoration: underline;
   text-decoration-thickness: 3px;
   text-decoration-color: #ff8f7a;
@@ -13657,10 +13658,10 @@ html .prio-hero-caja p {
   max-width: 560px;
   font-size: 14px;
   line-height: 1.7;
-  color: rgba(255, 255, 255, .88);
+  color: rgba(255, 255, 255, .90) !important;
 }
 
-html .prio-hero-caja p b { color: #ffffff; font-weight: 700; }
+html .prio-hero-caja p b { color: #ffffff !important; font-weight: 700; }
 
 html .prio-hero-acciones {
   display: flex;
@@ -14279,17 +14280,17 @@ html .prio-banda-caja h3 {
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -.03em;
-  color: #ffffff;
+  color: #ffffff !important;
   text-wrap: balance;
 }
 
-html .prio-banda-caja h3 .titular-suave { color: #d7e9de; }
+html .prio-banda-caja h3 .titular-suave { color: #d7e9de !important; }
 
 html .prio-banda-caja p {
   margin: 12px 0 20px;
   font-size: 13px;
   line-height: 1.65;
-  color: rgba(255, 255, 255, .84);
+  color: rgba(255, 255, 255, .88) !important;
   max-width: 440px;
 }
 
@@ -14338,4 +14339,395 @@ html .prio-banda-caja p {
   html .prio-banda { border-radius: 22px; min-height: 0; }
   html .prio-banda-caja { padding: 22px 20px; }
   html .prio-banda-caja h3 { font-size: 22px; }
+}
+
+/* ============================================================
+   FICHA DE LLAMADA / SEGUIMIENTO · v2
+   ============================================================ */
+html .call-modal.call-modal-v2 {
+  width: min(640px, calc(100vw - 24px)) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: calc(100vh - 32px) !important;
+  overflow-y: auto !important;
+  padding: 24px 26px !important;
+  border-radius: 22px !important;
+  background: #ffffff !important;
+  border: 1px solid var(--v1-linea) !important;
+  box-shadow: var(--v1-sombra) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  color: var(--ink) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid var(--v1-linea) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-head-left {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+}
+
+html .call-modal.call-modal-v2 .cm-avatar {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  background: #e7f2ea !important;
+  color: var(--v1-verde) !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+html .call-modal.call-modal-v2 .cm-avatar.riesgo {
+  background: #fdeeeb !important;
+  color: #b32412 !important;
+}
+
+html .call-modal.call-modal-v2 .cm-head-meta { min-width: 0 !important; }
+
+html .call-modal.call-modal-v2 .cm-eyebrow {
+  margin: 0 !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: .1em !important;
+  color: var(--v1-verde) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-head h3 {
+  margin: 2px 0 0 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.025em !important;
+  color: var(--ink) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-sub {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 6px !important;
+  font-size: 12.5px !important;
+  color: var(--muted) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-phone {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-weight: 700 !important;
+  color: var(--v1-verde) !important;
+  text-decoration: none !important;
+}
+
+html .call-modal.call-modal-v2 .cm-seg {
+  padding: 2px 9px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  background: #eef1ee !important;
+  color: var(--muted) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-seg.riesgo {
+  background: #fdeeeb !important;
+  color: #b32412 !important;
+}
+
+html .call-modal.call-modal-v2 .cm-campaign {
+  display: block !important;
+  margin-top: 5px !important;
+  font-size: 11.5px !important;
+  color: var(--muted) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-close {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: #ffffff !important;
+  color: var(--muted) !important;
+  display: grid !important;
+  place-items: center !important;
+  cursor: pointer !important;
+}
+
+html .call-modal.call-modal-v2 .cm-close:hover {
+  background: #f1f8f3 !important;
+  color: var(--v1-verde) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-history {
+  border: 1px solid var(--v1-linea) !important;
+  border-radius: 14px !important;
+  background: var(--v1-crema) !important;
+  padding: 10px 14px !important;
+}
+
+html .call-modal.call-modal-v2 .cm-history > summary {
+  list-style: none !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--v1-verde) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-history > summary::-webkit-details-marker { display: none !important; }
+html .call-modal.call-modal-v2 .cm-history[open] .cm-chev { transform: rotate(180deg); }
+
+html .call-modal.call-modal-v2 .cm-history-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  margin-top: 10px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid var(--v1-linea) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-history-item {
+  font-size: 12px !important;
+  color: var(--muted) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-history-top {
+  display: flex !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  color: var(--ink) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-history-outcome {
+  font-weight: 700 !important;
+  color: var(--v1-verde) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-history-item p { margin: 2px 0 !important; }
+html .call-modal.call-modal-v2 .cm-history-item small { font-size: 11px !important; color: var(--muted) !important; }
+
+html .call-modal.call-modal-v2 .cm-body {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+
+html .call-modal.call-modal-v2 .cm-label,
+html .call-modal.call-modal-v2 .cm-field > span {
+  display: block !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--muted) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-outcomes-block {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+}
+
+html .call-modal.call-modal-v2 .cm-outcomes {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+}
+
+html .call-modal.call-modal-v2 .cm-pill {
+  padding: 8px 13px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: #ffffff !important;
+  color: var(--muted) !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: background .15s ease, color .15s ease, border-color .15s ease !important;
+}
+
+html .call-modal.call-modal-v2 .cm-pill:hover {
+  background: #f1f8f3 !important;
+  color: var(--v1-verde) !important;
+  border-color: #cfe3d6 !important;
+}
+
+html .call-modal.call-modal-v2 .cm-pill.activo {
+  background: var(--v1-verde) !important;
+  border-color: var(--v1-verde) !important;
+  color: #ffffff !important;
+}
+
+html .call-modal.call-modal-v2 .cm-pill.activo.negativo {
+  background: #b32412 !important;
+  border-color: #b32412 !important;
+  color: #ffffff !important;
+}
+
+html .call-modal.call-modal-v2 .cm-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 12px !important;
+}
+
+html .call-modal.call-modal-v2 .cm-field {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  margin: 0 !important;
+}
+
+html .call-modal.call-modal-v2 input:not([type="checkbox"]),
+html .call-modal.call-modal-v2 select,
+html .call-modal.call-modal-v2 textarea {
+  width: 100% !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: #ffffff !important;
+  color: var(--ink) !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+}
+
+html .call-modal.call-modal-v2 input:not([type="checkbox"]):focus,
+html .call-modal.call-modal-v2 select:focus,
+html .call-modal.call-modal-v2 textarea:focus {
+  outline: none !important;
+  border-color: var(--v1-verde-600) !important;
+  box-shadow: 0 0 0 3px #e7f2ea !important;
+}
+
+html .call-modal.call-modal-v2 .cm-promo-row {
+  display: grid !important;
+  grid-template-columns: 1fr auto !important;
+  align-items: end !important;
+  gap: 12px !important;
+}
+
+html .call-modal.call-modal-v2 .cm-check {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: var(--v1-crema) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--muted) !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+
+html .call-modal.call-modal-v2 .cm-check.activo {
+  background: #e7f2ea !important;
+  border-color: #cfe3d6 !important;
+  color: var(--v1-verde) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-check input[type="checkbox"] {
+  width: 15px !important;
+  height: 15px !important;
+  accent-color: var(--v1-verde) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-followup {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 14px 16px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: var(--v1-crema) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-followup-title {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: var(--ink) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-hint {
+  font-size: 11.5px !important;
+  color: var(--muted) !important;
+  line-height: 1.4 !important;
+}
+
+html .call-modal.call-modal-v2 .cm-priority-ok {
+  margin: 0 !important;
+  padding: 10px 13px !important;
+  border-radius: 12px !important;
+  background: #e7f2ea !important;
+  border: 1px solid #cfe3d6 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: var(--v1-verde) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  padding-top: 6px !important;
+  border-top: 1px solid var(--v1-linea) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-btn-sec {
+  padding: 10px 18px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: #ffffff !important;
+  color: var(--muted) !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+html .call-modal.call-modal-v2 .cm-btn-sec:hover {
+  background: #f1f8f3 !important;
+  color: var(--v1-verde) !important;
+}
+
+html .call-modal.call-modal-v2 .cm-btn-pri {
+  padding: 10px 20px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--v1-verde) !important;
+  color: #ffffff !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+
+html .call-modal.call-modal-v2 .cm-btn-pri:hover { background: var(--v1-verde-600) !important; }
+html .call-modal.call-modal-v2 .cm-btn-pri:disabled { opacity: .6 !important; cursor: not-allowed !important; }
+
+@media (max-width: 680px) {
+  html .call-modal.call-modal-v2 { padding: 18px 16px !important; gap: 13px !important; }
+  html .call-modal.call-modal-v2 .cm-grid,
+  html .call-modal.call-modal-v2 .cm-promo-row { grid-template-columns: 1fr !important; }
+  html .call-modal.call-modal-v2 .cm-actions { flex-direction: column-reverse !important; }
+  html .call-modal.call-modal-v2 .cm-btn-sec,
+  html .call-modal.call-modal-v2 .cm-btn-pri { width: 100% !important; text-align: center !important; }
 }
