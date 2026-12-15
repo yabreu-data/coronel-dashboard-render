@@ -15759,3 +15759,8 @@ html .voz-banda-caja p {
 
 html .voz-modal-backdrop { z-index: 140 !important; }
 html .client-sheet-backdrop { z-index: 130 !important; }
+
+html .legend-dot.salon,
+html .chart-bars .bar-salon { background: #145c36 !important; }
+html .legend-dot.delivery,
+html .chart-bars .bar-delivery { background: #e02f1b !important; }
