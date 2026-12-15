@@ -1070,6 +1070,7 @@ export default function Home() {
   const serverCatalog = (data?.serverCatalog ?? []) as ServerCatalogItem[];
   const filtered = useMemo(() => {
     const query = normalizeText(search);
+    const effectiveScope: SearchScope = page === "team" ? "servers" : searchScope;
     return records.filter(r => {
       const qualityMatch =
         qualityFilter === "Todos" || clean(r.quality) === clean(qualityFilter);
@@ -1077,20 +1078,31 @@ export default function Home() {
       if (!query) return true;
       const clientText = normalizeText(`${r.clientName} ${r.phone}`);
       const commentText = normalizeText(`${r.comment} ${r.dish}`);
-      const catalogName =
-        serverCatalog.find(
-          item => normalizeText(item.id) === normalizeText(r.registeredBy)
-        )?.name || "";
-      const serverText = normalizeText(`${r.registeredBy} ${catalogName}`);
-      return searchScope === "clients"
+      const serverKey = normalizeText(r.registeredBy).replace(/[^a-z0-9]/g, "");
+      const displayName = displayServer(r.registeredBy);
+      const displayKey = normalizeText(displayName).replace(/[^a-z0-9]/g, "");
+      const catalogMatch = serverCatalog.find(item => {
+        const idKey = normalizeText(item.id).replace(/[^a-z0-9]/g, "");
+        const nameKey = normalizeText(item.name).replace(/[^a-z0-9]/g, "");
+        return (
+          idKey === serverKey ||
+          nameKey === serverKey ||
+          idKey === displayKey ||
+          nameKey === displayKey
+        );
+      });
+      const serverText = normalizeText(
+        `${r.registeredBy} ${displayName} ${catalogMatch?.id || ""} ${catalogMatch?.name || ""}`
+      );
+      return effectiveScope === "clients"
         ? clientText.includes(query)
-        : searchScope === "comments"
+        : effectiveScope === "comments"
           ? commentText.includes(query)
-          : searchScope === "servers"
+          : effectiveScope === "servers"
             ? serverText.includes(query)
             : `${clientText} ${commentText} ${serverText}`.includes(query);
     });
-  }, [records, qualityFilter, search, searchScope, serverCatalog]);
+  }, [records, qualityFilter, search, searchScope, serverCatalog, page]);
   const answered = filtered.filter(r => hasScoredQuality(r.quality));
   const good = answered.filter(r => clean(r.quality) === "bueno").length;
   const regular = answered.filter(r => clean(r.quality) === "regular").length;
@@ -1857,6 +1869,7 @@ export default function Home() {
               qualityFilter={qualityFilter}
               setQualityFilter={setQualityFilter}
               resultCount={filtered.length}
+              teamOnly={page === "team"}
               onReset={() => {
                 setSearch("");
                 setSearchScope("all");
@@ -3711,6 +3724,7 @@ function FilterBar({
   qualityFilter,
   setQualityFilter,
   resultCount,
+  teamOnly = false,
   onReset,
   onCsv,
   onPdf,
@@ -3722,6 +3736,7 @@ function FilterBar({
   qualityFilter: string;
   setQualityFilter: (v: string) => void;
   resultCount: number;
+  teamOnly?: boolean;
   onReset: () => void;
   onCsv: () => void;
   onPdf: () => void;
@@ -3739,27 +3754,40 @@ function FilterBar({
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Buscar cliente, teléfono o comentario…"
+          placeholder={
+            teamOnly
+              ? "Buscar personal o mesero…"
+              : "Buscar cliente, teléfono o comentario…"
+          }
         />
       </div>
       {search && (
         <div className="search-result-scopes">
-          <label>
-            Buscar en
-            <select
-              value={searchScope}
-              onChange={e => setSearchScope(e.target.value as SearchScope)}
-            >
-              {scopes.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <b>
-              {resultCount} resultado{resultCount === 1 ? "" : "s"}
-            </b>
-          </label>
+          {teamOnly ? (
+            <label>
+              <span>Personal</span>
+              <b>
+                {resultCount} resultado{resultCount === 1 ? "" : "s"}
+              </b>
+            </label>
+          ) : (
+            <label>
+              Buscar en
+              <select
+                value={searchScope}
+                onChange={e => setSearchScope(e.target.value as SearchScope)}
+              >
+                {scopes.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <b>
+                {resultCount} resultado{resultCount === 1 ? "" : "s"}
+              </b>
+            </label>
+          )}
         </div>
       )}
       <label className="filter-select-wrap">
