@@ -13,6 +13,7 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Wallet,
   X,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -981,6 +982,11 @@ export default function QuotesWorkspace({
     clientName: string;
     phone: string;
     message: string;
+  } | null>(null);
+  const [paymentModalQuote, setPaymentModalQuote] = useState<{
+    row: EventQuoteRow;
+    addAmountSoles: string;
+    markReserved: boolean;
   } | null>(null);
   const [pdfPreview, setPdfPreview] = useState<{
     title: string;
@@ -2150,6 +2156,27 @@ export default function QuotesWorkspace({
                           <button
                             type="button"
                             className="promo-btn-sec"
+                            onClick={() => {
+                              const rem = Math.max(
+                                0,
+                                row.totalCents - row.advanceCents
+                              );
+                              setPaymentModalQuote({
+                                row,
+                                addAmountSoles:
+                                  row.advanceCents === 0 && rem > 0
+                                    ? centsToInput(Math.round(rem * 0.5))
+                                    : centsToInput(rem),
+                                markReserved: true,
+                              });
+                            }}
+                            title="Registrar pago o abono"
+                          >
+                            <Wallet size={13} /> Abono
+                          </button>
+                          <button
+                            type="button"
+                            className="promo-btn-sec"
                             onClick={() =>
                               void runSafePdf("Vista previa · Presupuesto", () =>
                                 generateBudgetPdf({
@@ -2658,6 +2685,235 @@ export default function QuotesWorkspace({
                   Copiar texto
                 </button>
               </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {paymentModalQuote &&
+        createPortal(
+          <div
+            className="bw-modal-backdrop"
+            onClick={() => setPaymentModalQuote(null)}
+          >
+            <div
+              className="bw-modal quotes-wa-modal"
+              onClick={event => event.stopPropagation()}
+            >
+              {(() => {
+                const { row, addAmountSoles, markReserved } = paymentModalQuote;
+                const addCents = solesToCents(addAmountSoles);
+                const currentRemaining = Math.max(
+                  0,
+                  row.totalCents - row.advanceCents
+                );
+                const newAdvanceCents = Math.min(
+                  row.totalCents,
+                  row.advanceCents + addCents
+                );
+                const newRemaining = Math.max(
+                  0,
+                  row.totalCents - newAdvanceCents
+                );
+                const savePayment = async (openFichaAfter: boolean) => {
+                  const nextStatus: EventQuoteRow["status"] =
+                    markReserved && row.status !== "cancelado"
+                      ? "reservado"
+                      : row.status;
+                  await updateQuoteMut.mutateAsync({
+                    id: row.id,
+                    clientName: row.clientName,
+                    phone: row.phone,
+                    eventDate: row.eventDate,
+                    eventTime: row.eventTime,
+                    modality: row.modality,
+                    zone: row.zone,
+                    address: row.address,
+                    chairCount: row.chairCount,
+                    stayDuration: row.stayDuration,
+                    itemsJson: row.itemsJson,
+                    localRentalCents: row.localRentalCents,
+                    courtesyText: row.courtesyText,
+                    advanceCents: newAdvanceCents,
+                    totalCents: row.totalCents,
+                    considerationsText: row.considerationsText,
+                    status: nextStatus,
+                  });
+                  setPaymentModalQuote(null);
+                  showTempNotice("✓ Pago / abono registrado.");
+                  if (openFichaAfter) {
+                    const rowItems = parseItems(row.itemsJson);
+                    void runSafePdf("Vista previa · Ficha de reserva", () =>
+                      generateReservationPdf({
+                        clientName: row.clientName,
+                        phone: row.phone,
+                        eventDate: row.eventDate,
+                        eventTime: row.eventTime,
+                        modality: row.modality,
+                        zone: row.zone,
+                        address: row.address,
+                        chairCount: row.chairCount,
+                        stayDuration: row.stayDuration,
+                        items: rowItems,
+                        localRentalCents: row.localRentalCents,
+                        courtesyText: row.courtesyText,
+                        advanceCents: newAdvanceCents,
+                        totalCents: row.totalCents,
+                        considerationsText: row.considerationsText,
+                      })
+                    );
+                  }
+                };
+                return (
+                  <>
+                    <div className="bw-modal-head">
+                      <div>
+                        <p className="eyebrow">REGISTRAR PAGO O ABONO</p>
+                        <h3>{row.clientName || "Cliente"}</h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPaymentModalQuote(null)}
+                        aria-label="Cerrar"
+                      >
+                        ×
+                      </button>
+                    </div>
+                    <div
+                      className="quotes-review-rows"
+                      style={{ marginBottom: 12 }}
+                    >
+                      <div>
+                        <span>Total presupuesto</span>
+                        <b>{formatSoles(row.totalCents)}</b>
+                      </div>
+                      <div>
+                        <span>Abonado actual</span>
+                        <b>{formatSoles(row.advanceCents)}</b>
+                      </div>
+                      <div>
+                        <span>Saldo pendiente</span>
+                        <b>{formatSoles(currentRemaining)}</b>
+                      </div>
+                    </div>
+                    <label
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 6,
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                      }}
+                    >
+                      <span>Monto del abono a agregar (S/)</span>
+                      <input
+                        type="number"
+                        step="1"
+                        min={0}
+                        value={addAmountSoles}
+                        onChange={event =>
+                          setPaymentModalQuote({
+                            ...paymentModalQuote,
+                            addAmountSoles: event.target.value,
+                          })
+                        }
+                        style={{
+                          height: 38,
+                          padding: "0 10px",
+                          borderRadius: 10,
+                          border: "1px solid var(--v1-linea)",
+                        }}
+                      />
+                    </label>
+                    {currentRemaining > 0 && (
+                      <div className="quotes-quick-chips" style={{ marginTop: 8 }}>
+                        {[
+                          {
+                            label: "30% total",
+                            cents: Math.round(row.totalCents * 0.3),
+                          },
+                          {
+                            label: "50% saldo",
+                            cents: Math.round(currentRemaining * 0.5),
+                          },
+                          {
+                            label: "Saldo completo",
+                            cents: currentRemaining,
+                          },
+                        ].map(preset => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            className={
+                              addCents === preset.cents ? "activo" : ""
+                            }
+                            onClick={() =>
+                              setPaymentModalQuote({
+                                ...paymentModalQuote,
+                                addAmountSoles: centsToInput(preset.cents),
+                              })
+                            }
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div
+                      className="quotes-total-summary"
+                      style={{ marginTop: 12 }}
+                    >
+                      <b>Nuevo abonado: {formatSoles(newAdvanceCents)}</b>
+                      <small>
+                        Nuevo saldo restante: {formatSoles(newRemaining)}
+                      </small>
+                    </div>
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        marginTop: 12,
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={markReserved}
+                        onChange={event =>
+                          setPaymentModalQuote({
+                            ...paymentModalQuote,
+                            markReserved: event.target.checked,
+                          })
+                        }
+                      />
+                      <span>Cambiar estado a “Reservado”</span>
+                    </label>
+                    <div
+                      className="promo-edit-actions"
+                      style={{ marginTop: 14 }}
+                    >
+                      <button
+                        type="button"
+                        className="promo-btn-save"
+                        disabled={updateQuoteMut.isPending}
+                        onClick={() => void savePayment(true)}
+                      >
+                        <ReceiptText size={14} /> Guardar y ver Ficha
+                      </button>
+                      <button
+                        type="button"
+                        className="promo-btn-sec"
+                        disabled={updateQuoteMut.isPending}
+                        onClick={() => void savePayment(false)}
+                      >
+                        Solo guardar abono
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>,
           document.body
