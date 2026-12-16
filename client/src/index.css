@@ -18754,3 +18754,111 @@ html body .quotes-wa-modal textarea {
 html body .quotes-wa-modal a.promo-btn-save {
   text-decoration: none !important;
 }
+
+/* Presupuestos: vista dividida + resumen sticky y cabeceras de tabla */
+html body .quotes-builder-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+html body .quotes-builder-form {
+  min-width: 0;
+}
+html body .quotes-lines-head {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 82px 96px 94px 36px;
+  gap: 8px;
+  padding: 0 2px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+html body .quotes-lines-head span:nth-child(4) {
+  text-align: right;
+}
+html body .quotes-review-card {
+  position: sticky;
+  top: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid #cfe3d6;
+  background: linear-gradient(165deg, #f3f9f5 0%, #ffffff 100%);
+  box-shadow: var(--v1-sombra-suave);
+}
+html body .quotes-review-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--v1-linea);
+}
+html body .quotes-review-head h4 {
+  margin: 4px 0 2px !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: var(--ink) !important;
+}
+html body .quotes-review-head small {
+  font-size: 12px;
+  color: var(--muted);
+}
+html body .quotes-review-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--v1-linea);
+}
+html body .quotes-review-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+html body .quotes-review-rows > div b {
+  color: var(--ink);
+  font-weight: 700;
+}
+html body .quotes-review-rows > div b.verde {
+  color: #145c36;
+}
+html body .quotes-review-rows > div b.alerta {
+  color: #c82514;
+}
+html body .quotes-review-rows > div.total-line {
+  padding-top: 8px;
+  border-top: 1px dashed #cfe3d6;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+html body .quotes-review-rows > div.total-line b {
+  font-size: 18px;
+  color: #145c36;
+}
+html body .quotes-review-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+html body .quotes-review-actions button {
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 1040px) {
+  html body .quotes-builder-layout {
+    grid-template-columns: 1fr;
+  }
+  html body .quotes-review-card {
+    position: static;
+  }
+}
+@media (max-width: 760px) {
+  html body .quotes-lines-head {
+    display: none;
+  }
+}

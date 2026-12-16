@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import {
+  CheckCircle2,
   Copy,
   FileText,
   MessageSquareText,
@@ -65,6 +66,13 @@ const DEFAULT_CONSIDERATIONS = [
   "Si necesitas cambiar la fecha, la hora o la cantidad de platos, avísanos con tiempo y lo coordinamos con gusto.",
 ].join("\n");
 
+const STATUS_LABELS: Record<EventQuoteRow["status"], string> = {
+  borrador: "Borrador",
+  enviado: "Enviado",
+  reservado: "Reservado",
+  cancelado: "Cancelado",
+};
+
 const formatSoles = (cents: number) => `S/ ${(cents / 100).toFixed(2)}`;
 const solesToCents = (value: string) => {
   const num = Number(value.replace(",", "."));
@@ -121,10 +129,32 @@ function loadQuotePdfAssets() {
   return quoteAssetsPromise;
 }
 
+function paintPdfPattern(
+  doc: jsPDF,
+  pattern: string | null,
+  pageW: number,
+  pageH: number,
+  startY = 92
+) {
+  if (!pattern) return;
+  try {
+    for (let x = 0; x < pageW; x += 250) {
+      for (let y = startY; y < pageH - 42; y += 250) {
+        doc.addImage(pattern, "PNG", x, y, 250, 250, undefined, "FAST");
+      }
+    }
+  } catch {
+    // ignora patrón si falla decodificación
+  }
+}
+
 async function generateBudgetPdf(quote: {
   clientName: string;
   phone: string;
   eventDate: string;
+  eventTime?: string;
+  modality?: string;
+  zone?: string;
   stayDuration: string;
   chairCount: number;
   items: QuoteLineItem[];
@@ -132,61 +162,90 @@ async function generateBudgetPdf(quote: {
   courtesyText: string;
   advanceCents: number;
   totalCents: number;
+  considerationsText?: string;
 }) {
   const { logo, pattern } = await loadQuotePdfAssets();
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 42;
+  const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
   const ink = [20, 28, 22] as const;
   const muted = [95, 111, 101] as const;
+  const border = [212, 228, 217] as const;
 
-  if (pattern) {
-    try {
-      for (let x = 0; x < pageW; x += 250) {
-        for (let y = 96; y < pageH - 40; y += 250) {
-          doc.addImage(pattern, "PNG", x, y, 250, 250, undefined, "FAST");
-        }
-      }
-    } catch {
-      // ignora patrón si el navegador bloquea la imagen
-    }
-  }
+  paintPdfPattern(doc, pattern, pageW, pageH, 92);
+
   if (logo) {
     try {
-      doc.addImage(logo, "PNG", margin, 26, 82, 46, undefined, "FAST");
+      doc.addImage(logo, "PNG", margin, 26, 84, 47, undefined, "FAST");
     } catch {
-      // ignora logo si falla decodificación
+      // ignora logo
     }
   }
 
+  doc.setTextColor(...muted);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.text("RESTAURANTE CORONEL · PROFORMA", pageW - margin, 32, {
+    align: "right",
+  });
   doc.setTextColor(...forest);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text("Presupuesto de Evento", pageW - margin, 44, { align: "right" });
+  doc.setFontSize(20);
+  doc.text("Presupuesto de Evento", pageW - margin, 52, { align: "right" });
   doc.setTextColor(...muted);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.text(
-    `Estancia estimada: ${quote.stayDuration || "3 a 3.5 horas"}`,
+    `Emitido ${new Date().toLocaleDateString("es-PE")}  ·  Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
     pageW - margin,
-    60,
+    68,
     { align: "right" }
   );
-  doc.setDrawColor(220, 232, 224);
-  doc.line(margin, 82, pageW - margin, 82);
+  doc.setDrawColor(...border);
+  doc.setLineWidth(1);
+  doc.line(margin, 84, pageW - margin, 84);
 
-  doc.setTextColor(...ink);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.text(`Cliente: ${quote.clientName || "Por definir"}`, margin, 104);
-  doc.setFont("helvetica", "normal");
-  doc.text(
-    `Fecha: ${quote.eventDate || "Por confirmar"}   ·   Teléfono: ${quote.phone || "—"}   ·   Personas/Sillas: ${quote.chairCount}`,
-    margin,
-    120
+  // Tarjeta resumen del evento
+  doc.setFillColor(248, 251, 249);
+  doc.setDrawColor(...border);
+  doc.roundedRect(margin, 98, contentW, 64, 10, 10, "FD");
+
+  const col2X = margin + contentW / 2 + 8;
+  const drawMeta = (x: number, y: number, label: string, val: string) => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...muted);
+    doc.text(`${label}:`, x, y);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(...ink);
+    doc.text(val || "Por confirmar", x + 64, y);
+  };
+  drawMeta(margin + 14, 118, "Cliente", quote.clientName || "Por definir");
+  drawMeta(col2X, 118, "Teléfono", quote.phone || "—");
+  drawMeta(
+    margin + 14,
+    136,
+    "Fecha / Hora",
+    `${quote.eventDate || "Por confirmar"}${quote.eventTime ? ` · ${quote.eventTime}` : ""}`
   );
+  drawMeta(
+    col2X,
+    136,
+    "Personas",
+    `${quote.chairCount} sillas / personas`
+  );
+  drawMeta(
+    margin + 14,
+    154,
+    "Modalidad",
+    `${quote.modality || "En local"}${quote.zone ? ` · ${quote.zone}` : ""}`
+  );
+  const totalPlates = quote.items.reduce((sum, i) => sum + i.units, 0);
+  drawMeta(col2X, 154, "Platos", `${totalPlates} platos`);
 
   const tableRows: string[][] = quote.items.map(item => [
     item.name,
@@ -204,66 +263,118 @@ async function generateBudgetPdf(quote: {
   }
   if (quote.courtesyText.trim()) {
     tableRows.push([
-      quote.courtesyText.trim(),
-      "Cortesía de la casa",
-      "S/ 0.00",
+      `Cortesía: ${quote.courtesyText.trim()}`,
       "Cortesía",
+      "S/ 0.00",
+      "Incluida",
     ]);
   }
 
   autoTable(doc, {
-    head: [["Concepto", "Unidades", "Precio", "Total"]],
+    head: [["Concepto", "Unidades", "Precio Unit.", "Subtotal"]],
     body: tableRows,
-    startY: 138,
-    margin: { left: margin, right: margin, bottom: 80 },
+    startY: 176,
+    margin: { left: margin, right: margin, bottom: 90 },
     theme: "plain",
     styles: {
       font: "helvetica",
       fontSize: 9,
       cellPadding: { top: 8, right: 8, bottom: 8, left: 8 },
       textColor: [...ink],
+      fillColor: [255, 255, 255],
+    },
+    alternateRowStyles: {
+      fillColor: [250, 252, 250],
     },
     headStyles: {
-      fillColor: [234, 244, 237],
-      textColor: [...forest],
+      fillColor: [20, 92, 54],
+      textColor: [255, 255, 255],
       fontStyle: "bold",
+      fontSize: 9,
     },
     columnStyles: {
-      1: { halign: "center", cellWidth: 85 },
-      2: { halign: "right", cellWidth: 72 },
-      3: { halign: "right", cellWidth: 78, fontStyle: "bold" },
+      1: { halign: "center", cellWidth: 74 },
+      2: { halign: "right", cellWidth: 78 },
+      3: { halign: "right", cellWidth: 82, fontStyle: "bold" },
     },
   });
 
-  const finalY =
+  let finalY =
     ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
-      ?.finalY ?? 300) + 18;
-  const remaining = Math.max(0, quote.totalCents - quote.advanceCents);
+      ?.finalY ?? 320) + 16;
+  if (finalY > pageH - 175) {
+    doc.addPage();
+    paintPdfPattern(doc, pattern, pageW, pageH, 40);
+    finalY = 48;
+  }
 
-  doc.setFillColor(244, 248, 245);
-  doc.setDrawColor(207, 227, 214);
-  doc.roundedRect(margin, finalY, pageW - margin * 2, 54, 10, 10, "FD");
+  const remaining = Math.max(0, quote.totalCents - quote.advanceCents);
+  const perPerson =
+    quote.chairCount > 0 ? Math.round(quote.totalCents / quote.chairCount) : 0;
+
+  doc.setFillColor(239, 247, 242);
+  doc.setDrawColor(196, 222, 206);
+  doc.roundedRect(margin, finalY, contentW, 64, 10, 10, "FD");
   doc.setTextColor(...forest);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text(`Total: ${formatSoles(quote.totalCents)}`, margin + 14, finalY + 23);
-  doc.setFontSize(9.5);
+  doc.setFontSize(14);
+  doc.text(`TOTAL: ${formatSoles(quote.totalCents)}`, margin + 16, finalY + 25);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.2);
   doc.setTextColor(...ink);
   doc.text(
-    `Adelanto: ${formatSoles(quote.advanceCents)}   ·   Saldo restante: ${formatSoles(remaining)}`,
-    margin + 14,
-    finalY + 41
+    `Adelanto para reservar: ${formatSoles(quote.advanceCents)}   ·   Saldo restante: ${formatSoles(remaining)}`,
+    margin + 16,
+    finalY + 45
   );
+  if (perPerson > 0) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(...forest);
+    doc.text(
+      `~${formatSoles(perPerson)} / persona`,
+      pageW - margin - 16,
+      finalY + 25,
+      { align: "right" }
+    );
+  }
 
-  doc.setTextColor(...muted);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
-  doc.text(
-    "Jorge Cárdenas · Gerente General · Coronel  |  +51 902 670 076  |  Comas, Lima, Perú",
-    pageW / 2,
-    pageH - 28,
-    { align: "center" }
-  );
+  const consText = (quote.considerationsText || DEFAULT_CONSIDERATIONS)
+    .split("\n")
+    .map(l => l.trim())
+    .filter(Boolean);
+  if (consText.length) {
+    let cy = finalY + 84;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(...forest);
+    doc.text("Condiciones de la propuesta:", margin, cy);
+    cy += 14;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...muted);
+    consText.slice(0, 4).forEach(line => {
+      const wrapped = doc.splitTextToSize(`• ${line}`, contentW);
+      doc.text(wrapped, margin, cy);
+      cy += wrapped.length * 11 + 3;
+    });
+  }
+
+  const pages = doc.getNumberOfPages();
+  for (let p = 1; p <= pages; p += 1) {
+    doc.setPage(p);
+    doc.setDrawColor(...border);
+    doc.line(margin, pageH - 40, pageW - margin, pageH - 40);
+    doc.setTextColor(...muted);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.text(
+      "Jorge Cárdenas · Gerente General · Coronel  |  +51 902 670 076  |  Comas, Lima, Perú",
+      pageW / 2,
+      pageH - 24,
+      { align: "center" }
+    );
+  }
 
   const slug = (quote.clientName || "cliente")
     .toLowerCase()
@@ -292,39 +403,32 @@ async function generateReservationPdf(quote: {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 46;
+  const margin = 42;
+  const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
   const coral = [210, 44, 28] as const;
   const ink = [20, 28, 22] as const;
   const muted = [90, 105, 95] as const;
+  const border = [212, 228, 217] as const;
 
-  if (pattern) {
-    try {
-      for (let x = 0; x < pageW; x += 250) {
-        for (let y = 0; y < pageH; y += 250) {
-          doc.addImage(pattern, "PNG", x, y, 250, 250, undefined, "FAST");
-        }
-      }
-    } catch {
-      // ignora patrón si falla decodificación
-    }
-  }
+  paintPdfPattern(doc, pattern, pageW, pageH, 92);
+
   if (logo) {
     try {
-      doc.addImage(logo, "PNG", margin, 28, 86, 48, undefined, "FAST");
+      doc.addImage(logo, "PNG", margin, 26, 86, 48, undefined, "FAST");
     } catch {
-      // ignora logo si falla decodificación
+      // ignora logo
     }
   }
 
   doc.setTextColor(...forest);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
-  doc.text("Ficha de reserva", pageW - margin, 48, { align: "right" });
+  doc.text("Ficha de reserva", pageW - margin, 46, { align: "right" });
   doc.setTextColor(...ink);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text("¡Gracias por elegirnos! Será un gusto atenderte.", pageW - margin, 65, {
+  doc.setFontSize(9.5);
+  doc.text("¡Gracias por elegirnos! Será un gusto atenderte.", pageW - margin, 62, {
     align: "right",
   });
   doc.setTextColor(...muted);
@@ -332,132 +436,197 @@ async function generateReservationPdf(quote: {
   doc.text(
     `Estancia estimada: ${quote.stayDuration || "3 a 3.5 horas"}`,
     pageW - margin,
-    79,
+    76,
     { align: "right" }
   );
+  doc.setDrawColor(...border);
+  doc.line(margin, 86, pageW - margin, 86);
 
-  let y = 114;
-  const sectionTitle = (title: string) => {
+  let y = 104;
+  const ensureSpace = (needed: number) => {
+    if (y + needed <= pageH - 85) return;
+    doc.addPage();
+    paintPdfPattern(doc, pattern, pageW, pageH, 40);
+    y = 44;
+  };
+
+  const drawSectionHeader = (title: string) => {
+    ensureSpace(44);
     doc.setTextColor(...forest);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
+    doc.setFontSize(11.5);
     doc.text(title, margin, y);
-    doc.setDrawColor(210, 225, 215);
-    doc.line(margin, y + 6, pageW - margin, y + 6);
-    y += 24;
-  };
-  const fieldPair = (
-    label1: string,
-    val1: string,
-    label2?: string,
-    val2?: string
-  ) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9.5);
-    doc.setTextColor(...ink);
-    doc.text(`${label1}: `, margin, y);
-    const w1 = doc.getTextWidth(`${label1}: `);
-    doc.setFont("helvetica", "normal");
-    doc.text(val1 || "—", margin + w1, y);
-    if (label2) {
-      const col2 = pageW / 2 + 10;
-      doc.setFont("helvetica", "bold");
-      doc.text(`${label2}: `, col2, y);
-      const w2 = doc.getTextWidth(`${label2}: `);
-      doc.setFont("helvetica", "normal");
-      doc.text(val2 || "—", col2 + w2, y);
-    }
+    doc.setDrawColor(...border);
+    doc.line(margin, y + 5, pageW - margin, y + 5);
     y += 20;
   };
 
-  sectionTitle("Tus datos");
-  fieldPair("Nombre", quote.clientName);
-  fieldPair("Teléfono", quote.phone, "Fecha reservada", quote.eventDate);
-  y += 10;
+  const drawCardRow = (
+    l1: string,
+    v1: string,
+    l2?: string,
+    v2?: string
+  ) => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(...muted);
+    doc.text(`${l1}:`, margin + 12, y);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...ink);
+    doc.text(v1 || "—", margin + 88, y);
+    if (l2) {
+      const col2 = margin + contentW / 2 + 8;
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...muted);
+      doc.text(`${l2}:`, col2, y);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...ink);
+      doc.text(v2 || "—", col2 + 86, y);
+    }
+    y += 18;
+  };
 
-  sectionTitle("Tu reserva");
-  fieldPair("Hora", quote.eventTime || "Por confirmar", "Modalidad", quote.modality);
-  fieldPair(
-    "Zona",
-    quote.zone || "Salón principal",
-    "Cantidad de sillas",
-    `${quote.chairCount} sillas`
-  );
-  if (quote.modality === "Delivery" || quote.address.trim()) {
-    fieldPair("Dirección", quote.address || "Por confirmar");
+  // 1. Tus datos
+  drawSectionHeader("Tus datos");
+  doc.setFillColor(250, 252, 250);
+  doc.setDrawColor(...border);
+  doc.roundedRect(margin, y - 10, contentW, 46, 8, 8, "FD");
+  y += 6;
+  drawCardRow("Nombre", quote.clientName);
+  drawCardRow("Teléfono", quote.phone, "Fecha reservada", quote.eventDate);
+  y += 12;
+
+  // 2. Tu reserva
+  drawSectionHeader("Tu reserva");
+  const hasAddress = quote.modality === "Delivery" || Boolean(quote.address.trim());
+  doc.setFillColor(250, 252, 250);
+  doc.setDrawColor(...border);
+  doc.roundedRect(margin, y - 10, contentW, hasAddress ? 64 : 46, 8, 8, "FD");
+  y += 6;
+  drawCardRow("Hora", quote.eventTime || "Por confirmar", "Modalidad", quote.modality);
+  drawCardRow("Zona", quote.zone || "Salón principal", "Sillas", `${quote.chairCount} sillas`);
+  if (hasAddress) {
+    drawCardRow("Dirección", quote.address || "Por confirmar");
   }
-  y += 10;
+  y += 12;
 
-  sectionTitle("Lo que vas a disfrutar");
+  // 3. Lo que vas a disfrutar
+  drawSectionHeader("Lo que vas a disfrutar");
   const totalPlates = quote.items.reduce((sum, item) => sum + item.units, 0);
-  fieldPair("Cantidad de platos reservados", `${totalPlates} platos`);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
-  doc.text("Platos y conceptos reservados:", margin, y);
-  y += 16;
-  doc.setFont("helvetica", "normal");
-  quote.items.forEach(item => {
-    const line = `• ${item.units} × ${item.name} (${formatSoles(item.units * item.unitPriceCents)})`;
-    const wrapped = doc.splitTextToSize(line, pageW - margin * 2 - 8);
-    doc.text(wrapped, margin + 6, y);
-    y += wrapped.length * 13 + 3;
-  });
+  doc.setTextColor(...ink);
+  doc.text(`Cantidad total de platos reservados: ${totalPlates} platos`, margin, y);
+  y += 14;
+
+  const enjoyRows: string[][] = quote.items.map(item => [
+    item.name,
+    String(item.units),
+    formatSoles(item.units * item.unitPriceCents),
+  ]);
   if (quote.localRentalCents > 0) {
-    doc.text(
-      `• Alquiler de local / espacio: ${formatSoles(quote.localRentalCents)}`,
-      margin + 6,
-      y
-    );
-    y += 16;
+    enjoyRows.push([
+      "Alquiler de local / espacio",
+      "1",
+      formatSoles(quote.localRentalCents),
+    ]);
   }
+  if (enjoyRows.length) {
+    autoTable(doc, {
+      head: [["Plato / Concepto", "Cant.", "Subtotal"]],
+      body: enjoyRows,
+      startY: y,
+      margin: { left: margin, right: margin, bottom: 90 },
+      theme: "plain",
+      styles: {
+        font: "helvetica",
+        fontSize: 8.8,
+        cellPadding: { top: 6, right: 8, bottom: 6, left: 8 },
+        fillColor: [255, 255, 255],
+        textColor: [...ink],
+      },
+      headStyles: {
+        fillColor: [234, 244, 237],
+        textColor: [...forest],
+        fontStyle: "bold",
+      },
+      columnStyles: {
+        1: { halign: "center", cellWidth: 54 },
+        2: { halign: "right", cellWidth: 82, fontStyle: "bold" },
+      },
+    });
+    y =
+      ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
+        ?.finalY ?? y + 60) + 12;
+  }
+
   if (quote.courtesyText.trim()) {
-    y += 4;
-    doc.setFont("helvetica", "bold");
-    doc.text("Cortesías:", margin, y);
-    y += 15;
-    doc.setFont("helvetica", "normal");
     const wrappedC = doc.splitTextToSize(
       quote.courtesyText.trim(),
-      pageW - margin * 2
+      contentW - 24
     );
-    doc.text(wrappedC, margin, y);
-    y += wrappedC.length * 13 + 8;
+    const cHeight = wrappedC.length * 12 + 24;
+    ensureSpace(cHeight + 10);
+    doc.setFillColor(239, 247, 242);
+    doc.setDrawColor(196, 222, 206);
+    doc.roundedRect(margin, y, contentW, cHeight, 8, 8, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...forest);
+    doc.text("CORTESÍA DE LA CASA INCLUIDA:", margin + 12, y + 14);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(...ink);
+    doc.text(wrappedC, margin + 12, y + 28);
+    y += cHeight + 14;
   }
-  y += 8;
 
-  sectionTitle("Pagos");
+  // 4. Pagos
+  drawSectionHeader("Pagos");
+  ensureSpace(58);
   const remaining = Math.max(0, quote.totalCents - quote.advanceCents);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
-  doc.setTextColor(...ink);
-  doc.text("Adelanto a cuenta: ", margin, y);
-  doc.setTextColor(...forest);
-  doc.text(formatSoles(quote.advanceCents), margin + 102, y);
+  const boxW = (contentW - 16) / 3;
+  const paymentBoxes = [
+    { label: "TOTAL RESERVA", value: formatSoles(quote.totalCents), color: forest },
+    { label: "ADELANTO A CUENTA", value: formatSoles(quote.advanceCents), color: forest },
+    { label: "MONTO RESTANTE", value: formatSoles(remaining), color: coral },
+  ] as const;
+  paymentBoxes.forEach((box, idx) => {
+    const bx = margin + idx * (boxW + 8);
+    doc.setFillColor(250, 252, 250);
+    doc.setDrawColor(...border);
+    doc.roundedRect(bx, y - 6, boxW, 44, 8, 8, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.2);
+    doc.setTextColor(...muted);
+    doc.text(box.label, bx + 10, y + 8);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.setTextColor(box.color[0], box.color[1], box.color[2]);
+    doc.text(box.value, bx + 10, y + 27);
+  });
+  y += 56;
 
-  const col2 = pageW / 2 + 10;
-  doc.setTextColor(...ink);
-  doc.text("Monto restante: ", col2, y);
-  doc.setTextColor(...coral);
-  doc.text(formatSoles(remaining), col2 + 88, y);
-  y += 26;
-
-  sectionTitle("Consideraciones");
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.2);
-  doc.setTextColor(...ink);
+  // 5. Consideraciones
+  drawSectionHeader("Consideraciones");
   const bullets = (quote.considerationsText || DEFAULT_CONSIDERATIONS)
     .split("\n")
     .map(line => line.trim())
     .filter(Boolean);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...ink);
   bullets.forEach(line => {
-    const wrapped = doc.splitTextToSize(`• ${line}`, pageW - margin * 2);
+    const wrapped = doc.splitTextToSize(`• ${line}`, contentW);
+    ensureSpace(wrapped.length * 13 + 6);
     doc.text(wrapped, margin, y);
-    y += wrapped.length * 13 + 4;
+    y += wrapped.length * 13 + 3;
   });
 
-  const footY = Math.max(y + 24, pageH - 96);
+  ensureSpace(84);
+  const footY = Math.max(y + 18, pageH - 102);
   doc.setFont("helvetica", "italic");
-  doc.setFontSize(9.5);
+  doc.setFontSize(9.2);
   doc.setTextColor(...muted);
   doc.text(
     "Al firmar, ambas partes quedamos conformes con lo acordado. ¡Nos vemos pronto!",
@@ -465,20 +634,22 @@ async function generateReservationPdf(quote: {
     footY,
     { align: "center" }
   );
+  doc.setDrawColor(170, 185, 175);
+  doc.line(pageW / 2 - 75, footY + 28, pageW / 2 + 75, footY + 28);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10.5);
   doc.setTextColor(...ink);
-  doc.text("Jorge Cárdenas", pageW / 2, footY + 26, { align: "center" });
+  doc.text("Jorge Cárdenas", pageW / 2, footY + 41, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(...muted);
-  doc.text("Gerente General · Coronel", pageW / 2, footY + 39, {
+  doc.text("Gerente General · Coronel", pageW / 2, footY + 53, {
     align: "center",
   });
   doc.text(
     "jorgecardenas5576@gmail.com  ·  +51 902 670 076  ·  Comas, Lima, Perú.",
     pageW / 2,
-    pageH - 26,
+    pageH - 22,
     { align: "center" }
   );
 
@@ -506,6 +677,7 @@ export default function QuotesWorkspace({
   const [statusFilter, setStatusFilter] = useState<string>("todos");
   const [searchText, setSearchText] = useState("");
   const [notice, setNotice] = useState("");
+  const [errorNotice, setErrorNotice] = useState("");
   const [showBuilder, setShowBuilder] = useState(false);
   const [editingQuoteId, setEditingQuoteId] = useState<number | null>(null);
   const [confirmDeleteQuoteId, setConfirmDeleteQuoteId] = useState<number | null>(
@@ -556,8 +728,23 @@ export default function QuotesWorkspace({
   });
 
   const showTempNotice = (msg: string) => {
+    setErrorNotice("");
     setNotice(msg);
     window.setTimeout(() => setNotice(""), 4000);
+  };
+
+  const runSafePdf = async (fn: () => Promise<void>) => {
+    try {
+      setErrorNotice("");
+      await fn();
+      showTempNotice("✓ PDF descargado.");
+    } catch (err) {
+      setErrorNotice(
+        err instanceof Error
+          ? `No se pudo generar el PDF: ${err.message}`
+          : "No se pudo generar el PDF."
+      );
+    }
   };
 
   const saveQuoteMut = trpc.quotes.save.useMutation({
@@ -614,6 +801,8 @@ export default function QuotesWorkspace({
   const totalCents = itemsTotalCents + localRentalCents;
   const advanceCents = solesToCents(advanceSoles);
   const remainingCents = Math.max(0, totalCents - advanceCents);
+  const perPersonCents =
+    chairCount > 0 ? Math.round(totalCents / chairCount) : 0;
 
   const allKnownClients = useMemo(() => {
     const map = new Map<string, { name: string; phone: string }>();
@@ -663,6 +852,7 @@ export default function QuotesWorkspace({
     setAdvanceSoles("0.00");
     setConsiderationsText(DEFAULT_CONSIDERATIONS);
     setStatus("borrador");
+    setSubTab("quotes");
     setShowBuilder(true);
   };
 
@@ -685,6 +875,7 @@ export default function QuotesWorkspace({
     setAdvanceSoles(asDuplicate ? "0.00" : centsToInput(row.advanceCents));
     setConsiderationsText(row.considerationsText || DEFAULT_CONSIDERATIONS);
     setStatus(asDuplicate ? "borrador" : row.status);
+    setSubTab("quotes");
     setShowBuilder(true);
   };
 
@@ -700,7 +891,30 @@ export default function QuotesWorkspace({
     const price = useSpecial
       ? (cat.specialPriceCents as number)
       : cat.unitPriceCents;
-    setItems(current => [...current, { name: cat.name, units: 10, unitPriceCents: price }]);
+    setItems(current => [
+      ...current,
+      { name: cat.name, units: 10, unitPriceCents: price },
+    ]);
+  };
+
+  const applyVolumePricesToExisting = () => {
+    setItems(current =>
+      current.map(line => {
+        const match = catalog.find(
+          c => normalizeText(c.name) === normalizeText(line.name)
+        );
+        if (!match || match.specialPriceCents === null) return line;
+        const useSpecial =
+          Math.max(chairCount, totalPlates) >= match.minVolumeForSpecial;
+        return {
+          ...line,
+          unitPriceCents: useSpecial
+            ? match.specialPriceCents
+            : match.unitPriceCents,
+        };
+      })
+    );
+    showTempNotice("✓ Precios actualizados según el tarifario.");
   };
 
   const handleSaveQuote = () => {
@@ -743,7 +957,9 @@ export default function QuotesWorkspace({
   }) => {
     const lines = [
       `Hola ${q.clientName || ""}, te compartimos tu presupuesto de Restaurante Coronel:`,
-      q.eventDate ? `Fecha: ${q.eventDate} (${q.eventTime || "hora por confirmar"})` : "",
+      q.eventDate
+        ? `Fecha: ${q.eventDate} (${q.eventTime || "hora por confirmar"})`
+        : "",
       `Personas / sillas: ${q.chairCount}`,
       "",
       ...q.items.map(
@@ -793,9 +1009,8 @@ export default function QuotesWorkspace({
             <span className="titular-suave">fichas de reserva</span>.
           </h2>
           <p className="eq-hero-sub">
-            Arma propuestas para eventos con combos, tarifas por volumen,
-            alquiler opcional y cortesías. Descarga el presupuesto o la ficha de
-            reserva con el logo de Coronel en 1 clic.
+            Arma propuestas en segundos: elige o escribe el cliente, agrega tus
+            combos, ajusta el alquiler o cortesías y envía el PDF o WhatsApp.
           </p>
         </div>
         <aside className="eq-pulso-card" aria-label="Resumen de reservas">
@@ -873,6 +1088,7 @@ export default function QuotesWorkspace({
       </div>
 
       {notice && <div className="success-notice">{notice}</div>}
+      {errorNotice && <p className="form-error">{errorNotice}</p>}
 
       {subTab === "quotes" ? (
         <>
@@ -886,8 +1102,8 @@ export default function QuotesWorkspace({
                       : "Nuevo presupuesto y ficha de reserva"}
                   </h3>
                   <p className="eq-sec-sub">
-                    Completa los datos y exporta el PDF de presupuesto o la ficha
-                    de reserva.
+                    Edita a la izquierda y revisa el resumen y botones de envío
+                    a la derecha.
                   </p>
                 </div>
                 <button
@@ -899,381 +1115,502 @@ export default function QuotesWorkspace({
                 </button>
               </div>
 
-              <div className="quotes-section-block">
-                <h4>1 · Tus datos y detalle de reserva</h4>
-                <div className="promo-edit-grid">
-                  <label>
-                    <span>Cliente</span>
-                    <input
-                      list="quote-clients-datalist"
-                      value={clientName}
-                      onChange={event => {
-                        const val = event.target.value;
-                        setClientName(val);
-                        const match = allKnownClients.find(
-                          c => normalizeText(c.name) === normalizeText(val.trim())
-                        );
-                        if (match) {
-                          if (!phone || phone === lastAutoPhone) {
-                            setPhone(match.phone);
-                            setLastAutoPhone(match.phone);
+              <div className="quotes-builder-layout">
+                <div className="quotes-builder-form">
+                  <div className="quotes-section-block">
+                    <h4>1 · Tus datos y reserva</h4>
+                    <div className="promo-edit-grid">
+                      <label>
+                        <span>Cliente (elige o escribe nuevo)</span>
+                        <input
+                          list="quote-clients-datalist"
+                          value={clientName}
+                          onChange={event => {
+                            const val = event.target.value;
+                            setClientName(val);
+                            const match = allKnownClients.find(
+                              c =>
+                                normalizeText(c.name) ===
+                                normalizeText(val.trim())
+                            );
+                            if (match) {
+                              if (!phone || phone === lastAutoPhone) {
+                                setPhone(match.phone);
+                                setLastAutoPhone(match.phone);
+                              }
+                            } else if (lastAutoPhone && phone === lastAutoPhone) {
+                              setPhone("");
+                              setLastAutoPhone("");
+                            }
+                          }}
+                          placeholder="Nombre del cliente"
+                        />
+                        <datalist id="quote-clients-datalist">
+                          {allKnownClients.slice(0, 150).map((c, idx) => (
+                            <option key={`${c.name}-${idx}`} value={c.name} />
+                          ))}
+                        </datalist>
+                      </label>
+                      <label>
+                        <span>Teléfono</span>
+                        <input
+                          value={phone}
+                          onChange={event => setPhone(event.target.value)}
+                          placeholder="999 999 999"
+                        />
+                      </label>
+                      <label>
+                        <span>Fecha del evento</span>
+                        <DatePickerField
+                          value={eventDate}
+                          onChange={setEventDate}
+                          ariaLabel="Fecha del evento"
+                        />
+                      </label>
+                      <label>
+                        <span>Hora</span>
+                        <input
+                          value={eventTime}
+                          onChange={event => setEventTime(event.target.value)}
+                          placeholder="Ej. 08:00 PM"
+                        />
+                      </label>
+                      <label>
+                        <span>Modalidad</span>
+                        <select
+                          value={modality}
+                          onChange={event =>
+                            setModality(
+                              event.target.value as "En local" | "Delivery"
+                            )
                           }
-                        } else if (lastAutoPhone && phone === lastAutoPhone) {
-                          setPhone("");
-                          setLastAutoPhone("");
-                        }
-                      }}
-                      placeholder="Nombre del cliente"
-                    />
-                    <datalist id="quote-clients-datalist">
-                      {allKnownClients.slice(0, 150).map((c, idx) => (
-                        <option key={`${c.name}-${idx}`} value={c.name} />
+                        >
+                          <option value="En local">En local</option>
+                          <option value="Delivery">Delivery</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span>Zona</span>
+                        <input
+                          value={zone}
+                          onChange={event => setZone(event.target.value)}
+                          placeholder="Ej. Zona VIP / Salón"
+                        />
+                      </label>
+                      <label>
+                        <span>Personas / sillas</span>
+                        <input
+                          type="number"
+                          min={1}
+                          value={chairCount}
+                          onChange={event =>
+                            setChairCount(
+                              Math.max(1, Number(event.target.value) || 1)
+                            )
+                          }
+                        />
+                      </label>
+                      <label>
+                        <span>Estancia estimada</span>
+                        <input
+                          value={stayDuration}
+                          onChange={event => setStayDuration(event.target.value)}
+                          placeholder="Ej. 3 a 3.5 horas"
+                        />
+                      </label>
+                      {modality === "Delivery" && (
+                        <label>
+                          <span>Dirección de entrega</span>
+                          <input
+                            value={address}
+                            onChange={event => setAddress(event.target.value)}
+                            placeholder="Dirección completa"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="quotes-section-block">
+                    <div className="quotes-block-head">
+                      <h4>2 · Platos, alquiler y cortesías</h4>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <span className="quotes-plates-pill">
+                          {totalPlates} platos ·{" "}
+                          {Math.max(chairCount, totalPlates) >= 30
+                            ? "Tarifa 30+ disponible"
+                            : "Tarifa estándar"}
+                        </span>
+                        {items.length > 0 && (
+                          <button
+                            type="button"
+                            className="promo-btn-sec"
+                            onClick={applyVolumePricesToExisting}
+                          >
+                            Aplicar tarifa por volumen
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="quotes-catalog-quick">
+                      {catalog
+                        .filter(c => c.active)
+                        .map(cat => (
+                          <button
+                            type="button"
+                            key={cat.id}
+                            className="promo-btn-sec"
+                            onClick={() => addCatalogItemToBuilder(cat)}
+                          >
+                            <Plus size={13} /> {cat.name} (
+                            {formatSoles(cat.unitPriceCents)})
+                          </button>
+                        ))}
+                    </div>
+
+                    {items.length > 0 && (
+                      <div className="quotes-lines-head">
+                        <span>Concepto / Combo</span>
+                        <span>Unid.</span>
+                        <span>Precio (S/)</span>
+                        <span>Subtotal</span>
+                        <span />
+                      </div>
+                    )}
+
+                    <div className="quotes-lines-list">
+                      {items.map((item, idx) => (
+                        <div className="quotes-line-row" key={idx}>
+                          <input
+                            value={item.name}
+                            onChange={event =>
+                              setItems(current =>
+                                current.map((row, i) =>
+                                  i === idx
+                                    ? { ...row, name: event.target.value }
+                                    : row
+                                )
+                              )
+                            }
+                            placeholder="Plato o concepto"
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            value={item.units}
+                            onChange={event =>
+                              setItems(current =>
+                                current.map((row, i) =>
+                                  i === idx
+                                    ? {
+                                        ...row,
+                                        units: Math.max(
+                                          0,
+                                          Number(event.target.value) || 0
+                                        ),
+                                      }
+                                    : row
+                                )
+                              )
+                            }
+                            aria-label="Unidades"
+                          />
+                          <input
+                            type="number"
+                            step="0.50"
+                            min={0}
+                            value={(item.unitPriceCents / 100).toFixed(2)}
+                            onChange={event =>
+                              setItems(current =>
+                                current.map((row, i) =>
+                                  i === idx
+                                    ? {
+                                        ...row,
+                                        unitPriceCents: solesToCents(
+                                          event.target.value
+                                        ),
+                                      }
+                                    : row
+                                )
+                              )
+                            }
+                            aria-label="Precio unitario"
+                          />
+                          <b>{formatSoles(item.units * item.unitPriceCents)}</b>
+                          <button
+                            type="button"
+                            className="promo-btn-danger"
+                            onClick={() =>
+                              setItems(current =>
+                                current.filter((_, i) => i !== idx)
+                              )
+                            }
+                            title="Quitar línea"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       ))}
-                    </datalist>
-                  </label>
-                  <label>
-                    <span>Teléfono</span>
-                    <input
-                      value={phone}
-                      onChange={event => setPhone(event.target.value)}
-                      placeholder="999 999 999"
-                    />
-                  </label>
-                  <label>
-                    <span>Fecha del evento</span>
-                    <DatePickerField
-                      value={eventDate}
-                      onChange={setEventDate}
-                      ariaLabel="Fecha del evento"
-                    />
-                  </label>
-                  <label>
-                    <span>Hora</span>
-                    <input
-                      value={eventTime}
-                      onChange={event => setEventTime(event.target.value)}
-                      placeholder="Ej. 08:00 PM"
-                    />
-                  </label>
-                  <label>
-                    <span>Modalidad</span>
-                    <select
-                      value={modality}
-                      onChange={event =>
-                        setModality(event.target.value as "En local" | "Delivery")
-                      }
-                    >
-                      <option value="En local">En local</option>
-                      <option value="Delivery">Delivery</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span>Zona</span>
-                    <input
-                      value={zone}
-                      onChange={event => setZone(event.target.value)}
-                      placeholder="Ej. Zona VIP / Salón"
-                    />
-                  </label>
-                  <label>
-                    <span>Cantidad de sillas / personas</span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={chairCount}
-                      onChange={event =>
-                        setChairCount(Math.max(1, Number(event.target.value) || 1))
-                      }
-                    />
-                  </label>
-                  <label>
-                    <span>Estancia estimada</span>
-                    <input
-                      value={stayDuration}
-                      onChange={event => setStayDuration(event.target.value)}
-                      placeholder="Ej. 3 a 3.5 horas"
-                    />
-                  </label>
-                  {modality === "Delivery" && (
-                    <label>
-                      <span>Dirección de entrega</span>
-                      <input
-                        value={address}
-                        onChange={event => setAddress(event.target.value)}
-                        placeholder="Dirección completa"
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
+                    </div>
 
-              <div className="quotes-section-block">
-                <div className="quotes-block-head">
-                  <h4>2 · Platos, alquiler y cortesías</h4>
-                  <span className="quotes-plates-pill">
-                    {totalPlates} platos ·{" "}
-                    {totalPlates >= 30
-                      ? "Aplica tarifa especial (30+)"
-                      : "Menos de 30 platos"}
-                  </span>
-                </div>
-                <div className="quotes-catalog-quick">
-                  {catalog
-                    .filter(c => c.active)
-                    .map(cat => (
+                    <div className="promo-edit-actions" style={{ marginTop: 8 }}>
                       <button
                         type="button"
-                        key={cat.id}
                         className="promo-btn-sec"
-                        onClick={() => addCatalogItemToBuilder(cat)}
-                      >
-                        <Plus size={13} /> {cat.name} (
-                        {formatSoles(cat.unitPriceCents)})
-                      </button>
-                    ))}
-                </div>
-
-                <div className="quotes-lines-list">
-                  {items.map((item, idx) => (
-                    <div className="quotes-line-row" key={idx}>
-                      <input
-                        value={item.name}
-                        onChange={event =>
-                          setItems(current =>
-                            current.map((row, i) =>
-                              i === idx ? { ...row, name: event.target.value } : row
-                            )
-                          )
-                        }
-                        placeholder="Plato o concepto"
-                      />
-                      <input
-                        type="number"
-                        min={1}
-                        value={item.units}
-                        onChange={event =>
-                          setItems(current =>
-                            current.map((row, i) =>
-                              i === idx
-                                ? {
-                                    ...row,
-                                    units: Math.max(0, Number(event.target.value) || 0),
-                                  }
-                                : row
-                            )
-                          )
-                        }
-                        aria-label="Unidades"
-                      />
-                      <input
-                        type="number"
-                        step="0.50"
-                        min={0}
-                        value={(item.unitPriceCents / 100).toFixed(2)}
-                        onChange={event =>
-                          setItems(current =>
-                            current.map((row, i) =>
-                              i === idx
-                                ? {
-                                    ...row,
-                                    unitPriceCents: solesToCents(event.target.value),
-                                  }
-                                : row
-                            )
-                          )
-                        }
-                        aria-label="Precio unitario"
-                      />
-                      <b>{formatSoles(item.units * item.unitPriceCents)}</b>
-                      <button
-                        type="button"
-                        className="promo-btn-danger"
                         onClick={() =>
-                          setItems(current => current.filter((_, i) => i !== idx))
+                          setItems(current => [
+                            ...current,
+                            { name: "", units: 1, unitPriceCents: 0 },
+                          ])
                         }
-                        title="Quitar línea"
                       >
-                        <Trash2 size={13} />
+                        <Plus size={13} /> Agregar línea manual
                       </button>
                     </div>
-                  ))}
-                </div>
 
-                <div className="promo-edit-actions" style={{ marginTop: 8 }}>
-                  <button
-                    type="button"
-                    className="promo-btn-sec"
-                    onClick={() =>
-                      setItems(current => [
-                        ...current,
-                        { name: "", units: 1, unitPriceCents: 0 },
-                      ])
-                    }
-                  >
-                    <Plus size={13} /> Agregar línea manual
-                  </button>
-                </div>
+                    <div className="promo-edit-grid" style={{ marginTop: 14 }}>
+                      <label>
+                        <span>Alquiler de local / espacio</span>
+                        <div className="quotes-rental-box">
+                          <input
+                            type="checkbox"
+                            checked={includeRental}
+                            onChange={event =>
+                              setIncludeRental(event.target.checked)
+                            }
+                          />
+                          <span>Incluir alquiler</span>
+                          {includeRental && (
+                            <input
+                              type="number"
+                              step="1"
+                              min={0}
+                              value={rentalSoles}
+                              onChange={event =>
+                                setRentalSoles(event.target.value)
+                              }
+                              placeholder="0.00"
+                            />
+                          )}
+                        </div>
+                      </label>
+                      <label style={{ gridColumn: "span 2" }}>
+                        <span>Cortesía de la casa</span>
+                        <input
+                          value={courtesyText}
+                          onChange={event => setCourtesyText(event.target.value)}
+                          placeholder="Ej. 1 Ronda de Sangría o 2 Tequeños por plato"
+                        />
+                        <div className="promo-audience-presets">
+                          <button
+                            type="button"
+                            className={
+                              courtesyText === DEFAULT_COURTESY ? "activo" : ""
+                            }
+                            onClick={() => setCourtesyText(DEFAULT_COURTESY)}
+                          >
+                            Brindis o Tequeños (casa)
+                          </button>
+                          <button
+                            type="button"
+                            className={!courtesyText.trim() ? "activo" : ""}
+                            onClick={() => setCourtesyText("")}
+                          >
+                            Sin cortesía
+                          </button>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
 
-                <div className="promo-edit-grid" style={{ marginTop: 14 }}>
-                  <label>
-                    <span>Alquiler de local / espacio (opcional)</span>
-                    <div className="quotes-rental-box">
-                      <input
-                        type="checkbox"
-                        checked={includeRental}
-                        onChange={event => setIncludeRental(event.target.checked)}
-                      />
-                      <span>Incluir alquiler</span>
-                      {includeRental && (
+                  <div className="quotes-section-block">
+                    <h4>3 · Pagos, estado y consideraciones</h4>
+                    <div className="promo-edit-grid">
+                      <label>
+                        <span>Adelanto a cuenta (S/)</span>
                         <input
                           type="number"
                           step="1"
                           min={0}
-                          value={rentalSoles}
-                          onChange={event => setRentalSoles(event.target.value)}
-                          placeholder="0.00"
+                          value={advanceSoles}
+                          onChange={event => setAdvanceSoles(event.target.value)}
                         />
-                      )}
+                      </label>
+                      <label>
+                        <span>Estado</span>
+                        <select
+                          value={status}
+                          onChange={event =>
+                            setStatus(
+                              event.target.value as EventQuoteRow["status"]
+                            )
+                          }
+                        >
+                          <option value="borrador">Borrador</option>
+                          <option value="enviado">Enviado al cliente</option>
+                          <option value="reservado">Reservado / Confirmado</option>
+                          <option value="cancelado">Cancelado</option>
+                        </select>
+                      </label>
                     </div>
-                  </label>
-                  <label style={{ gridColumn: "span 2" }}>
-                    <span>Cortesía de la casa (opcional)</span>
-                    <input
-                      value={courtesyText}
-                      onChange={event => setCourtesyText(event.target.value)}
-                      placeholder="Ej. 1 Ronda de Sangría o 2 Tequeños por plato"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <div className="quotes-section-block">
-                <h4>3 · Pagos, estado y consideraciones</h4>
-                <div className="promo-edit-grid">
-                  <label>
-                    <span>Adelanto a cuenta (S/)</span>
-                    <input
-                      type="number"
-                      step="1"
-                      min={0}
-                      value={advanceSoles}
-                      onChange={event => setAdvanceSoles(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    <span>Estado</span>
-                    <select
-                      value={status}
-                      onChange={event =>
-                        setStatus(event.target.value as EventQuoteRow["status"])
-                      }
-                    >
-                      <option value="borrador">Borrador</option>
-                      <option value="enviado">Enviado al cliente</option>
-                      <option value="reservado">Reservado / Confirmado</option>
-                      <option value="cancelado">Cancelado</option>
-                    </select>
-                  </label>
-                  <div className="quotes-total-summary">
-                    <span>Total: <b>{formatSoles(totalCents)}</b></span>
-                    <small>Saldo restante: {formatSoles(remainingCents)}</small>
+                    <label className="quotes-considerations-field">
+                      <span>Consideraciones (una por línea)</span>
+                      <textarea
+                        rows={3}
+                        value={considerationsText}
+                        onChange={event =>
+                          setConsiderationsText(event.target.value)
+                        }
+                      />
+                    </label>
                   </div>
                 </div>
-                <label className="quotes-considerations-field">
-                  <span>Consideraciones (una por línea)</span>
-                  <textarea
-                    rows={3}
-                    value={considerationsText}
-                    onChange={event => setConsiderationsText(event.target.value)}
-                  />
-                </label>
-              </div>
 
-              <div className="promo-edit-actions">
-                <button
-                  type="button"
-                  className="promo-btn-save"
-                  disabled={
-                    clientName.trim().length < 2 ||
-                    saveQuoteMut.isPending ||
-                    updateQuoteMut.isPending
-                  }
-                  onClick={handleSaveQuote}
-                >
-                  {saveQuoteMut.isPending || updateQuoteMut.isPending
-                    ? "Guardando…"
-                    : editingQuoteId
-                      ? "Guardar cambios"
-                      : "Guardar presupuesto"}
-                </button>
-                <button
-                  type="button"
-                  className="promo-btn-sec"
-                  onClick={() =>
-                    void generateBudgetPdf({
-                      clientName,
-                      phone,
-                      eventDate,
-                      stayDuration,
-                      chairCount,
-                      items,
-                      localRentalCents,
-                      courtesyText,
-                      advanceCents,
-                      totalCents,
-                    })
-                  }
-                >
-                  <FileText size={14} /> PDF Presupuesto
-                </button>
-                <button
-                  type="button"
-                  className="promo-btn-sec"
-                  onClick={() =>
-                    void generateReservationPdf({
-                      clientName,
-                      phone,
-                      eventDate,
-                      eventTime,
-                      modality,
-                      zone,
-                      address,
-                      chairCount,
-                      stayDuration,
-                      items,
-                      localRentalCents,
-                      courtesyText,
-                      advanceCents,
-                      totalCents,
-                      considerationsText,
-                    })
-                  }
-                >
-                  <ReceiptText size={14} /> PDF Ficha de reserva
-                </button>
-                <button
-                  type="button"
-                  className="promo-btn-sec"
-                  onClick={() =>
-                    setWhatsappModalQuote({
-                      clientName,
-                      phone,
-                      message: buildWhatsappSummary({
-                        clientName,
-                        eventDate,
-                        eventTime,
-                        chairCount,
-                        items,
-                        localRentalCents,
-                        courtesyText,
-                        totalCents,
-                        advanceCents,
-                      }),
-                    })
-                  }
-                >
-                  <MessageSquareText size={14} /> WhatsApp
-                </button>
+                <aside className="quotes-review-card">
+                  <div className="quotes-review-head">
+                    <span className="eyebrow">VISTA RÁPIDA</span>
+                    <h4>{clientName.trim() || "Cliente por definir"}</h4>
+                    <small>
+                      {eventDate || "Fecha pendiente"} · {eventTime} · {modality}
+                    </small>
+                  </div>
+
+                  <div className="quotes-review-rows">
+                    <div>
+                      <span>Platos ({totalPlates})</span>
+                      <b>{formatSoles(itemsTotalCents)}</b>
+                    </div>
+                    {localRentalCents > 0 && (
+                      <div>
+                        <span>Alquiler de espacio</span>
+                        <b>{formatSoles(localRentalCents)}</b>
+                      </div>
+                    )}
+                    {courtesyText.trim() && (
+                      <div>
+                        <span>Cortesía</span>
+                        <b className="verde">Incluida</b>
+                      </div>
+                    )}
+                    <div className="total-line">
+                      <span>Total</span>
+                      <b>{formatSoles(totalCents)}</b>
+                    </div>
+                    <div>
+                      <span>Adelanto</span>
+                      <b>{formatSoles(advanceCents)}</b>
+                    </div>
+                    <div>
+                      <span>Saldo restante</span>
+                      <b className={remainingCents > 0 ? "alerta" : "verde"}>
+                        {formatSoles(remainingCents)}
+                      </b>
+                    </div>
+                    {perPersonCents > 0 && (
+                      <div>
+                        <span>Promedio por persona</span>
+                        <b>{formatSoles(perPersonCents)}</b>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="quotes-review-actions">
+                    <button
+                      type="button"
+                      className="promo-btn-save"
+                      disabled={
+                        clientName.trim().length < 2 ||
+                        saveQuoteMut.isPending ||
+                        updateQuoteMut.isPending
+                      }
+                      onClick={handleSaveQuote}
+                    >
+                      <CheckCircle2 size={14} />{" "}
+                      {saveQuoteMut.isPending || updateQuoteMut.isPending
+                        ? "Guardando…"
+                        : editingQuoteId
+                          ? "Guardar cambios"
+                          : "Guardar presupuesto"}
+                    </button>
+                    <button
+                      type="button"
+                      className="promo-btn-sec"
+                      onClick={() =>
+                        void runSafePdf(() =>
+                          generateBudgetPdf({
+                            clientName,
+                            phone,
+                            eventDate,
+                            eventTime,
+                            modality,
+                            zone,
+                            stayDuration,
+                            chairCount,
+                            items,
+                            localRentalCents,
+                            courtesyText,
+                            advanceCents,
+                            totalCents,
+                            considerationsText,
+                          })
+                        )
+                      }
+                    >
+                      <FileText size={14} /> PDF Presupuesto
+                    </button>
+                    <button
+                      type="button"
+                      className="promo-btn-sec"
+                      onClick={() =>
+                        void runSafePdf(() =>
+                          generateReservationPdf({
+                            clientName,
+                            phone,
+                            eventDate,
+                            eventTime,
+                            modality,
+                            zone,
+                            address,
+                            chairCount,
+                            stayDuration,
+                            items,
+                            localRentalCents,
+                            courtesyText,
+                            advanceCents,
+                            totalCents,
+                            considerationsText,
+                          })
+                        )
+                      }
+                    >
+                      <ReceiptText size={14} /> PDF Ficha de reserva
+                    </button>
+                    <button
+                      type="button"
+                      className="promo-btn-sec"
+                      onClick={() =>
+                        setWhatsappModalQuote({
+                          clientName,
+                          phone,
+                          message: buildWhatsappSummary({
+                            clientName,
+                            eventDate,
+                            eventTime,
+                            chairCount,
+                            items,
+                            localRentalCents,
+                            courtesyText,
+                            totalCents,
+                            advanceCents,
+                          }),
+                        })
+                      }
+                    >
+                      <MessageSquareText size={14} /> Enviar por WhatsApp
+                    </button>
+                  </div>
+                </aside>
               </div>
             </section>
           )}
@@ -1283,8 +1620,8 @@ export default function QuotesWorkspace({
               <div>
                 <h3>Historial de presupuestos y reservas</h3>
                 <p className="eq-sec-sub">
-                  Descarga el presupuesto, la ficha de reserva o duplica una
-                  propuesta anterior en 1 clic.
+                  Edita, duplica, descarga cualquiera de los dos PDFs o envía
+                  por WhatsApp en 1 clic.
                 </p>
               </div>
               <button
@@ -1349,7 +1686,7 @@ export default function QuotesWorkspace({
                                     : "neutro"
                               }`}
                             >
-                              {row.status}
+                              {STATUS_LABELS[row.status]}
                             </span>
                             <span className="quotes-price-badge">
                               {formatSoles(row.totalCents)}
@@ -1372,51 +1709,52 @@ export default function QuotesWorkspace({
                           <button
                             type="button"
                             className="promo-btn-sec"
-                            onClick={() => loadQuoteIntoBuilder(row, true)}
-                          >
-                            <Copy size={13} /> Duplicar
-                          </button>
-                          <button
-                            type="button"
-                            className="promo-btn-sec"
                             onClick={() =>
-                              void generateBudgetPdf({
-                                clientName: row.clientName,
-                                phone: row.phone,
-                                eventDate: row.eventDate,
-                                stayDuration: row.stayDuration,
-                                chairCount: row.chairCount,
-                                items: rowItems,
-                                localRentalCents: row.localRentalCents,
-                                courtesyText: row.courtesyText,
-                                advanceCents: row.advanceCents,
-                                totalCents: row.totalCents,
-                              })
+                              void runSafePdf(() =>
+                                generateBudgetPdf({
+                                  clientName: row.clientName,
+                                  phone: row.phone,
+                                  eventDate: row.eventDate,
+                                  eventTime: row.eventTime,
+                                  modality: row.modality,
+                                  zone: row.zone,
+                                  stayDuration: row.stayDuration,
+                                  chairCount: row.chairCount,
+                                  items: rowItems,
+                                  localRentalCents: row.localRentalCents,
+                                  courtesyText: row.courtesyText,
+                                  advanceCents: row.advanceCents,
+                                  totalCents: row.totalCents,
+                                  considerationsText: row.considerationsText,
+                                })
+                              )
                             }
                           >
-                            <FileText size={13} /> PDF
+                            <FileText size={13} /> Presupuesto
                           </button>
                           <button
                             type="button"
                             className="promo-btn-sec"
                             onClick={() =>
-                              void generateReservationPdf({
-                                clientName: row.clientName,
-                                phone: row.phone,
-                                eventDate: row.eventDate,
-                                eventTime: row.eventTime,
-                                modality: row.modality,
-                                zone: row.zone,
-                                address: row.address,
-                                chairCount: row.chairCount,
-                                stayDuration: row.stayDuration,
-                                items: rowItems,
-                                localRentalCents: row.localRentalCents,
-                                courtesyText: row.courtesyText,
-                                advanceCents: row.advanceCents,
-                                totalCents: row.totalCents,
-                                considerationsText: row.considerationsText,
-                              })
+                              void runSafePdf(() =>
+                                generateReservationPdf({
+                                  clientName: row.clientName,
+                                  phone: row.phone,
+                                  eventDate: row.eventDate,
+                                  eventTime: row.eventTime,
+                                  modality: row.modality,
+                                  zone: row.zone,
+                                  address: row.address,
+                                  chairCount: row.chairCount,
+                                  stayDuration: row.stayDuration,
+                                  items: rowItems,
+                                  localRentalCents: row.localRentalCents,
+                                  courtesyText: row.courtesyText,
+                                  advanceCents: row.advanceCents,
+                                  totalCents: row.totalCents,
+                                  considerationsText: row.considerationsText,
+                                })
+                              )
                             }
                           >
                             <ReceiptText size={13} /> Ficha
@@ -1446,8 +1784,17 @@ export default function QuotesWorkspace({
                           </button>
                           <button
                             type="button"
+                            className="promo-btn-sec"
+                            onClick={() => loadQuoteIntoBuilder(row, true)}
+                            title="Duplicar presupuesto"
+                          >
+                            <Copy size={13} />
+                          </button>
+                          <button
+                            type="button"
                             className="promo-btn-danger"
                             onClick={() => setConfirmDeleteQuoteId(row.id)}
+                            title="Eliminar presupuesto"
                           >
                             <Trash2 size={13} />
                           </button>
