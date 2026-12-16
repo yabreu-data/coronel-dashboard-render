@@ -103,6 +103,7 @@ const parseItems = (json: string): QuoteLineItem[] => {
 
 let quoteAssetsPromise: Promise<{
   logo: string | null;
+  logoWhite: string | null;
   pattern: string | null;
   patternRatio: number;
 }> | null = null;
@@ -128,7 +129,7 @@ function loadQuotePdfAssets() {
   };
   const preparePattern = async (dataUrl: string | null) => {
     if (!dataUrl || typeof document === "undefined") {
-      return { pattern: dataUrl, ratio: 0.5 };
+      return { pattern: dataUrl, ratio: 0.52 };
     }
     try {
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -137,30 +138,37 @@ function loadQuotePdfAssets() {
         el.onerror = reject;
         el.src = dataUrl;
       });
-      const w = img.naturalWidth || 1000;
-      const h = img.naturalHeight || 500;
+      const w = img.naturalWidth || 1200;
+      const h = img.naturalHeight || 620;
       const canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       if (!ctx) return { pattern: dataUrl, ratio: h / w };
-      ctx.globalAlpha = 0.52;
+      ctx.globalAlpha = 0.085;
       ctx.drawImage(img, 0, 0, w, h);
       return { pattern: canvas.toDataURL("image/png"), ratio: h / w };
     } catch {
-      return { pattern: dataUrl, ratio: 0.5 };
+      return { pattern: dataUrl, ratio: 0.52 };
     }
   };
   const fontsReady =
-    typeof document !== "undefined" && document.fonts?.ready
-      ? document.fonts.ready.catch(() => undefined)
+    typeof document !== "undefined" && document.fonts
+      ? Promise.all([
+          document.fonts.load('800 32px "Plus Jakarta Sans"').catch(() => []),
+          document.fonts.load('700 20px "Plus Jakarta Sans"').catch(() => []),
+          document.fonts.load('500 14px "Plus Jakarta Sans"').catch(() => []),
+          document.fonts.ready.catch(() => undefined),
+        ])
       : Promise.resolve();
   quoteAssetsPromise = Promise.all([
     toDataUrl("/manus-storage/logo-coronel.png"),
-    toDataUrl("/manus-storage/patron-pdf.png").then(preparePattern),
+    toDataUrl("/manus-storage/logo-blanco.png"),
+    toDataUrl("/manus-storage/patron-coronel.png").then(preparePattern),
     fontsReady,
-  ]).then(([logo, pat]) => ({
+  ]).then(([logo, logoWhite, pat]) => ({
     logo,
+    logoWhite: logoWhite || logo,
     pattern: pat.pattern,
     patternRatio: pat.ratio,
   }));
@@ -173,13 +181,13 @@ function paintPdfPattern(
   patternRatio: number,
   pageW: number,
   pageH: number,
-  startY = 96
+  startY = 128
 ) {
   if (!pattern) return;
   try {
-    const tileW = 460;
-    const tileH = Math.max(180, Math.round(tileW * (patternRatio || 0.5)));
-    for (let x = -20; x < pageW; x += tileW) {
+    const tileW = 400;
+    const tileH = Math.max(180, Math.round(tileW * (patternRatio || 0.52)));
+    for (let x = -10; x < pageW; x += tileW) {
       for (let y = startY; y < pageH - 42; y += tileH) {
         doc.addImage(pattern, "PNG", x, y, tileW, tileH, undefined, "FAST");
       }
@@ -189,38 +197,66 @@ function paintPdfPattern(
   }
 }
 
-function drawPdfDisplayText(
+type PdfTextSegment = {
+  text: string;
+  color: readonly [number, number, number];
+};
+
+function drawPdfAppTitle(
   doc: jsPDF,
-  text: string,
+  segments: PdfTextSegment[],
   opts: {
     x: number;
     y: number;
     fontSize: number;
-    color: readonly [number, number, number];
     align?: "left" | "right" | "center";
     weight?: 600 | 700 | 800;
+    letterSpacingEm?: number;
   }
 ) {
-  const { x, y, fontSize, color, align = "left", weight = 800 } = opts;
+  const {
+    x,
+    y,
+    fontSize,
+    align = "left",
+    weight = 800,
+    letterSpacingEm = -0.04,
+  } = opts;
+  const fullText = segments.map(s => s.text).join("");
   if (typeof document !== "undefined") {
     try {
       const scale = 4;
+      const pxSize = fontSize * scale;
       const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d") as
+        | (CanvasRenderingContext2D & { letterSpacing?: string })
+        | null;
       if (ctx) {
-        const fontSpec = `${weight} ${fontSize * scale}px "Plus Jakarta Sans", "Poppins", "Segoe UI", sans-serif`;
+        const fontSpec = `${weight} ${pxSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
         ctx.font = fontSpec;
-        const metrics = ctx.measureText(text);
+        if ("letterSpacing" in ctx) {
+          ctx.letterSpacing = `${letterSpacingEm}em`;
+        }
+        const totalW = segments.reduce(
+          (sum, seg) => sum + ctx.measureText(seg.text).width,
+          0
+        );
         const padX = 4 * scale;
         const padY = 4 * scale;
-        const textW = Math.ceil(metrics.width);
-        const textH = Math.ceil(fontSize * scale * 1.25);
-        canvas.width = Math.max(1, textW + padX * 2);
-        canvas.height = Math.max(1, textH + padY * 2);
+        canvas.width = Math.max(1, Math.ceil(totalW + padX * 2));
+        canvas.height = Math.max(1, Math.ceil(pxSize * 1.28 + padY * 2));
         ctx.font = fontSpec;
-        ctx.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+        if ("letterSpacing" in ctx) {
+          ctx.letterSpacing = `${letterSpacingEm}em`;
+        }
         ctx.textBaseline = "alphabetic";
-        ctx.fillText(text, padX, fontSize * scale + padY * 0.4);
+        let cursorX = padX;
+        const baseLineY = pxSize + padY * 0.45;
+        for (const seg of segments) {
+          ctx.fillStyle = `rgb(${seg.color[0]}, ${seg.color[1]}, ${seg.color[2]})`;
+          ctx.fillText(seg.text, cursorX, baseLineY);
+          cursorX += ctx.measureText(seg.text).width;
+        }
         const wPt = canvas.width / scale;
         const hPt = canvas.height / scale;
         const drawX =
@@ -229,7 +265,7 @@ function drawPdfDisplayText(
             : align === "center"
               ? x - wPt / 2
               : x - padX / scale;
-        const drawY = y - fontSize - (padY * 0.4) / scale;
+        const drawY = y - fontSize - (padY * 0.45) / scale;
         doc.addImage(
           canvas.toDataURL("image/png"),
           "PNG",
@@ -246,10 +282,71 @@ function drawPdfDisplayText(
       // fallback a helvetica
     }
   }
-  doc.setTextColor(color[0], color[1], color[2]);
+  const firstColor = segments[0]?.color ?? [20, 92, 54];
+  doc.setTextColor(firstColor[0], firstColor[1], firstColor[2]);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(fontSize);
-  doc.text(text, x, y, { align });
+  doc.text(fullText, x, y, { align });
+}
+
+function drawPdfHeroBanner(
+  doc: jsPDF,
+  opts: {
+    logoWhite: string | null;
+    margin: number;
+    pageW: number;
+    kicker: string;
+    titleSegments: PdfTextSegment[];
+    subtitle: string;
+  }
+) {
+  const { logoWhite, margin, pageW, kicker, titleSegments, subtitle } = opts;
+  const contentW = pageW - margin * 2;
+  const heroY = 26;
+  const heroH = 92;
+
+  // Fondo verde oscuro Coronel estilo hero de la app
+  doc.setFillColor(15, 59, 36);
+  doc.roundedRect(margin, heroY, contentW, heroH, 12, 12, "F");
+  // Sutil acento dorado inferior
+  doc.setFillColor(194, 134, 38);
+  doc.rect(margin + 12, heroY + heroH - 3, contentW - 24, 2, "F");
+
+  if (logoWhite) {
+    try {
+      doc.addImage(
+        logoWhite,
+        "PNG",
+        margin + 18,
+        heroY + 21,
+        82,
+        46,
+        undefined,
+        "FAST"
+      );
+    } catch {
+      // ignora logo
+    }
+  }
+
+  const textX = margin + 116;
+  doc.setTextColor(214, 174, 102);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.4);
+  doc.text(kicker, textX, heroY + 28);
+
+  drawPdfAppTitle(doc, titleSegments, {
+    x: textX,
+    y: heroY + 53,
+    fontSize: 19,
+    weight: 800,
+    letterSpacingEm: -0.04,
+  });
+
+  doc.setTextColor(206, 229, 214);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.8);
+  doc.text(subtitle, textX, heroY + 72);
 }
 
 async function generateBudgetPdf(quote: {
@@ -268,66 +365,40 @@ async function generateBudgetPdf(quote: {
   totalCents: number;
   considerationsText?: string;
 }) {
-  const { logo, pattern, patternRatio } = await loadQuotePdfAssets();
+  const { logoWhite, pattern, patternRatio } = await loadQuotePdfAssets();
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 48;
+  const margin = 44;
   const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
   const gold = [194, 134, 38] as const;
-  const ink = [28, 38, 32] as const;
-  const muted = [98, 112, 104] as const;
-  const border = [221, 232, 224] as const;
+  const white = [255, 255, 255] as const;
+  const mintSoft = [196, 228, 208] as const;
+  const ink = [26, 36, 30] as const;
+  const muted = [96, 110, 102] as const;
+  const border = [220, 230, 223] as const;
 
-  // Cinta superior de identidad Coronel
-  doc.setFillColor(...forest);
-  doc.rect(0, 0, pageW, 6, "F");
-  doc.setFillColor(...gold);
-  doc.rect(0, 6, pageW, 1.5, "F");
+  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 126);
 
-  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 92);
-
-  if (logo) {
-    try {
-      doc.addImage(logo, "PNG", margin, 26, 88, 49, undefined, "FAST");
-    } catch {
-      // ignora logo
-    }
-  }
-
-  doc.setTextColor(...gold);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.6);
-  doc.text("RESTAURANTE CORONEL · COMAS, LIMA", pageW - margin, 32, {
-    align: "right",
+  drawPdfHeroBanner(doc, {
+    logoWhite,
+    margin,
+    pageW,
+    kicker: "RESTAURANTE CORONEL · COMAS, LIMA",
+    titleSegments: [
+      { text: "Tu presupuesto ", color: white },
+      { text: "en Coronel.", color: mintSoft },
+    ],
+    subtitle: `Propuesta preparada especialmente para ti · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
-  drawPdfDisplayText(doc, "Tu presupuesto en Coronel", {
-    x: pageW - margin,
-    y: 54,
-    fontSize: 21,
-    color: forest,
-    align: "right",
-    weight: 800,
-  });
-  doc.setTextColor(...muted);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.8);
-  doc.text(
-    `Preparamos esta propuesta especialmente para ti · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
-    pageW - margin,
-    70,
-    { align: "right" }
-  );
+
+  // Tarjeta resumen del evento
   doc.setDrawColor(...border);
   doc.setLineWidth(1);
-  doc.line(margin, 88, pageW - margin, 88);
-
-  // Tarjeta resumen del evento (fondo transparente para dejar respirar el patrón)
-  doc.setDrawColor(...border);
-  doc.roundedRect(margin, 102, contentW, 74, 10, 10, "D");
+  doc.roundedRect(margin, 134, contentW, 74, 10, 10, "D");
   doc.setFillColor(...forest);
-  doc.roundedRect(margin, 102, 4, 74, 2, 2, "F");
+  doc.roundedRect(margin, 134, 4, 74, 2, 2, "F");
 
   const col2X = margin + contentW / 2 + 8;
   const drawMeta = (x: number, y: number, label: string, val: string) => {
@@ -340,28 +411,28 @@ async function generateBudgetPdf(quote: {
     doc.setTextColor(...ink);
     doc.text(val || "Por confirmar", x + 64, y);
   };
-  drawMeta(margin + 16, 124, "Cliente", quote.clientName || "Por definir");
-  drawMeta(col2X, 124, "Teléfono", quote.phone || "—");
+  drawMeta(margin + 18, 156, "Cliente", quote.clientName || "Por definir");
+  drawMeta(col2X, 156, "Teléfono", quote.phone || "—");
   drawMeta(
-    margin + 16,
-    143,
+    margin + 18,
+    175,
     "Fecha / Hora",
     `${quote.eventDate || "Por confirmar"}${quote.eventTime ? ` · ${quote.eventTime}` : ""}`
   );
   drawMeta(
     col2X,
-    143,
+    175,
     "Personas",
     `${quote.chairCount} sillas / invitados`
   );
   drawMeta(
-    margin + 16,
-    162,
+    margin + 18,
+    194,
     "Modalidad",
     `${quote.modality || "En local"}${quote.zone ? ` · ${quote.zone}` : ""}`
   );
   const totalPlates = quote.items.reduce((sum, i) => sum + i.units, 0);
-  drawMeta(col2X, 162, "Platos", `${totalPlates} platos reservados`);
+  drawMeta(col2X, 194, "Platos", `${totalPlates} platos reservados`);
 
   const tableRows: string[][] = quote.items.map(item => [
     item.name,
@@ -389,7 +460,7 @@ async function generateBudgetPdf(quote: {
   autoTable(doc, {
     head: [["Concepto", "Unidades", "Precio Unit.", "Subtotal"]],
     body: tableRows,
-    startY: 192,
+    startY: 224,
     margin: { left: margin, right: margin, bottom: 92 },
     theme: "plain",
     styles: {
@@ -399,7 +470,7 @@ async function generateBudgetPdf(quote: {
       textColor: [...ink],
     },
     alternateRowStyles: {
-      fillColor: [249, 252, 249],
+      fillColor: [248, 251, 249],
     },
     headStyles: {
       fillColor: [20, 92, 54],
@@ -428,7 +499,7 @@ async function generateBudgetPdf(quote: {
 
   let finalY =
     ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
-      ?.finalY ?? 320) + 18;
+      ?.finalY ?? 350) + 18;
   if (finalY > pageH - 175) {
     doc.addPage();
     paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 40);
@@ -439,17 +510,17 @@ async function generateBudgetPdf(quote: {
   const perPerson =
     quote.chairCount > 0 ? Math.round(quote.totalCents / quote.chairCount) : 0;
 
-  doc.setFillColor(240, 248, 243);
+  doc.setFillColor(238, 246, 241);
   doc.setDrawColor(196, 222, 206);
-  doc.roundedRect(margin, finalY, contentW, 66, 10, 10, "FD");
+  doc.roundedRect(margin, finalY, contentW, 68, 10, 10, "FD");
   doc.setFillColor(...forest);
-  doc.roundedRect(margin, finalY, 4.5, 66, 2, 2, "F");
-  drawPdfDisplayText(doc, `TOTAL: ${formatSoles(quote.totalCents)}`, {
+  doc.roundedRect(margin, finalY, 4.5, 68, 2, 2, "F");
+  drawPdfAppTitle(doc, [{ text: `TOTAL: ${formatSoles(quote.totalCents)}`, color: forest }], {
     x: margin + 18,
-    y: finalY + 28,
-    fontSize: 15.5,
-    color: forest,
+    y: finalY + 29,
+    fontSize: 16,
     weight: 800,
+    letterSpacingEm: -0.03,
   });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9.2);
@@ -539,62 +610,36 @@ async function generateReservationPdf(quote: {
   totalCents: number;
   considerationsText: string;
 }) {
-  const { logo, pattern, patternRatio } = await loadQuotePdfAssets();
+  const { logoWhite, pattern, patternRatio } = await loadQuotePdfAssets();
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 48;
+  const margin = 44;
   const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
   const gold = [194, 134, 38] as const;
+  const white = [255, 255, 255] as const;
+  const mintSoft = [196, 228, 208] as const;
   const coral = [210, 44, 28] as const;
-  const ink = [28, 38, 32] as const;
-  const muted = [98, 112, 104] as const;
-  const border = [221, 232, 224] as const;
+  const ink = [26, 36, 30] as const;
+  const muted = [96, 110, 102] as const;
+  const border = [220, 230, 223] as const;
 
-  // Cinta superior de identidad Coronel
-  doc.setFillColor(...forest);
-  doc.rect(0, 0, pageW, 6, "F");
-  doc.setFillColor(...gold);
-  doc.rect(0, 6, pageW, 1.5, "F");
+  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 126);
 
-  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 92);
-
-  if (logo) {
-    try {
-      doc.addImage(logo, "PNG", margin, 26, 88, 49, undefined, "FAST");
-    } catch {
-      // ignora logo
-    }
-  }
-
-  doc.setTextColor(...gold);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.6);
-  doc.text("RESTAURANTE CORONEL · COMAS, LIMA", pageW - margin, 32, {
-    align: "right",
+  drawPdfHeroBanner(doc, {
+    logoWhite,
+    margin,
+    pageW,
+    kicker: "RESTAURANTE CORONEL · COMAS, LIMA",
+    titleSegments: [
+      { text: "Ficha de ", color: white },
+      { text: "reserva.", color: mintSoft },
+    ],
+    subtitle: `¡Gracias por elegirnos! Será un gusto recibirte · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
-  drawPdfDisplayText(doc, "Ficha de reserva", {
-    x: pageW - margin,
-    y: 54,
-    fontSize: 22,
-    color: forest,
-    align: "right",
-    weight: 800,
-  });
-  doc.setTextColor(...ink);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.2);
-  doc.text(
-    `¡Gracias por elegirnos! Será un gusto recibirte · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
-    pageW - margin,
-    70,
-    { align: "right" }
-  );
-  doc.setDrawColor(...border);
-  doc.line(margin, 88, pageW - margin, 88);
 
-  let y = 106;
+  let y = 140;
   const ensureSpace = (needed: number) => {
     if (y + needed <= pageH - 85) return;
     doc.addPage();
@@ -604,12 +649,12 @@ async function generateReservationPdf(quote: {
 
   const drawSectionHeader = (title: string) => {
     ensureSpace(44);
-    drawPdfDisplayText(doc, title, {
+    drawPdfAppTitle(doc, [{ text: title, color: forest }], {
       x: margin,
       y,
-      fontSize: 12,
-      color: forest,
+      fontSize: 12.5,
       weight: 800,
+      letterSpacingEm: -0.03,
     });
     doc.setDrawColor(...border);
     doc.line(margin, y + 6, pageW - margin, y + 6);
@@ -760,12 +805,12 @@ async function generateReservationPdf(quote: {
     doc.setFontSize(7.2);
     doc.setTextColor(...muted);
     doc.text(box.label, bx + 12, y + 10);
-    drawPdfDisplayText(doc, box.value, {
+    drawPdfAppTitle(doc, [{ text: box.value, color: box.color }], {
       x: bx + 12,
       y: y + 31,
       fontSize: 13.5,
-      color: box.color,
       weight: 800,
+      letterSpacingEm: -0.03,
     });
   });
   y += 60;
