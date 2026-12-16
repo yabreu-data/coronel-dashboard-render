@@ -1287,28 +1287,59 @@ export default function QuotesWorkspace({
     totalCents: number;
     advanceCents: number;
   }) => {
-    const lines = [
-      `Hola ${q.clientName || ""}, te compartimos tu presupuesto de Restaurante Coronel:`,
+    const greetingName = q.clientName.trim();
+    const intro = [
+      greetingName
+        ? `¡Hola, *${greetingName}*! Qué gusto saludarte desde *Restaurante Coronel*.`
+        : `¡Hola! Qué gusto saludarte desde *Restaurante Coronel*.`,
+      `Te compartimos la propuesta que preparamos para tu evento:`,
+    ].join("\n");
+
+    const details = [
       q.eventDate
-        ? `Fecha: ${q.eventDate} (${q.eventTime || "hora por confirmar"})`
-        : "",
-      `Personas / sillas: ${q.chairCount}`,
-      "",
+        ? `📅 *Fecha:* ${q.eventDate}${q.eventTime ? ` · ${q.eventTime}` : ""}`
+        : q.eventTime
+          ? `🕒 *Hora estimada:* ${q.eventTime}`
+          : "",
+      `👥 *Invitados:* ${q.chairCount} personas`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const itemLines = [
       ...q.items.map(
-        i => `• ${i.units} × ${i.name} — ${formatSoles(i.units * i.unitPriceCents)}`
+        i =>
+          `• ${i.units} × ${i.name} — *${formatSoles(i.units * i.unitPriceCents)}*`
       ),
       q.localRentalCents > 0
-        ? `• Alquiler de espacio — ${formatSoles(q.localRentalCents)}`
+        ? `• Alquiler de espacio — *${formatSoles(q.localRentalCents)}*`
         : "",
-      q.courtesyText.trim() ? `Cortesía: ${q.courtesyText.trim()}` : "",
-      "",
-      `Total: ${formatSoles(q.totalCents)}`,
+    ].filter(Boolean);
+
+    const proposalBlock = itemLines.length
+      ? `*Tu propuesta incluye:*\n${itemLines.join("\n")}`
+      : "";
+
+    const courtesyBlock = q.courtesyText.trim()
+      ? `🎁 *Cortesía de nuestra casa:* ${q.courtesyText.trim()}`
+      : "";
+
+    const remaining = Math.max(0, q.totalCents - q.advanceCents);
+    const totalBlock = [
+      `💳 *Total:* *${formatSoles(q.totalCents)}*`,
       q.advanceCents > 0
-        ? `Adelanto: ${formatSoles(q.advanceCents)} · Saldo: ${formatSoles(Math.max(0, q.totalCents - q.advanceCents))}`
+        ? `Adelanto para reservar: ${formatSoles(q.advanceCents)} · Saldo el día del evento: ${formatSoles(remaining)}`
         : "",
-      "Quedamos atentos para confirmar tu reserva.",
-    ];
-    return lines.filter(Boolean).join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const closing =
+      "Si te gustaría ajustar algún plato, horario o detalle, cuéntanos con toda confianza y lo coordinamos juntos. ¡Será un gusto atenderte!";
+
+    return [intro, details, proposalBlock, courtesyBlock, totalBlock, closing]
+      .filter(Boolean)
+      .join("\n\n");
   };
 
   const visibleQuotes = useMemo(
