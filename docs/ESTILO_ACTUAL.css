@@ -18131,3 +18131,93 @@ html body .promo-audience-presets button.activo {
   border-color: var(--v1-verde);
   color: #ffffff;
 }
+
+/* Mi cuenta v1b */
+html body .profile-v1-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+html body .profile-v1-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+html body .profile-v1-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+html body .profile-v1-avatar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+html body .profile-v1-avatar-btn small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--v1-verde);
+}
+html body .profile-v1-fields {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+html body .profile-v1-fields .profile-name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+html body .profile-v1-fields .profile-name-line h4 {
+  margin: 0 !important;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: var(--ink) !important;
+}
+html body .profile-v1-email {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  word-break: break-word;
+}
+html body .profile-v1-pass-fields {
+  display: grid;
+  gap: 10px;
+}
+html body .profile-v1-pass-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+html body .profile-v1-pass-fields label > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+html body .profile-v1-security-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--v1-crema);
+  border: 1px solid var(--v1-linea);
+  font-size: 13px;
+  color: var(--muted);
+}
+html body .profile-v1-security-tip svg {
+  flex: 0 0 auto;
+  color: var(--v1-verde);
+}
+@media (max-width: 860px) {
+  html body .profile-v1-grid {
+    grid-template-columns: 1fr;
+  }
+}

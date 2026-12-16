@@ -2501,6 +2501,43 @@ export default function Home() {
   );
 }
 
+function formatFriendlyDevice(ua?: string | null) {
+  if (!ua) return "Dispositivo no informado";
+  const browser = /Edg/i.test(ua)
+    ? "Edge"
+    : /Chrome|CriOS/i.test(ua)
+      ? "Chrome"
+      : /Firefox|FxiOS/i.test(ua)
+        ? "Firefox"
+        : /Safari/i.test(ua)
+          ? "Safari"
+          : "Navegador";
+  const os = /iPhone|iPad|iOS/i.test(ua)
+    ? "iPhone / iPad"
+    : /Android/i.test(ua)
+      ? "Android"
+      : /Windows/i.test(ua)
+        ? "Windows"
+        : /Mac OS|Macintosh/i.test(ua)
+          ? "Mac"
+          : "Web";
+  return `${browser} · ${os}`;
+}
+
+function avatarPresetLabel(choice?: string | null) {
+  return choice === "chef"
+    ? "Chef"
+    : choice === "flame"
+      ? "Energía"
+      : choice === "leaf"
+        ? "Calidad"
+        : choice === "star"
+          ? "Estrella"
+          : choice === "shield"
+            ? "Protección"
+            : "Coronel";
+}
+
 function Profile({
   user,
   onLogout,
@@ -2595,330 +2632,315 @@ function Profile({
     localStorage.setItem("coronel.profileTab", tab);
   }, [tab]);
   const sessions = (sessionsQuery.data ?? []) as SessionEvent[];
+  const firstName = user?.name?.trim().split(/\s+/)[0] || "equipo";
+  const lastLogin = sessions.find(event => event.action === "login");
+
   return (
     <>
-      <div className="page-intro profile-intro">
-        <div>
-          <Pill tone="blue">MI CUENTA</Pill>
-          <h2>Mi cuenta</h2>
-          <p>
-            Tu nombre, tu imagen y la forma en que entras al sistema.
+      <section className="eq-hero">
+        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="eq-hero-caja">
+          <h2>
+            Hola, <span className="titular-suave">{firstName}</span>.
+          </h2>
+          <p className="eq-hero-sub">
+            Administra tu nombre visible, tu avatar y tu contraseña. Todo lo que
+            registres en el sistema quedará guardado con tu nombre.
           </p>
         </div>
-        <div className="intro-note">
-          <Users size={17} />
-          <span>
-            <b>{user ? "Sesión autenticada" : "Sin sesión"}</b>
-            <small>
-              {user
-                ? "Lo que hagas quedará registrado con tu nombre."
-                : "Inicia sesión para registrar cambios con tu nombre."}
-            </small>
-          </span>
-        </div>
-      </div>
-      {sessions.length > 0 && (
-      <div className="profile-tabs" role="tablist">
-        <button
-          className={tab === "account" ? "active" : ""}
-          onClick={() => setTab("account")}
-        >
-          <ShieldCheck size={16} />
-          Mis datos
-        </button>
-        <button
-          className={tab === "sessions" ? "active" : ""}
-          onClick={() => setTab("sessions")}
-        >
-          <History size={16} />
-          Historial de entradas <Pill tone="neutral">{sessions.length}</Pill>
-        </button>
-      </div>
-      )}
-      {tab === "account" || !sessions.length ? (
-        <>
-          <section className="panel profile-panel">
-            <div className="profile-avatar profile-avatar-symbol">
-              {avatarSymbol(user?.avatarPreset)}
-            </div>
-            <div className="profile-details">
-              <p className="eyebrow">TUS DATOS</p>
-              {editingName ? (
-                <div className="profile-name-editor">
-                  <input
-                    autoFocus
-                    value={nameDraft}
-                    maxLength={80}
-                    onChange={event => setNameDraft(event.target.value)}
-                    onKeyDown={event => {
-                      if (event.key === "Enter") {
-                        const name = nameDraft.trim();
-                        if (name.length >= 2) updateName.mutate({ name });
-                      }
-                      if (event.key === "Escape") {
-                        setEditingName(false);
-                        setNameDraft(user?.name ?? "");
-                      }
-                    }}
-                    aria-label="Tu nombre"
-                  />
-                  <button
-                    className="small-action"
-                    disabled={
-                      updateName.isPending || nameDraft.trim().length < 2
-                    }
-                    onClick={() => updateName.mutate({ name: nameDraft.trim() })}
-                  >
-                    {updateName.isPending ? "Guardando…" : "Guardar"}
-                  </button>
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      setEditingName(false);
-                      setNameDraft(user?.name ?? "");
-                    }}
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              ) : (
-                <div className="profile-name-line">
-                  <h3>{user?.name || "Usuario no identificado"}</h3>
-                  <button
-                    className="small-action"
-                    onClick={() => {
-                      setNameDraft(user?.name ?? "");
-                      setEditingName(true);
-                    }}
-                  >
-                    Editar nombre
-                  </button>
-                </div>
-              )}
-              <p>
-                {user?.email ||
-                  "El proveedor de acceso no entregó correo visible."}
-              </p>
-              {updateName.error && (
-                <p className="form-error">{updateName.error.message}</p>
-              )}
-              {updateName.isSuccess && !editingName && (
-                <p className="success-inline">✓ Nombre actualizado.</p>
-              )}
-              <div className="profile-badges">
-                <Pill tone={user?.role === "admin" ? "green" : "blue"}>
-                  {user?.role === "admin" ? "Administrador" : "Usuario"}
-                </Pill>
-                <Pill tone={user ? "green" : "orange"}>
-                  {user ? "Sesión activa" : "Sesión no iniciada"}
-                </Pill>
-              </div>
+        <aside className="eq-pulso-card" aria-label="Estado de tu cuenta">
+          <div className="eq-pulso-eyebrow">TU SESIÓN</div>
+          <div className="eq-pulso-top">
+            <div className="eq-pulso-num" style={{ fontSize: "26px" }}>
+              {user?.role === "admin" ? "Administrador" : user ? "Usuario" : "Sin sesión"}
             </div>
             {user ? (
               <button
-                className="logout-button profile-logout"
+                type="button"
+                className="promo-hero-cta"
                 onClick={() => onLogout()}
               >
                 Cerrar sesión
               </button>
             ) : (
               <button
-                className="login-button profile-login"
+                type="button"
+                className="promo-hero-cta"
                 onClick={() => startLogin()}
               >
                 Iniciar sesión
               </button>
             )}
+          </div>
+          <p className="eq-pulso-sub">
+            {user?.email || "Inicia sesión para guardar cambios con tu cuenta."}
+          </p>
+        </aside>
+      </section>
+
+      <section className="eq-datos" aria-label="Resumen de cuenta">
+        <span>
+          <b className="num">{user ? "Activa" : "Inactiva"}</b> sesión
+        </span>
+        <span>
+          <b className="num">{avatarPresetLabel(user?.avatarPreset)}</b> avatar
+        </span>
+        <span>
+          <b className="num">{sessions.length}</b> registros de acceso
+        </span>
+        <span>
+          <b className="num">
+            {lastLogin ? formatDate(lastLogin.createdAt) : "Hoy"}
+          </b>{" "}
+          última entrada
+        </span>
+      </section>
+
+      {sessions.length > 0 && (
+        <div
+          className="eq-periodo-btns"
+          role="tablist"
+          aria-label="Secciones de mi cuenta"
+          style={{ marginBottom: 16 }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "account"}
+            className={tab === "account" ? "activo" : ""}
+            onClick={() => setTab("account")}
+          >
+            Mis datos y seguridad
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "sessions"}
+            className={tab === "sessions" ? "activo" : ""}
+            onClick={() => setTab("sessions")}
+          >
+            Historial de entradas ({sessions.length})
+          </button>
+        </div>
+      )}
+
+      {tab === "account" || !sessions.length ? (
+        <div className="profile-v1-grid">
+          <section className="panel eq-panel-aire profile-v1-card">
+            <div className="eq-sec-cab" style={{ marginBottom: 14 }}>
+              <div>
+                <h3>Tus datos e imagen</h3>
+                <p className="eq-sec-sub">
+                  Así te verá el resto del equipo cuando registres seguimientos.
+                </p>
+              </div>
+              <Pill tone={user?.role === "admin" ? "green" : "blue"}>
+                {user?.role === "admin" ? "Administrador" : "Usuario"}
+              </Pill>
+            </div>
+
+            <div className="profile-v1-identity">
+              <button
+                type="button"
+                className="profile-v1-avatar-btn"
+                onClick={() => user && setAvatarPickerOpen(true)}
+                title="Cambiar avatar"
+                disabled={!user}
+              >
+                <span className="profile-avatar profile-avatar-symbol">
+                  {avatarSymbol(user?.avatarPreset)}
+                </span>
+                <small>Cambiar</small>
+              </button>
+
+              <div className="profile-v1-fields">
+                {editingName ? (
+                  <div className="profile-name-editor">
+                    <input
+                      autoFocus
+                      value={nameDraft}
+                      maxLength={80}
+                      onChange={event => setNameDraft(event.target.value)}
+                      onKeyDown={event => {
+                        if (event.key === "Enter") {
+                          const name = nameDraft.trim();
+                          if (name.length >= 2) updateName.mutate({ name });
+                        }
+                        if (event.key === "Escape") {
+                          setEditingName(false);
+                          setNameDraft(user?.name ?? "");
+                        }
+                      }}
+                      aria-label="Tu nombre"
+                    />
+                    <button
+                      type="button"
+                      className="promo-btn-save"
+                      disabled={
+                        updateName.isPending || nameDraft.trim().length < 2
+                      }
+                      onClick={() =>
+                        updateName.mutate({ name: nameDraft.trim() })
+                      }
+                    >
+                      {updateName.isPending ? "Guardando…" : "Guardar"}
+                    </button>
+                    <button
+                      type="button"
+                      className="promo-btn-sec"
+                      onClick={() => {
+                        setEditingName(false);
+                        setNameDraft(user?.name ?? "");
+                      }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                ) : (
+                  <div className="profile-name-line">
+                    <h4>{user?.name || "Usuario no identificado"}</h4>
+                    {user && (
+                      <button
+                        type="button"
+                        className="promo-btn-sec"
+                        onClick={() => {
+                          setNameDraft(user?.name ?? "");
+                          setEditingName(true);
+                        }}
+                      >
+                        <Pencil size={13} /> Editar nombre
+                      </button>
+                    )}
+                  </div>
+                )}
+                <p className="profile-v1-email">
+                  {user?.email ||
+                    "El proveedor de acceso no entregó correo visible."}
+                </p>
+                {updateName.error && (
+                  <p className="form-error">{updateName.error.message}</p>
+                )}
+                {updateName.isSuccess && !editingName && (
+                  <p className="success-inline">✓ Nombre actualizado.</p>
+                )}
+                {updateAvatar.isSuccess && (
+                  <p className="success-inline">✓ Imagen de perfil actualizada.</p>
+                )}
+                {updateAvatar.error && (
+                  <p className="form-error">
+                    No se pudo guardar la imagen: {updateAvatar.error.message}
+                  </p>
+                )}
+              </div>
+            </div>
           </section>
+
           {user && (
-            <section className="panel profile-password-panel">
-              <div className="panel-head">
+            <section className="panel eq-panel-aire profile-v1-card">
+              <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
                 <div>
-                  <p className="eyebrow">SEGURIDAD</p>
-                  <h3>Cambiar mi contraseña</h3>
-                  <small className="muted">
-                    Valida tu contraseña actual antes de guardar la nueva.
-                  </small>
+                  <h3>Seguridad y contraseña</h3>
+                  <p className="eq-sec-sub">
+                    Valida tu contraseña actual antes de guardar una nueva.
+                  </p>
                 </div>
                 <button
-                  className="secondary-action"
+                  type="button"
+                  className="promo-btn-sec"
                   onClick={() => setShowPasswordForm(value => !value)}
                   aria-expanded={showPasswordForm}
                 >
-                  {showPasswordForm ? "Cerrar" : "Cambiar contraseña"}
+                  {showPasswordForm ? "Ocultar" : "Cambiar contraseña"}
                 </button>
               </div>
-              {showPasswordForm && (
-              <form onSubmit={changeOwnPassword}>
-                <div className="profile-password-grid">
-                  <label>
-                    Contraseña actual
-                    <PasswordInput
-                      autoComplete="current-password"
-                      required
-                      value={passwordForm.current}
-                      onChange={event =>
-                        setPasswordForm(current => ({
-                          ...current,
-                          current: event.target.value,
-                        }))
-                      }
-                      placeholder="Tu contraseña actual"
-                    />
-                  </label>
-                  <label>
-                    Nueva contraseña
-                    <PasswordInput
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                      value={passwordForm.next}
-                      onChange={event =>
-                        setPasswordForm(current => ({
-                          ...current,
-                          next: event.target.value,
-                        }))
-                      }
-                      placeholder="Mínimo 8 caracteres"
-                    />
-                  </label>
-                  <label>
-                    Repetir nueva contraseña
-                    <PasswordInput
-                      autoComplete="new-password"
-                      required
-                      minLength={8}
-                      value={passwordForm.confirm}
-                      onChange={event =>
-                        setPasswordForm(current => ({
-                          ...current,
-                          confirm: event.target.value,
-                        }))
-                      }
-                      placeholder="Repite la nueva"
-                    />
-                  </label>
-                </div>
-                {passwordError && <p className="form-error">{passwordError}</p>}
-                {passwordSuccess && (
-                  <p className="success-inline">✓ {passwordSuccess}</p>
-                )}
-                <div className="profile-password-actions">
-                  <button
-                    type="submit"
-                    className="small-action"
-                    disabled={passwordSubmitting}
-                  >
-                    {passwordSubmitting
-                      ? "Validando y guardando…"
-                      : "Cambiar contraseña"}
-                  </button>
-                </div>
-              </form>
-              )}
-            </section>
-          )}
-          {user && (
-            <section className="panel avatar-picker-panel">
-              <div className="panel-head">
-                <div>
-                  <p className="eyebrow">TU IMAGEN</p>
-                  <h3>Cómo te ves</h3>
-                  <small className="muted">
-                    Elige un avatar para reconocerte dentro del sistema.
-                  </small>
-                </div>
-                <Pill tone="blue">Acceso con correo</Pill>
-              </div>
-              <button
-                className="avatar-open-button"
-                onClick={() => setAvatarPickerOpen(true)}
-              >
-                <span>{avatarSymbol(user.avatarPreset)}</span>
-                <span>
-                  <b>Cambiar mi imagen</b>
-                  <small>Elige un avatar</small>
-                </span>
-                <ChevronRight size={16} />
-              </button>
-              {updateAvatar.isSuccess && (
-                <div className="success-notice">
-                  ✓ Imagen de perfil actualizada.
-                </div>
-              )}
-              {updateAvatar.error && (
-                <div className="admin-feedback error">
-                  No se pudo guardar la imagen: {updateAvatar.error.message}
-                </div>
-              )}
-              {avatarPickerOpen && (
-                <div
-                  className="modal-backdrop"
-                  onClick={() => setAvatarPickerOpen(false)}
-                >
-                  <div
-                    className="avatar-picker-modal"
-                    onClick={event => event.stopPropagation()}
-                  >
-                    <div className="modal-head">
-                      <div>
-                        <p className="eyebrow">TU IMAGEN</p>
-                        <h3>Elige un avatar</h3>
-                        <p className="muted">
-                          Se guardará y la ventana se cerrará.
-                        </p>
-                      </div>
-                      <button
-                        className="icon-button"
-                        onClick={() => setAvatarPickerOpen(false)}
-                        aria-label="Cerrar selector"
-                      >
-                        ×
-                      </button>
-                    </div>
-                    <div className="avatar-choice-grid">
-                      {avatarChoices.map(choice => (
-                        <button
-                          key={choice}
-                          className={`avatar-choice ${user.avatarPreset === choice ? "selected" : ""}`}
-                          onClick={() => {
-                            updateAvatar.mutate({ avatarPreset: choice });
-                            setAvatarPickerOpen(false);
-                          }}
-                          disabled={updateAvatar.isPending}
-                        >
-                          <span>{avatarSymbol(choice)}</span>
-                          <small>
-                            {choice === "coronel"
-                              ? "Coronel"
-                              : choice === "chef"
-                                ? "Chef"
-                                : choice === "flame"
-                                  ? "Energía"
-                                  : choice === "leaf"
-                                    ? "Calidad"
-                                    : choice === "star"
-                                      ? "Estrella"
-                                      : "Protección"}
-                          </small>
-                        </button>
-                      ))}
-                    </div>
+
+              {showPasswordForm ? (
+                <form onSubmit={changeOwnPassword}>
+                  <div className="profile-v1-pass-fields">
+                    <label>
+                      <span>Contraseña actual</span>
+                      <PasswordInput
+                        autoComplete="current-password"
+                        required
+                        value={passwordForm.current}
+                        onChange={event =>
+                          setPasswordForm(current => ({
+                            ...current,
+                            current: event.target.value,
+                          }))
+                        }
+                        placeholder="Tu contraseña actual"
+                      />
+                    </label>
+                    <label>
+                      <span>Nueva contraseña</span>
+                      <PasswordInput
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        value={passwordForm.next}
+                        onChange={event =>
+                          setPasswordForm(current => ({
+                            ...current,
+                            next: event.target.value,
+                          }))
+                        }
+                        placeholder="Mínimo 8 caracteres"
+                      />
+                    </label>
+                    <label>
+                      <span>Repetir nueva contraseña</span>
+                      <PasswordInput
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        value={passwordForm.confirm}
+                        onChange={event =>
+                          setPasswordForm(current => ({
+                            ...current,
+                            confirm: event.target.value,
+                          }))
+                        }
+                        placeholder="Repite la nueva"
+                      />
+                    </label>
                   </div>
+                  {passwordError && <p className="form-error">{passwordError}</p>}
+                  {passwordSuccess && (
+                    <p className="success-inline">✓ {passwordSuccess}</p>
+                  )}
+                  <div className="promo-edit-actions">
+                    <button
+                      type="submit"
+                      className="promo-btn-save"
+                      disabled={passwordSubmitting}
+                    >
+                      {passwordSubmitting
+                        ? "Validando y guardando…"
+                        : "Guardar nueva contraseña"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="profile-v1-security-tip">
+                  <ShieldCheck size={18} />
+                  <span>
+                    Tu acceso está protegido con correo y contraseña. Cámbiala
+                    cuando lo necesites desde aquí.
+                  </span>
                 </div>
               )}
             </section>
           )}
-        </>
+        </div>
       ) : (
-        <section className="panel session-history-panel">
-          <div className="panel-head">
+        <section className="panel eq-panel-aire session-history-panel">
+          <div className="eq-sec-cab" style={{ marginBottom: 14 }}>
             <div>
-              <p className="eyebrow">HISTORIAL</p>
               <h3>Cuándo entraste y saliste</h3>
-              <small className="muted">
-                Guardamos la fecha, el navegador y el tipo de conexión.
-              </small>
+              <p className="eq-sec-sub">
+                Registro de fecha, hora y dispositivo de tus accesos recientes.
+              </p>
             </div>
             <Pill tone="blue">{sessions.length} eventos</Pill>
           </div>
@@ -2930,7 +2952,7 @@ function Profile({
                     <span className={`session-event-icon ${event.action}`}>
                       <History size={15} />
                     </span>
-                    <span>
+                    <span title={event.userAgent || ""}>
                       <b>
                         {event.action === "login"
                           ? "Inicio de sesión"
@@ -2938,7 +2960,7 @@ function Profile({
                       </b>
                       <small>
                         {formatDateTime(event.createdAt)} ·{" "}
-                        {event.userAgent || "Navegador no informado"}
+                        {formatFriendlyDevice(event.userAgent)}
                       </small>
                     </span>
                     <Pill tone={event.action === "login" ? "green" : "neutral"}>
@@ -2958,6 +2980,54 @@ function Profile({
           )}
         </section>
       )}
+
+      {user &&
+        avatarPickerOpen &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            onClick={() => setAvatarPickerOpen(false)}
+          >
+            <div
+              className="avatar-picker-modal"
+              onClick={event => event.stopPropagation()}
+            >
+              <div className="modal-head">
+                <div>
+                  <p className="eyebrow">TU IMAGEN</p>
+                  <h3>Elige un avatar</h3>
+                  <p className="muted">
+                    Se guardará y la ventana se cerrará.
+                  </p>
+                </div>
+                <button
+                  className="icon-button"
+                  onClick={() => setAvatarPickerOpen(false)}
+                  aria-label="Cerrar selector"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="avatar-choice-grid">
+                {avatarChoices.map(choice => (
+                  <button
+                    key={choice}
+                    className={`avatar-choice ${user.avatarPreset === choice ? "selected" : ""}`}
+                    onClick={() => {
+                      updateAvatar.mutate({ avatarPreset: choice });
+                      setAvatarPickerOpen(false);
+                    }}
+                    disabled={updateAvatar.isPending}
+                  >
+                    <span>{avatarSymbol(choice)}</span>
+                    <small>{avatarPresetLabel(choice)}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }
