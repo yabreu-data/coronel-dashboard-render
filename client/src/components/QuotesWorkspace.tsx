@@ -710,6 +710,7 @@ async function generateReservationPdf(quote: {
 
   paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
 
+  const clientTrim = quote.clientName.trim();
   drawPdfHeroBanner(doc, {
     logo,
     margin,
@@ -719,10 +720,12 @@ async function generateReservationPdf(quote: {
       { text: "Ficha de ", color: forest },
       { text: "reserva.", color: sage },
     ],
-    subtitle: `¡Gracias por elegirnos, ${quote.clientName || "amigo"}! · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
+    subtitle: clientTrim
+      ? `Reservado para ${clientTrim} · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`
+      : `Confirmación de reserva · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
 
-  let y = 122;
+  let y = 116;
   const ensureSpace = (needed: number) => {
     if (y + needed <= pageH - 88) return;
     doc.addPage();
@@ -730,64 +733,63 @@ async function generateReservationPdf(quote: {
     y = 48;
   };
 
-  const drawSectionHeader = (title: string) => {
-    ensureSpace(44);
-    drawPdfAppTitle(doc, [{ text: title, color: forest }], {
-      x: margin,
-      y,
-      fontSize: 11.8,
-      weight: 800,
-      letterSpacingEm: -0.03,
-    });
-    doc.setDrawColor(...border);
-    doc.setLineWidth(0.6);
-    doc.line(margin, y + 6, pageW - margin, y + 6);
-    y += 24;
-  };
-
-  const drawCardRow = (
-    l1: string,
-    v1: string,
-    l2?: string,
-    v2?: string
-  ) => {
+  const col2X = margin + contentW / 2 + 12;
+  const drawMeta = (x: number, my: number, label: string, val: string, maxW = contentW / 2 - 84) => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.8);
     doc.setTextColor(...muted);
-    doc.text(`${l1}:`, margin, y);
+    doc.text(`${label}:`, x, my);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...ink);
-    doc.text(v1 || "—", margin + 76, y);
-    if (l2) {
-      const col2 = margin + contentW / 2 + 12;
-      doc.setFont("helvetica", "normal");
-      doc.setTextColor(...muted);
-      doc.text(`${l2}:`, col2, y);
-      doc.setFont("helvetica", "bold");
-      doc.setTextColor(...ink);
-      doc.text(v2 || "—", col2 + 84, y);
-    }
-    y += 19;
+    const lines = doc.splitTextToSize(val || "Por confirmar", maxW);
+    doc.text(lines[0] || "—", x + 70, my);
   };
 
-  // Datos del cliente y evento
-  drawSectionHeader("Datos de tu reserva");
-  drawCardRow("Nombre", quote.clientName, "Teléfono", quote.phone);
-  drawCardRow("Fecha", quote.eventDate, "Hora", quote.eventTime || "Por confirmar");
-  drawCardRow("Modalidad", quote.modality, "Zona", quote.zone || "Salón principal");
-  drawCardRow("Invitados", `${quote.chairCount} sillas`, "Estancia", quote.stayDuration || "3 a 3.5 horas");
+  // Datos principales de la reserva (abiertos sobre papel, sin exceso de líneas)
+  drawMeta(margin, y, "Cliente", clientTrim || "Por definir");
+  drawMeta(col2X, y, "Teléfono", quote.phone || "—");
+  y += 20;
+  drawMeta(
+    margin,
+    y,
+    "Fecha / Hora",
+    `${quote.eventDate || "Por confirmar"}${quote.eventTime ? ` · ${quote.eventTime}` : ""}`
+  );
+  drawMeta(col2X, y, "Invitados", `${quote.chairCount} sillas`);
+  y += 20;
+  drawMeta(
+    margin,
+    y,
+    "Modalidad",
+    `${quote.modality || "En local"}${quote.zone ? ` · ${quote.zone}` : ""}`
+  );
+  const totalPlates = quote.items.reduce((sum, item) => sum + item.units, 0);
+  drawMeta(col2X, y, "Platos", `${totalPlates} platos reservados`);
+  y += 20;
   if (quote.modality === "Delivery" || Boolean(quote.address.trim())) {
-    drawCardRow("Dirección", quote.address || "Por confirmar");
+    drawMeta(
+      margin,
+      y,
+      "Dirección",
+      quote.address || "Por confirmar",
+      contentW - 80
+    );
+    y += 20;
   }
-  y += 16;
+
+  doc.setDrawColor(...border);
+  doc.setLineWidth(0.7);
+  doc.line(margin, y - 2, pageW - margin, y - 2);
+  y += 20;
 
   // Platos y servicios
-  drawSectionHeader("Lo que vas a disfrutar");
-  const totalPlates = quote.items.reduce((sum, item) => sum + item.units, 0);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...muted);
-  doc.text(`Total reservado: ${totalPlates} platos`, margin, y);
+  drawPdfAppTitle(doc, [{ text: "Lo que vas a disfrutar", color: forest }], {
+    x: margin,
+    y,
+    fontSize: 12,
+    weight: 800,
+    letterSpacingEm: -0.03,
+  });
   y += 14;
 
   const enjoyRows: string[][] = quote.items.map(item => [
@@ -811,8 +813,8 @@ async function generateReservationPdf(quote: {
       theme: "plain",
       styles: {
         font: "helvetica",
-        fontSize: 9,
-        cellPadding: { top: 8, right: 8, bottom: 8, left: 8 },
+        fontSize: 9.2,
+        cellPadding: { top: 9, right: 8, bottom: 9, left: 8 },
         textColor: [...ink],
         lineColor: [230, 236, 232],
         lineWidth: { bottom: 0.4 },
@@ -826,13 +828,13 @@ async function generateReservationPdf(quote: {
         lineColor: [206, 224, 212],
       },
       columnStyles: {
-        1: { halign: "center", cellWidth: 54 },
-        2: { halign: "right", cellWidth: 82, fontStyle: "bold" },
+        1: { halign: "center", cellWidth: 56 },
+        2: { halign: "right", cellWidth: 84, fontStyle: "bold" },
       },
     });
     y =
       ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
-        ?.finalY ?? y + 60) + 18;
+        ?.finalY ?? y + 60) + 20;
   }
 
   if (quote.courtesyText.trim()) {
@@ -841,7 +843,7 @@ async function generateReservationPdf(quote: {
       contentW - 24
     );
     const cHeight = wrappedC.length * 13 + 24;
-    ensureSpace(cHeight + 16);
+    ensureSpace(cHeight + 20);
     doc.setFillColor(252, 248, 238);
     doc.setDrawColor(232, 218, 186);
     doc.roundedRect(margin, y, contentW, cHeight, 6, 6, "FD");
@@ -853,53 +855,71 @@ async function generateReservationPdf(quote: {
     doc.setFontSize(9);
     doc.setTextColor(...ink);
     doc.text(wrappedC, margin + 12, y + 30);
-    y += cHeight + 20;
+    y += cHeight + 22;
   }
 
-  // Resumen de pagos
-  drawSectionHeader("Resumen de pagos");
-  ensureSpace(54);
+  // Resumen de pagos limpio y equilibrado
+  ensureSpace(64);
+  doc.setDrawColor(...border);
+  doc.setLineWidth(0.7);
+  doc.line(margin, y, pageW - margin, y);
+  y += 24;
+
   const remaining = Math.max(0, quote.totalCents - quote.advanceCents);
-  const colW = contentW / 3;
-  const paymentItems = [
-    { label: "Total reserva", value: formatSoles(quote.totalCents), color: forest },
-    { label: "Adelanto a cuenta", value: formatSoles(quote.advanceCents), color: ink },
-    { label: "Saldo restante", value: formatSoles(remaining), color: coral },
-  ] as const;
-  paymentItems.forEach((item, idx) => {
-    const px = margin + idx * colW;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.5);
-    doc.setTextColor(...muted);
-    doc.text(item.label, px, y);
-    drawPdfAppTitle(doc, [{ text: item.value, color: item.color }], {
-      x: px,
-      y: y + 20,
-      fontSize: 13.5,
-      weight: 800,
-      letterSpacingEm: -0.03,
-    });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...muted);
+  doc.text("Adelanto a cuenta:", margin, y);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...ink);
+  doc.text(formatSoles(quote.advanceCents), margin + 112, y);
+
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...muted);
+  doc.text("Saldo el día del evento:", margin, y + 18);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...coral);
+  doc.text(formatSoles(remaining), margin + 112, y + 18);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...muted);
+  doc.text("TOTAL RESERVA", pageW - margin, y - 2, { align: "right" });
+  drawPdfAppTitle(doc, [{ text: formatSoles(quote.totalCents), color: forest }], {
+    x: pageW - margin,
+    y: y + 18,
+    fontSize: 17,
+    align: "right",
+    weight: 800,
+    letterSpacingEm: -0.03,
   });
   y += 46;
 
   // Condiciones
-  drawSectionHeader("Ten en cuenta");
   const bullets = (quote.considerationsText || DEFAULT_CONSIDERATIONS)
     .split("\n")
     .map(line => line.trim())
     .filter(Boolean);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.8);
-  doc.setTextColor(...muted);
-  bullets.forEach(line => {
-    const wrapped = doc.splitTextToSize(`• ${line}`, contentW);
-    ensureSpace(wrapped.length * 13 + 8);
-    doc.text(wrapped, margin, y);
-    y += wrapped.length * 13 + 4;
-  });
+  if (bullets.length) {
+    ensureSpace(40);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.2);
+    doc.setTextColor(...forest);
+    doc.text("Ten en cuenta:", margin, y);
+    y += 15;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.8);
+    doc.setTextColor(...muted);
+    bullets.forEach(line => {
+      const wrapped = doc.splitTextToSize(`• ${line}`, contentW);
+      ensureSpace(wrapped.length * 13 + 8);
+      doc.text(wrapped, margin, y);
+      y += wrapped.length * 13 + 5;
+    });
+  }
 
-  ensureSpace(106);
-  const footY = Math.max(y + 18, pageH - 128);
+  ensureSpace(110);
+  const footY = y + 20;
   doc.setFont("helvetica", "italic");
   doc.setFontSize(8.8);
   doc.setTextColor(...sage);
@@ -910,12 +930,22 @@ async function generateReservationPdf(quote: {
     { align: "center" }
   );
   drawJorgeSignature(doc, pageW / 2, footY + 10, signature);
-  doc.text(
-    "jorgecardenas5576@gmail.com  ·  +51 902 670 076  ·  Comas, Lima, Perú.",
-    pageW / 2,
-    pageH - 22,
-    { align: "center" }
-  );
+
+  const pages = doc.getNumberOfPages();
+  for (let p = 1; p <= pages; p += 1) {
+    doc.setPage(p);
+    doc.setDrawColor(...border);
+    doc.line(margin, pageH - 40, pageW - margin, pageH - 40);
+    doc.setTextColor(...muted);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.text(
+      "jorgecardenas5576@gmail.com  ·  +51 902 670 076  ·  Comas, Lima, Perú",
+      pageW / 2,
+      pageH - 24,
+      { align: "center" }
+    );
+  }
 
   const slug = (quote.clientName || "cliente")
     .toLowerCase()
