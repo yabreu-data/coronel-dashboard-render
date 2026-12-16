@@ -1935,6 +1935,9 @@ export default function Home() {
                   templates={
                     (messageTemplatesQuery.data ?? []) as MessageTemplateItem[]
                   }
+                  responsibleUsers={
+                    (responsibleUsersQuery.data ?? []) as ResponsibleUser[]
+                  }
                   onNavigate={navigate}
                 />
               )}
@@ -4247,6 +4250,7 @@ function BirthdayWorkspace({
   promotions,
   campaigns,
   templates,
+  responsibleUsers,
   monthName,
   allMonths = false,
   selectedDate,
@@ -4259,6 +4263,7 @@ function BirthdayWorkspace({
   promotions: PromotionItem[];
   campaigns: BirthdayCampaign[];
   templates: MessageTemplateItem[];
+  responsibleUsers: ResponsibleUser[];
   monthName: string;
   allMonths?: boolean;
   selectedDate: string | null;
@@ -5519,15 +5524,43 @@ function BirthdayWorkspace({
                         </label>
                         <label>
                           <span>Responsable</span>
-                          <input
-                            defaultValue={campaign?.responsible ?? "Cajera"}
-                            key={`resp-${row.key}-${campaign?.responsible ?? ""}`}
-                            onBlur={event =>
-                              persist(row, {
-                                responsible: event.target.value.trim(),
-                              })
-                            }
-                          />
+                          {(() => {
+                            const currentResp = campaign?.responsible ?? "";
+                            const activeResp = responsibleUsers.filter(
+                              u => u.active
+                            );
+                            const hasCurrent = activeResp.some(
+                              u => (u.name || u.email) === currentResp
+                            );
+                            return (
+                              <select
+                                value={currentResp}
+                                onChange={event =>
+                                  persist(row, {
+                                    responsible: event.target.value,
+                                  })
+                                }
+                              >
+                                <option value="">Sin encargado</option>
+                                {activeResp.map(user => {
+                                  const label =
+                                    user.name ||
+                                    user.email ||
+                                    `Usuario ${user.id}`;
+                                  return (
+                                    <option key={user.id} value={label}>
+                                      {label}
+                                    </option>
+                                  );
+                                })}
+                                {!hasCurrent && currentResp && (
+                                  <option value={currentResp}>
+                                    {currentResp}
+                                  </option>
+                                )}
+                              </select>
+                            );
+                          })()}
                         </label>
                         <label>
                           <span>Próxima acción</span>
@@ -6486,6 +6519,7 @@ function BirthdayPage({
   promotions,
   campaigns,
   templates,
+  responsibleUsers,
   onNavigate,
 }: {
   records: RecordItem[];
@@ -6494,6 +6528,7 @@ function BirthdayPage({
   promotions: PromotionItem[];
   campaigns: BirthdayCampaign[];
   templates: MessageTemplateItem[];
+  responsibleUsers: ResponsibleUser[];
   onNavigate: (page: Page, filter?: string, focus?: OverviewFocus) => void;
 }) {
   const now = new Date();
@@ -6866,6 +6901,7 @@ function BirthdayPage({
         promotions={promotions}
         campaigns={campaigns}
         templates={templates}
+        responsibleUsers={responsibleUsers}
         monthName={activeMonthName}
         allMonths={showAllBirthdays}
         selectedDate={selectedDate}
@@ -8298,6 +8334,35 @@ function Priorities({
                   <div className="prio-critico-paso">
                     <b>Qué hacer:</b> {nextStepFor(item)}
                   </div>
+                  <label className="prio-critico-asignar">
+                    <span>Encargado</span>
+                    <select
+                      value={state.responsible}
+                      disabled={saveMutation.isPending}
+                      onChange={event =>
+                        saveItem(item, { responsible: event.target.value })
+                      }
+                    >
+                      <option value="">Sin encargado</option>
+                      {systemUsers.map(user => {
+                        const label =
+                          user.name || user.email || `Usuario ${user.id}`;
+                        return (
+                          <option key={user.id} value={label}>
+                            {label}
+                          </option>
+                        );
+                      })}
+                      {!systemUsers.some(
+                        user => (user.name || user.email) === state.responsible
+                      ) &&
+                        state.responsible && (
+                          <option value={state.responsible}>
+                            {state.responsible}
+                          </option>
+                        )}
+                    </select>
+                  </label>
                   <div className="prio-critico-acciones">
                     {isBirthday ? (
                       <button
