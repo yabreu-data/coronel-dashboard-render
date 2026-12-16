@@ -122,9 +122,30 @@ function loadQuotePdfAssets() {
       return null;
     }
   };
+  const softenPatternDataUrl = async (dataUrl: string | null) => {
+    if (!dataUrl || typeof document === "undefined") return dataUrl;
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = dataUrl;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth || 500;
+      canvas.height = img.naturalHeight || 500;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return dataUrl;
+      ctx.globalAlpha = 0.22;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/png");
+    } catch {
+      return dataUrl;
+    }
+  };
   quoteAssetsPromise = Promise.all([
     toDataUrl("/manus-storage/logo-coronel.png"),
-    toDataUrl("/manus-storage/patron-pdf.png"),
+    toDataUrl("/manus-storage/patron-pdf.png").then(softenPatternDataUrl),
   ]).then(([logo, pattern]) => ({ logo, pattern }));
   return quoteAssetsPromise;
 }
@@ -134,13 +155,14 @@ function paintPdfPattern(
   pattern: string | null,
   pageW: number,
   pageH: number,
-  startY = 92
+  startY = 96
 ) {
   if (!pattern) return;
   try {
-    for (let x = 0; x < pageW; x += 250) {
-      for (let y = startY; y < pageH - 42; y += 250) {
-        doc.addImage(pattern, "PNG", x, y, 250, 250, undefined, "FAST");
+    const tile = 440;
+    for (let x = -40; x < pageW; x += tile) {
+      for (let y = startY; y < pageH - 42; y += tile) {
+        doc.addImage(pattern, "PNG", x, y, tile, tile, undefined, "FAST");
       }
     }
   } catch {
@@ -168,18 +190,18 @@ async function generateBudgetPdf(quote: {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 42;
+  const margin = 48;
   const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
-  const ink = [20, 28, 22] as const;
-  const muted = [95, 111, 101] as const;
-  const border = [212, 228, 217] as const;
+  const ink = [28, 38, 32] as const;
+  const muted = [102, 117, 108] as const;
+  const border = [223, 234, 227] as const;
 
-  paintPdfPattern(doc, pattern, pageW, pageH, 92);
+  paintPdfPattern(doc, pattern, pageW, pageH, 96);
 
   if (logo) {
     try {
-      doc.addImage(logo, "PNG", margin, 26, 84, 47, undefined, "FAST");
+      doc.addImage(logo, "PNG", margin, 26, 86, 48, undefined, "FAST");
     } catch {
       // ignora logo
     }
@@ -188,34 +210,34 @@ async function generateBudgetPdf(quote: {
   doc.setTextColor(...muted);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.5);
-  doc.text("RESTAURANTE CORONEL · PROFORMA", pageW - margin, 32, {
+  doc.text("RESTAURANTE CORONEL · PROPUESTA PERSONALIZADA", pageW - margin, 32, {
     align: "right",
   });
   doc.setTextColor(...forest);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(20);
-  doc.text("Presupuesto de Evento", pageW - margin, 52, { align: "right" });
+  doc.text("Tu presupuesto en Coronel", pageW - margin, 52, { align: "right" });
   doc.setTextColor(...muted);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.8);
   doc.text(
-    `Emitido ${new Date().toLocaleDateString("es-PE")}  ·  Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
+    `Preparamos esta propuesta con cariño · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
     pageW - margin,
     68,
     { align: "right" }
   );
   doc.setDrawColor(...border);
-  doc.setLineWidth(1);
-  doc.line(margin, 84, pageW - margin, 84);
+  doc.setLineWidth(0.9);
+  doc.line(margin, 86, pageW - margin, 86);
 
   // Tarjeta resumen del evento
-  doc.setFillColor(248, 251, 249);
+  doc.setFillColor(251, 253, 251);
   doc.setDrawColor(...border);
-  doc.roundedRect(margin, 98, contentW, 64, 10, 10, "FD");
+  doc.roundedRect(margin, 102, contentW, 70, 12, 12, "FD");
 
   const col2X = margin + contentW / 2 + 8;
   const drawMeta = (x: number, y: number, label: string, val: string) => {
-    doc.setFont("helvetica", "bold");
+    doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     doc.setTextColor(...muted);
     doc.text(`${label}:`, x, y);
@@ -224,28 +246,28 @@ async function generateBudgetPdf(quote: {
     doc.setTextColor(...ink);
     doc.text(val || "Por confirmar", x + 64, y);
   };
-  drawMeta(margin + 14, 118, "Cliente", quote.clientName || "Por definir");
-  drawMeta(col2X, 118, "Teléfono", quote.phone || "—");
+  drawMeta(margin + 16, 124, "Cliente", quote.clientName || "Por definir");
+  drawMeta(col2X, 124, "Teléfono", quote.phone || "—");
   drawMeta(
-    margin + 14,
-    136,
+    margin + 16,
+    143,
     "Fecha / Hora",
     `${quote.eventDate || "Por confirmar"}${quote.eventTime ? ` · ${quote.eventTime}` : ""}`
   );
   drawMeta(
     col2X,
-    136,
+    143,
     "Personas",
-    `${quote.chairCount} sillas / personas`
+    `${quote.chairCount} sillas / invitados`
   );
   drawMeta(
-    margin + 14,
-    154,
+    margin + 16,
+    162,
     "Modalidad",
     `${quote.modality || "En local"}${quote.zone ? ` · ${quote.zone}` : ""}`
   );
   const totalPlates = quote.items.reduce((sum, i) => sum + i.units, 0);
-  drawMeta(col2X, 154, "Platos", `${totalPlates} platos`);
+  drawMeta(col2X, 162, "Platos", `${totalPlates} platos reservados`);
 
   const tableRows: string[][] = quote.items.map(item => [
     item.name,
@@ -273,13 +295,13 @@ async function generateBudgetPdf(quote: {
   autoTable(doc, {
     head: [["Concepto", "Unidades", "Precio Unit.", "Subtotal"]],
     body: tableRows,
-    startY: 176,
-    margin: { left: margin, right: margin, bottom: 90 },
+    startY: 186,
+    margin: { left: margin, right: margin, bottom: 92 },
     theme: "plain",
     styles: {
       font: "helvetica",
       fontSize: 9,
-      cellPadding: { top: 8, right: 8, bottom: 8, left: 8 },
+      cellPadding: { top: 9, right: 10, bottom: 9, left: 10 },
       textColor: [...ink],
       fillColor: [255, 255, 255],
     },
@@ -344,20 +366,28 @@ async function generateBudgetPdf(quote: {
     .map(l => l.trim())
     .filter(Boolean);
   if (consText.length) {
-    let cy = finalY + 84;
+    let cy = finalY + 86;
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
+    doc.setFontSize(9.2);
     doc.setTextColor(...forest);
-    doc.text("Condiciones de la propuesta:", margin, cy);
-    cy += 14;
+    doc.text("Ten en cuenta:", margin, cy);
+    cy += 15;
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.5);
+    doc.setFontSize(8.6);
     doc.setTextColor(...muted);
     consText.slice(0, 4).forEach(line => {
       const wrapped = doc.splitTextToSize(`• ${line}`, contentW);
       doc.text(wrapped, margin, cy);
-      cy += wrapped.length * 11 + 3;
+      cy += wrapped.length * 12 + 3;
     });
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8.6);
+    doc.setTextColor(...forest);
+    doc.text(
+      "Cualquier ajuste en platos, horarios o cortesías lo coordinamos contigo con mucho gusto.",
+      margin,
+      cy + 6
+    );
   }
 
   const pages = doc.getNumberOfPages();
@@ -403,15 +433,15 @@ async function generateReservationPdf(quote: {
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 42;
+  const margin = 48;
   const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
   const coral = [210, 44, 28] as const;
-  const ink = [20, 28, 22] as const;
-  const muted = [90, 105, 95] as const;
-  const border = [212, 228, 217] as const;
+  const ink = [28, 38, 32] as const;
+  const muted = [102, 117, 108] as const;
+  const border = [223, 234, 227] as const;
 
-  paintPdfPattern(doc, pattern, pageW, pageH, 92);
+  paintPdfPattern(doc, pattern, pageW, pageH, 96);
 
   if (logo) {
     try {
@@ -487,31 +517,31 @@ async function generateReservationPdf(quote: {
   };
 
   // 1. Tus datos
-  drawSectionHeader("Tus datos");
-  doc.setFillColor(250, 252, 250);
+  drawSectionHeader("1. Tus datos");
+  doc.setFillColor(251, 253, 251);
   doc.setDrawColor(...border);
-  doc.roundedRect(margin, y - 10, contentW, 46, 8, 8, "FD");
-  y += 6;
+  doc.roundedRect(margin, y - 10, contentW, 48, 10, 10, "FD");
+  y += 7;
   drawCardRow("Nombre", quote.clientName);
   drawCardRow("Teléfono", quote.phone, "Fecha reservada", quote.eventDate);
-  y += 12;
+  y += 14;
 
-  // 2. Tu reserva
-  drawSectionHeader("Tu reserva");
+  // 2. Detalles de tu reserva
+  drawSectionHeader("2. Detalles de tu reserva");
   const hasAddress = quote.modality === "Delivery" || Boolean(quote.address.trim());
-  doc.setFillColor(250, 252, 250);
+  doc.setFillColor(251, 253, 251);
   doc.setDrawColor(...border);
-  doc.roundedRect(margin, y - 10, contentW, hasAddress ? 64 : 46, 8, 8, "FD");
-  y += 6;
+  doc.roundedRect(margin, y - 10, contentW, hasAddress ? 66 : 48, 10, 10, "FD");
+  y += 7;
   drawCardRow("Hora", quote.eventTime || "Por confirmar", "Modalidad", quote.modality);
   drawCardRow("Zona", quote.zone || "Salón principal", "Sillas", `${quote.chairCount} sillas`);
   if (hasAddress) {
     drawCardRow("Dirección", quote.address || "Por confirmar");
   }
-  y += 12;
+  y += 14;
 
   // 3. Lo que vas a disfrutar
-  drawSectionHeader("Lo que vas a disfrutar");
+  drawSectionHeader("3. Lo que vas a disfrutar");
   const totalPlates = quote.items.reduce((sum, item) => sum + item.units, 0);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
@@ -563,52 +593,52 @@ async function generateReservationPdf(quote: {
   if (quote.courtesyText.trim()) {
     const wrappedC = doc.splitTextToSize(
       quote.courtesyText.trim(),
-      contentW - 24
+      contentW - 28
     );
-    const cHeight = wrappedC.length * 12 + 24;
-    ensureSpace(cHeight + 10);
-    doc.setFillColor(239, 247, 242);
-    doc.setDrawColor(196, 222, 206);
-    doc.roundedRect(margin, y, contentW, cHeight, 8, 8, "FD");
+    const cHeight = wrappedC.length * 13 + 26;
+    ensureSpace(cHeight + 12);
+    doc.setFillColor(253, 251, 245);
+    doc.setDrawColor(210, 226, 215);
+    doc.roundedRect(margin, y, contentW, cHeight, 10, 10, "FD");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
     doc.setTextColor(...forest);
-    doc.text("CORTESÍA DE LA CASA INCLUIDA:", margin + 12, y + 14);
+    doc.text("UN DETALLE ESPECIAL DE NUESTRA CASA PARA TI:", margin + 14, y + 15);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
+    doc.setFontSize(9.2);
     doc.setTextColor(...ink);
-    doc.text(wrappedC, margin + 12, y + 28);
-    y += cHeight + 14;
+    doc.text(wrappedC, margin + 14, y + 30);
+    y += cHeight + 16;
   }
 
   // 4. Pagos
-  drawSectionHeader("Pagos");
-  ensureSpace(58);
+  drawSectionHeader("4. Resumen de pagos");
+  ensureSpace(62);
   const remaining = Math.max(0, quote.totalCents - quote.advanceCents);
   const boxW = (contentW - 16) / 3;
   const paymentBoxes = [
     { label: "TOTAL RESERVA", value: formatSoles(quote.totalCents), color: forest },
     { label: "ADELANTO A CUENTA", value: formatSoles(quote.advanceCents), color: forest },
-    { label: "MONTO RESTANTE", value: formatSoles(remaining), color: coral },
+    { label: "SALDO RESTANTE", value: formatSoles(remaining), color: coral },
   ] as const;
   paymentBoxes.forEach((box, idx) => {
     const bx = margin + idx * (boxW + 8);
-    doc.setFillColor(250, 252, 250);
+    doc.setFillColor(251, 253, 251);
     doc.setDrawColor(...border);
-    doc.roundedRect(bx, y - 6, boxW, 44, 8, 8, "FD");
+    doc.roundedRect(bx, y - 6, boxW, 48, 10, 10, "FD");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.2);
     doc.setTextColor(...muted);
-    doc.text(box.label, bx + 10, y + 8);
+    doc.text(box.label, bx + 12, y + 10);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
+    doc.setFontSize(12.5);
     doc.setTextColor(box.color[0], box.color[1], box.color[2]);
-    doc.text(box.value, bx + 10, y + 27);
+    doc.text(box.value, bx + 12, y + 30);
   });
-  y += 56;
+  y += 60;
 
-  // 5. Consideraciones
-  drawSectionHeader("Consideraciones");
+  // 5. Ten en cuenta
+  drawSectionHeader("5. Ten en cuenta");
   const bullets = (quote.considerationsText || DEFAULT_CONSIDERATIONS)
     .split("\n")
     .map(line => line.trim())
