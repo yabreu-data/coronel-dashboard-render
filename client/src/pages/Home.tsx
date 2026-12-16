@@ -1723,12 +1723,6 @@ export default function Home() {
             <span>{user ? "Mi cuenta · Datos al día" : "Datos al día"}</span>
           </div>
         </button>
-        <div className="sidebar-signature">
-          <span className="signature-credit">Hecho con amor por Yennifer Abreu <span aria-hidden="true">❤️</span></span>
-          <a className="signature-mail" href="mailto:yenniferabreu11@gmail.com">
-            yenniferabreu11@gmail.com
-          </a>
-        </div>
       </aside>
       <main className="main-area">
         {sidebarCollapsed && (
