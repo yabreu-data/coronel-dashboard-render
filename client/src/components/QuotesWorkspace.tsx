@@ -1580,7 +1580,7 @@ export default function QuotesWorkspace({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-eventos.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             Presupuestos y{" "}

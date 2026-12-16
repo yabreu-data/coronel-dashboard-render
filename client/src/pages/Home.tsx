@@ -2754,7 +2754,7 @@ function Profile({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-clientes.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             Hola, <span className="titular-suave">{firstName}</span>.
@@ -6764,7 +6764,7 @@ function BirthdayPage({
   return (
     <>
       <section className="bw-hero">
-        <img className="bw-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="bw-hero-fondo" src="/fotos/hero-cumpleanos.jpg" alt="" />
         <div className="bw-hero-caja">
           <h2>
             {todayPendingItems.length > 0 ? (
@@ -8310,7 +8310,7 @@ function Priorities({
   return (
     <>
       <section className="prio-hero">
-        <img className="prio-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="prio-hero-fondo" src="/fotos/hero-clientes.jpg" alt="" />
         <div className="prio-hero-caja">
           {overdueCount > 0 ? (
             <h2>
@@ -10634,7 +10634,7 @@ function PromotionsAdmin({
   return (
     <>
       <section className="eq-hero promo-hero">
-        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-promociones.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             Promociones listas{" "}
@@ -11856,7 +11856,7 @@ function ResponsibleAdmin({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-equipo.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             Encargados{" "}
@@ -12581,7 +12581,7 @@ function TargetHistory({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-equipo.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             {latestPct !== null && targetPct !== null ? (
@@ -13802,7 +13802,7 @@ function Voice({
   return (
     <>
       <section className="voz-hero">
-        <img className="voz-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="voz-hero-fondo" src="/fotos/hero-clientes.jpg" alt="" />
         <div className="voz-hero-caja">
           <h2>
             Tus clientes aman el sabor.{" "}
@@ -14935,7 +14935,7 @@ function Team({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-equipo.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             {needQualityServers.length > 0 ? (
@@ -16365,7 +16365,7 @@ function AccessAdmin({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-equipo.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             Quién puede{" "}
