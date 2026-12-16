@@ -19176,3 +19176,16 @@ html body .quotes-pdf-frame {
 html body .quotes-pdf-preview-modal a.promo-btn-sec {
   text-decoration: none !important;
 }
+
+/* Encuadre superior-centrado para no cortar rostros ni platos en banners panorámicos */
+html .prio-hero-fondo,
+html .prio-banda-fondo,
+html .voz-hero-fondo,
+html .voz-banda-fondo,
+html .eq-hero-fondo,
+html .eq-banda-fondo,
+html .bw-hero-fondo,
+html .calls-pending-banner > img {
+  object-fit: cover !important;
+  object-position: center 22% !important;
+}
