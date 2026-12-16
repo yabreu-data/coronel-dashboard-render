@@ -697,8 +697,10 @@ export const appRouter = router({
       .mutation(({ input, ctx }) => {
         requirePin(input.adminPin);
         const changedBy = currentActor(ctx);
-        return db.saveResponsibleUser({ name: input.name, email: input.email, active: input.active }).then(result =>
-          db.recordAdminAudit({ entity: "responsable", action: "creado", details: `${input.name}${input.email ? ` · ${input.email}` : ""}`, changedBy }).then(() => result)
+        const cleanName = input.name.trim();
+        const cleanEmail = input.email?.trim() || undefined;
+        return db.saveResponsibleUser({ name: cleanName, email: cleanEmail, active: input.active }).then(result =>
+          db.recordAdminAudit({ entity: "responsable", action: "creado", details: `${cleanName}${cleanEmail ? ` · ${cleanEmail}` : ""}`, changedBy }).then(() => result)
         );
       }),
     update: publicProcedure
@@ -706,9 +708,27 @@ export const appRouter = router({
       .mutation(({ input, ctx }) => {
         requirePin(input.adminPin);
         const changedBy = currentActor(ctx);
-        return db.updateResponsibleUser(input).then(result =>
-          db.recordAdminAudit({ entity: "responsable", action: input.active ? "activado/editado" : "pausado", entityId: String(input.id), details: `${input.name}${input.email ? ` · ${input.email}` : ""}`, changedBy }).then(() => result)
+        const cleanName = input.name.trim();
+        const cleanEmail = input.email?.trim() || null;
+        return db.updateResponsibleUser({ id: input.id, name: cleanName, email: cleanEmail, active: input.active }).then(result =>
+          db.recordAdminAudit({ entity: "responsable", action: input.active ? "activado/editado" : "pausado", entityId: String(input.id), details: `${cleanName}${cleanEmail ? ` · ${cleanEmail}` : ""}`, changedBy }).then(() => result)
         );
+      }),
+    delete: publicProcedure
+      .input(z.object({ id: z.number().int(), adminPin: z.string().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        requirePin(input.adminPin);
+        const changedBy = currentActor(ctx);
+        const existing = await db.getResponsibleUserById(input.id);
+        const result = await db.deleteResponsibleUser(input.id);
+        await db.recordAdminAudit({
+          entity: "responsable",
+          action: "eliminado",
+          entityId: String(input.id),
+          details: existing ? `${existing.name}${existing.email ? ` · ${existing.email}` : ""}` : `ID ${input.id}`,
+          changedBy,
+        });
+        return result;
       }),
   }),
   accessRequests: router({

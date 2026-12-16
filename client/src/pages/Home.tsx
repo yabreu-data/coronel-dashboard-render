@@ -11486,46 +11486,76 @@ function ResponsibleAdmin({
 }) {
   const utils = trpc.useUtils();
   const askPin = useAdminPin();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [createActive, setCreateActive] = useState<number>(1);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState({ name: "", email: "", active: 1 });
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<
+    "todos" | "activos" | "inactivos"
+  >("todos");
+  const [searchText, setSearchText] = useState("");
+  const [notice, setNotice] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+
+  const invalidateAll = async () => {
+    await Promise.all([
+      utils.responsibleUsers.list.invalidate(),
+      utils.responsibleUsers.adminList.invalidate(),
+      utils.adminAudit.list.invalidate(),
+    ]);
+  };
+  const showNotice = (msg: string) => {
+    setNotice(msg);
+    window.setTimeout(() => setNotice(""), 4000);
+  };
   const save = trpc.responsibleUsers.save.useMutation({
-    onSuccess: () => {
-      utils.responsibleUsers.list.invalidate();
-      utils.responsibleUsers.adminList.invalidate();
+    onSuccess: async () => {
+      await invalidateAll();
       setName("");
       setEmail("");
+      setCreateActive(1);
+      setShowAddForm(false);
+      showNotice("✓ Encargado guardado. Ya está disponible para asignar.");
     },
   });
   const update = trpc.responsibleUsers.update.useMutation({
-    onSuccess: () => {
-      utils.responsibleUsers.list.invalidate();
-      utils.responsibleUsers.adminList.invalidate();
+    onSuccess: async () => {
+      await invalidateAll();
       setEditing(null);
+      showNotice("✓ Encargado actualizado.");
     },
   });
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [editing, setEditing] = useState<number | null>(null);
-  const [draft, setDraft] = useState({ name: "", email: "" });
-  const [showAddForm, setShowAddForm] = useState(false);
+  const remove = trpc.responsibleUsers.delete.useMutation({
+    onSuccess: async () => {
+      await invalidateAll();
+      setConfirmDeleteId(null);
+      setEditing(null);
+      showNotice("✓ Encargado eliminado.");
+    },
+  });
+
   const submit = async () => {
-    if (!name.trim()) return;
+    if (name.trim().length < 2) return;
     const pin = await askPin("Agregar este encargado a los seguimientos.");
     if (!pin) return;
     save.mutate({
       name: name.trim(),
       email: email.trim() || undefined,
-      active: 1,
+      active: createActive,
       adminPin: pin,
     });
   };
   const saveEdit = async (user: ResponsibleUser) => {
-    if (!draft.name.trim()) return;
+    if (draft.name.trim().length < 2) return;
     const pin = await askPin("Guardar los datos de este encargado.");
     if (!pin) return;
     update.mutate({
       id: user.id,
       name: draft.name.trim(),
       email: draft.email.trim() || null,
-      active: user.active,
+      active: draft.active,
       adminPin: pin,
     });
   };
@@ -11544,138 +11574,375 @@ function ResponsibleAdmin({
       adminPin: pin,
     });
   };
+  const handleDelete = async (user: ResponsibleUser) => {
+    const pin = await askPin(
+      `Eliminar permanentemente a "${user.name}" de los encargados.`
+    );
+    if (!pin) return;
+    remove.mutate({ id: user.id, adminPin: pin });
+  };
+
+  const activeCount = users.filter(user => user.active).length;
+  const pausedCount = users.length - activeCount;
+  const withEmailCount = users.filter(user => Boolean(user.email?.trim())).length;
+  const visibleUsers = users.filter(user => {
+    if (statusFilter === "activos" && !user.active) return false;
+    if (statusFilter === "inactivos" && user.active) return false;
+    const query = normalizeText(searchText.trim());
+    if (!query) return true;
+    return normalizeText(`${user.name} ${user.email || ""}`).includes(query);
+  });
+  const actionError =
+    save.error?.message || update.error?.message || remove.error?.message;
+
   return (
     <>
-      <div className="page-intro admin-page-intro">
-        <div>
-          <Pill tone="orange">EQUIPO</Pill>
-          <h2>Encargados de seguimiento.</h2>
-          <p>
-            Elige quién aparece como responsable cuando asignas una llamada o un
-            pendiente.
+      <section className="eq-hero">
+        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="eq-hero-caja">
+          <h2>
+            Encargados{" "}
+            <span className="titular-suave">de seguimiento</span>.
+          </h2>
+          <p className="eq-hero-sub">
+            Define quién puede recibir llamadas y tareas pendientes. Puedes editar
+            nombre, correo o disponibilidad, o eliminar a quien ya no esté en el
+            equipo.
           </p>
         </div>
-        <div className="intro-note">
-          <Users size={17} />
-          <span>
-            <b>Solo el administrador puede cambiarlo</b>
-            <small>
-              Para agregar o editar un encargado te pediremos la clave.
-            </small>
-          </span>
-        </div>
-      </div>
-      {showAddForm && (
-      <section className="panel admin-add-panel">
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">NUEVO ENCARGADO</p>
-            <h3>Agregar encargado</h3>
-          </div>
-        </div>
-        <div className="admin-form-grid">
-          <label>
-            Nombre
-            <input
-              value={name}
-              onChange={event => setName(event.target.value)}
-              placeholder="Nombre y apellido"
-            />
-          </label>
-          <label>
-            Correo (opcional)
-            <input
-              value={email}
-              onChange={event => setEmail(event.target.value)}
-              placeholder="usuario@coronel.pe"
-              type="email"
-            />
-          </label>
-          <Button disabled={!name.trim() || save.isPending} onClick={submit}>
-            Agregar encargado
-          </Button>
-        </div>
-        {save.error && <p className="form-error">{save.error.message}</p>}
-        {(save.isSuccess || update.isSuccess) && (
-          <div className="success-notice">
-            ✓ Encargado guardado. Ya está disponible para asignar.
-          </div>
-        )}
-      </section>
-      )}
-      <section className="panel admin-table-panel">
-        <div className="panel-head">
-          <div>
-            <p className="eyebrow">ENCARGADOS</p>
-            <h3>Quiénes pueden recibir seguimientos</h3>
-          </div>
-          <div className="promotion-head-actions">
+        <aside className="eq-pulso-card" aria-label="Resumen de encargados">
+          <div className="eq-pulso-eyebrow">DISPONIBLES AHORA</div>
+          <div className="eq-pulso-top">
+            <div className="eq-pulso-num">
+              {activeCount}
+              <span
+                style={{
+                  fontSize: "14px",
+                  fontWeight: 600,
+                  marginLeft: "8px",
+                  color: "rgba(255, 255, 255, 0.78)",
+                  letterSpacing: 0,
+                }}
+              >
+                de {users.length} totales
+              </span>
+            </div>
             <button
-              className="secondary-action"
+              type="button"
+              className="promo-hero-cta"
               onClick={() => setShowAddForm(value => !value)}
               aria-expanded={showAddForm}
             >
-              {showAddForm ? "Cerrar" : "+ Nuevo encargado"}
+              {showAddForm ? "Cerrar" : "+ Nuevo"}
             </button>
-            <Pill tone="orange">
-              {users.filter(user => user.active).length} activos
-            </Pill>
           </div>
-        </div>
-        <div className="admin-user-list">
-          {users.length ? (
-            users.map(user => (
-              <div
-                className={`admin-user-row ${user.active ? "" : "inactive-row"}`}
-                key={user.id}
-              >
-                {editing === user.id ? (
-                  <>
-                    <input
-                      value={draft.name}
-                      onChange={event =>
-                        setDraft({ ...draft, name: event.target.value })
-                      }
-                    />
-                    <input
-                      value={draft.email}
-                      onChange={event =>
-                        setDraft({ ...draft, email: event.target.value })
-                      }
-                      type="email"
-                    />
-                    <button onClick={() => saveEdit(user)}>Guardar</button>
-                    <button onClick={() => setEditing(null)}>Cancelar</button>
-                  </>
-                ) : (
-                  <>
-                    <span>
-                      <b>{user.name}</b>
-                      <small>{user.email || "Sin correo"}</small>
-                    </span>
-                    <Pill tone={user.active ? "green" : "neutral"}>
-                      {user.active ? "Disponible" : "No disponible"}
-                    </Pill>
-                    <button
-                      onClick={() => {
-                        setEditing(user.id);
-                        setDraft({ name: user.name, email: user.email || "" });
-                      }}
-                    >
-                      Editar
-                    </button>
-                    <button onClick={() => toggle(user)}>
-                      {user.active ? "No disponible" : "Disponible"}
-                    </button>
-                  </>
-                )}
-              </div>
-            ))
-          ) : (
-            <Empty text="Aún no hay encargados. Agrega el primero arriba." />
+          <p className="eq-pulso-sub">
+            {pausedCount > 0
+              ? `${pausedCount} no disponible${pausedCount === 1 ? "" : "s"} · visibles solo aquí hasta reactivarse.`
+              : "Todos los encargados están disponibles para asignar."}
+          </p>
+          {users.length > 0 && (
+            <div className="eq-pulso-barra" aria-hidden="true">
+              <i
+                className="b"
+                style={{
+                  width: `${Math.round((activeCount / users.length) * 100)}%`,
+                }}
+              />
+            </div>
           )}
-        </div>
+        </aside>
       </section>
+
+      <section className="eq-datos" aria-label="Conteo de encargados">
+        <span>
+          <b className="num">{activeCount}</b> disponibles
+        </span>
+        <span>
+          <b className="num">{pausedCount}</b> no disponibles
+        </span>
+        <span>
+          <b className="num">{withEmailCount}</b> con correo
+        </span>
+        <span>
+          <b className="num">{users.length}</b> registrados
+        </span>
+      </section>
+
+      {showAddForm && (
+        <section className="panel eq-panel-aire promo-create-panel">
+          <div className="panel-head">
+            <div>
+              <p className="eyebrow">NUEVO ENCARGADO</p>
+              <h3>Agregar encargado</h3>
+            </div>
+            <button
+              type="button"
+              className="secondary-action"
+              onClick={() => setShowAddForm(false)}
+            >
+              Cancelar
+            </button>
+          </div>
+          <div className="promo-edit-grid">
+            <label>
+              <span>Nombre y apellido</span>
+              <input
+                value={name}
+                onChange={event => setName(event.target.value)}
+                placeholder="Ej. María López"
+              />
+            </label>
+            <label>
+              <span>Correo (opcional)</span>
+              <input
+                value={email}
+                onChange={event => setEmail(event.target.value)}
+                placeholder="usuario@coronel.pe"
+                type="email"
+              />
+            </label>
+            <label>
+              <span>Estado inicial</span>
+              <select
+                value={createActive}
+                onChange={event => setCreateActive(Number(event.target.value))}
+              >
+                <option value={1}>Disponible para asignar</option>
+                <option value={0}>No disponible</option>
+              </select>
+            </label>
+          </div>
+          <div className="promo-edit-actions">
+            <Button
+              disabled={name.trim().length < 2 || save.isPending}
+              onClick={submit}
+            >
+              {save.isPending ? "Guardando…" : "Agregar encargado"}
+            </Button>
+          </div>
+        </section>
+      )}
+
+      <section className="panel eq-panel-aire">
+        <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
+          <div>
+            <h3>Quiénes pueden recibir seguimientos</h3>
+            <p className="eq-sec-sub">
+              Pulsa <b>Editar</b> para cambiar nombre, correo o disponibilidad, o{" "}
+              <b>Eliminar</b> para quitarlo definitivamente.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="small-action"
+            onClick={() => setShowAddForm(value => !value)}
+          >
+            {showAddForm ? "Cerrar creación" : "+ Nuevo encargado"}
+          </button>
+        </div>
+
+        <div className="promo-toolbar">
+          <div className="eq-periodo-btns" role="group" aria-label="Filtrar encargados">
+            {(
+              [
+                ["todos", `Todos (${users.length})`],
+                ["activos", `Disponibles (${activeCount})`],
+                ["inactivos", `No disponibles (${pausedCount})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={statusFilter === key ? "activo" : ""}
+                onClick={() => setStatusFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="prio-cola-buscar">
+            <Search size={14} />
+            <input
+              type="search"
+              value={searchText}
+              onChange={event => setSearchText(event.target.value)}
+              placeholder="Buscar encargado o correo…"
+              aria-label="Buscar encargado"
+            />
+          </label>
+        </div>
+
+        {notice && <div className="success-notice">{notice}</div>}
+        {actionError && <p className="form-error">{actionError}</p>}
+
+        {visibleUsers.length ? (
+          <div className="promo-cards-list">
+            {visibleUsers.map(user => {
+              const isEditing = editing === user.id;
+              const isConfirmingDelete = confirmDeleteId === user.id;
+              return (
+                <article
+                  className={`promo-card ${user.active ? "" : "is-paused"} ${isEditing ? "is-editing" : ""}`}
+                  key={user.id}
+                >
+                  {isEditing ? (
+                    <div className="promo-edit-box">
+                      <div className="promo-edit-grid">
+                        <label>
+                          <span>Nombre y apellido</span>
+                          <input
+                            value={draft.name}
+                            onChange={event =>
+                              setDraft({ ...draft, name: event.target.value })
+                            }
+                            placeholder="Nombre y apellido"
+                          />
+                        </label>
+                        <label>
+                          <span>Correo (opcional)</span>
+                          <input
+                            value={draft.email}
+                            onChange={event =>
+                              setDraft({ ...draft, email: event.target.value })
+                            }
+                            placeholder="usuario@coronel.pe"
+                            type="email"
+                          />
+                        </label>
+                        <label>
+                          <span>Disponibilidad</span>
+                          <select
+                            value={draft.active}
+                            onChange={event =>
+                              setDraft({
+                                ...draft,
+                                active: Number(event.target.value),
+                              })
+                            }
+                          >
+                            <option value={1}>Disponible</option>
+                            <option value={0}>No disponible</option>
+                          </select>
+                        </label>
+                      </div>
+                      <div className="promo-edit-actions">
+                        <button
+                          type="button"
+                          className="promo-btn-save"
+                          disabled={
+                            draft.name.trim().length < 2 || update.isPending
+                          }
+                          onClick={() => saveEdit(user)}
+                        >
+                          {update.isPending ? "Guardando…" : "Guardar cambios"}
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          onClick={() => {
+                            setEditing(null);
+                            setConfirmDeleteId(null);
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-danger"
+                          onClick={() => setConfirmDeleteId(user.id)}
+                        >
+                          <Trash2 size={13} /> Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="promo-card-row">
+                      <div className="promo-card-info">
+                        <div className="promo-card-title">
+                          <b>{user.name}</b>
+                          <Pill tone={user.active ? "green" : "neutral"}>
+                            {user.active ? "Disponible" : "No disponible"}
+                          </Pill>
+                        </div>
+                        <small>{user.email || "Sin correo registrado"}</small>
+                      </div>
+                      <div className="promo-card-actions">
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            setEditing(user.id);
+                            setDraft({
+                              name: user.name,
+                              email: user.email || "",
+                              active: user.active ? 1 : 0,
+                            });
+                          }}
+                        >
+                          <Pencil size={13} /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          disabled={update.isPending}
+                          onClick={() => toggle(user)}
+                        >
+                          {user.active ? "No disponible" : "Disponible"}
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-danger"
+                          disabled={remove.isPending}
+                          onClick={() => setConfirmDeleteId(user.id)}
+                          title="Eliminar encargado"
+                        >
+                          <Trash2 size={13} /> Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {isConfirmingDelete && (
+                    <div className="promo-delete-confirm">
+                      <span>
+                        ¿Eliminar a <b>“{user.name}”</b> definitivamente?
+                      </span>
+                      <div>
+                        <button
+                          type="button"
+                          className="promo-btn-danger-solid"
+                          disabled={remove.isPending}
+                          onClick={() => handleDelete(user)}
+                        >
+                          {remove.isPending ? "Eliminando…" : "Sí, eliminar"}
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <Empty
+            text={
+              users.length
+                ? "No hay encargados que coincidan con este filtro."
+                : "Aún no hay encargados. Agrega el primero arriba."
+            }
+          />
+        )}
+      </section>
+
       {audit.filter(item => item.entity === "responsable").length > 0 && (
         <AuditPanel audit={audit.filter(item => item.entity === "responsable")} />
       )}

@@ -388,8 +388,20 @@ export async function deletePromotion(id: number) {
 }
 export async function listResponsibleUsers() { const db = await getDb(); if (!db) return []; return db.select().from(responsibleUsers).where(eq(responsibleUsers.active, 1)).orderBy(responsibleUsers.name); }
 export async function listAllResponsibleUsers() { const db = await getDb(); if (!db) return []; return db.select().from(responsibleUsers).orderBy(responsibleUsers.name); }
+export async function getResponsibleUserById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const rows = await db.select().from(responsibleUsers).where(eq(responsibleUsers.id, id)).limit(1);
+  return rows[0];
+}
 export async function saveResponsibleUser(input: InsertResponsibleUser) { const db = await getDb(); if (!db) throw new Error("La base de datos no está disponible"); await db.insert(responsibleUsers).values(input); return listResponsibleUsers(); }
 export async function updateResponsibleUser(input: { id: number; name: string; email?: string | null; active: number }) { const db = await getDb(); if (!db) throw new Error("La base de datos no está disponible"); await db.update(responsibleUsers).set({ name: input.name, email: input.email ?? null, active: input.active }).where(eq(responsibleUsers.id, input.id)); return listResponsibleUsers(); }
+export async function deleteResponsibleUser(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("La base de datos no está disponible");
+  await db.delete(responsibleUsers).where(eq(responsibleUsers.id, id));
+  return listResponsibleUsers();
+}
 export async function listTeamTargetHistory() { const db = await getDb(); if (!db) return []; return db.select().from(teamTargetHistory).orderBy(desc(teamTargetHistory.changedAt)).limit(240); }
 export async function saveTeamTargetHistory(input: { surveysPerServer: number; surveysPerDelivery: number; positiveQualityPercent: number; periodLabel: string; changedBy?: string | null }) { const db = await getDb(); if (!db) throw new Error("La base de datos no está disponible"); await db.insert(teamTargetHistory).values(input); return listTeamTargetHistory(); }
 export async function listAdminAuditLog() { const db = await getDb(); if (!db) return []; return db.select().from(adminAuditLog).orderBy(desc(adminAuditLog.changedAt)).limit(300); }
