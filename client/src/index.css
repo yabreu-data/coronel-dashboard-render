@@ -18602,6 +18602,34 @@ html body .quotes-price-badge {
   font-size: 11.5px;
   font-weight: 800;
 }
+html body .quotes-status-select {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  outline: none;
+  border: 1px solid #d7e1da;
+  background: #f4f6f5;
+  color: #46584d;
+}
+html body .quotes-status-select.verde {
+  background: #e6f5ec;
+  border-color: #bfe0cb;
+  color: #145c36;
+}
+html body .quotes-status-select.azul {
+  background: #eaf3fb;
+  border-color: #c5dcf1;
+  color: #1d578a;
+}
+html body .quotes-status-select.rojo {
+  background: #fdecec;
+  border-color: #f4c6c6;
+  color: #a42828;
+}
 html body .quotes-catalog-quick {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));

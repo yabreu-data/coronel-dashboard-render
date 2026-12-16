@@ -2124,17 +2124,49 @@ export default function QuotesWorkspace({
                         <div className="promo-card-info">
                           <div className="promo-card-title">
                             <b>{row.clientName}</b>
-                            <span
-                              className={`eq-et ${
+                            <select
+                              aria-label={`Estado de ${row.clientName}`}
+                              disabled={updateQuoteMut.isPending}
+                              value={row.status}
+                              className={`quotes-status-select ${
                                 row.status === "reservado"
                                   ? "verde"
                                   : row.status === "cancelado"
                                     ? "rojo"
-                                    : "neutro"
+                                    : row.status === "enviado"
+                                      ? "azul"
+                                      : "neutro"
                               }`}
+                              onChange={event => {
+                                const nextStatus = event.target
+                                  .value as EventQuoteRow["status"];
+                                if (nextStatus === row.status) return;
+                                updateQuoteMut.mutate({
+                                  id: row.id,
+                                  clientName: row.clientName,
+                                  phone: row.phone,
+                                  eventDate: row.eventDate,
+                                  eventTime: row.eventTime,
+                                  modality: row.modality,
+                                  zone: row.zone,
+                                  address: row.address,
+                                  chairCount: row.chairCount,
+                                  stayDuration: row.stayDuration,
+                                  itemsJson: row.itemsJson,
+                                  localRentalCents: row.localRentalCents,
+                                  courtesyText: row.courtesyText,
+                                  advanceCents: row.advanceCents,
+                                  totalCents: row.totalCents,
+                                  considerationsText: row.considerationsText,
+                                  status: nextStatus,
+                                });
+                              }}
                             >
-                              {STATUS_LABELS[row.status]}
-                            </span>
+                              <option value="borrador">Borrador</option>
+                              <option value="enviado">Enviado</option>
+                              <option value="reservado">Confirmado / Reservado</option>
+                              <option value="cancelado">Cancelado</option>
+                            </select>
                             <span className="quotes-price-badge">
                               {formatSoles(row.totalCents)}
                             </span>
