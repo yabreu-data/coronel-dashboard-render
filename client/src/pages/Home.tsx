@@ -247,7 +247,7 @@ function avatarSymbol(preset?: string | null) {
 type PromotionItem = {
   id: number;
   name: string;
-  category: "recuperacion" | "cumpleanos" | "fidelidad" | "general";
+  category: string;
   active: number;
 };
 type ResponsibleUser = {
@@ -10220,15 +10220,30 @@ function CallLogForm({
   );
 }
 
-function categoryLabel(category: PromotionItem["category"]) {
-  return category === "recuperacion"
-    ? "Para recuperar clientes"
-    : category === "cumpleanos"
-      ? "Para cumpleaños"
-      : category === "fidelidad"
-        ? "Para clientes fieles"
-        : "Para cualquier cliente";
+const PROMO_AUDIENCE_PRESETS = [
+  { key: "recuperacion", label: "Para recuperar clientes", short: "Recuperación" },
+  { key: "cumpleanos", label: "Para cumpleaños", short: "Cumpleaños" },
+  { key: "fidelidad", label: "Para clientes fieles", short: "Fieles" },
+  { key: "general", label: "Para cualquier cliente", short: "Cualquiera" },
+] as const;
+
+function categoryLabel(category: string) {
+  const match = PROMO_AUDIENCE_PRESETS.find(item => item.key === category);
+  if (match) return match.label;
+  return category.trim() || "Para cualquier cliente";
 }
+
+function normalizePromotionCategory(value: string) {
+  const trimmed = value.trim();
+  const norm = normalizeText(trimmed);
+  if (!norm) return "general";
+  const preset = PROMO_AUDIENCE_PRESETS.find(
+    item =>
+      normalizeText(item.key) === norm || normalizeText(item.label) === norm
+  );
+  return preset ? preset.key : trimmed;
+}
+
 function PromotionsAdmin({
   promotions,
   audit,
@@ -10287,8 +10302,7 @@ function PromotionsAdmin({
     >
   >({});
   const [name, setName] = useState("");
-  const [category, setCategory] =
-    useState<PromotionItem["category"]>("general");
+  const [category, setCategory] = useState<string>("Para cualquier cliente");
   const [createActive, setCreateActive] = useState<number>(1);
   const startEdit = (item: PromotionItem) => {
     setConfirmDeleteId(null);
@@ -10296,21 +10310,23 @@ function PromotionsAdmin({
       ...current,
       [item.id]: {
         name: item.name,
-        category: item.category,
+        category: categoryLabel(item.category),
         active: item.active ? 1 : 0,
       },
     }));
   };
   const saveEdit = async (item: PromotionItem) => {
     const draft = drafts[item.id];
+    const cleanAudience = normalizePromotionCategory(draft?.category || "");
     if (!draft?.name.trim() || draft.name.trim().length < 2) return;
+    if (cleanAudience.length < 2) return;
     const pin = await askPin("Guardar los cambios de esta promoción.");
     if (!pin) return;
     update.mutate(
       {
         id: item.id,
         name: draft.name.trim(),
-        category: draft.category,
+        category: cleanAudience,
         active: draft.active,
         adminPin: pin,
       },
@@ -10341,9 +10357,14 @@ function PromotionsAdmin({
   };
   const activeCount = promotions.filter(item => item.active).length;
   const pausedCount = promotions.length - activeCount;
+  const presetKeys = new Set<string>(PROMO_AUDIENCE_PRESETS.map(p => p.key));
+  const customCount = promotions.filter(p => !presetKeys.has(p.category)).length;
   const visiblePromotions = promotions.filter(item => {
-    if (categoryFilter !== "todas" && item.category !== categoryFilter)
+    if (categoryFilter === "personalizadas") {
+      if (presetKeys.has(item.category)) return false;
+    } else if (categoryFilter !== "todas" && item.category !== categoryFilter) {
       return false;
+    }
     const query = normalizeText(promoSearch.trim());
     if (!query) return true;
     return normalizeText(`${item.name} ${categoryLabel(item.category)}`).includes(
@@ -10438,17 +10459,27 @@ function PromotionsAdmin({
             </label>
             <label>
               <span>¿Para quién es?</span>
-              <select
+              <input
                 value={category}
-                onChange={event =>
-                  setCategory(event.target.value as PromotionItem["category"])
-                }
-              >
-                <option value="recuperacion">Para recuperar clientes</option>
-                <option value="cumpleanos">Para cumpleaños</option>
-                <option value="fidelidad">Para clientes fieles</option>
-                <option value="general">Para cualquier cliente</option>
-              </select>
+                onChange={event => setCategory(event.target.value)}
+                placeholder="Ej. Para clientes de delivery o familias"
+              />
+              <div className="promo-audience-presets">
+                {PROMO_AUDIENCE_PRESETS.map(preset => (
+                  <button
+                    key={preset.key}
+                    type="button"
+                    className={
+                      normalizePromotionCategory(category) === preset.key
+                        ? "activo"
+                        : ""
+                    }
+                    onClick={() => setCategory(preset.label)}
+                  >
+                    {preset.short}
+                  </button>
+                ))}
+              </div>
             </label>
             <label>
               <span>Estado inicial</span>
@@ -10463,13 +10494,17 @@ function PromotionsAdmin({
           </div>
           <div className="promo-edit-actions">
             <Button
-              disabled={name.trim().length < 2 || save.isPending}
+              disabled={
+                name.trim().length < 2 ||
+                category.trim().length < 2 ||
+                save.isPending
+              }
               onClick={async () => {
                 const pin = await askPin("Crear esta promoción.");
                 if (pin)
                   save.mutate({
                     name: name.trim(),
-                    category,
+                    category: normalizePromotionCategory(category),
                     active: createActive,
                     adminPin: pin,
                   });
@@ -10508,6 +10543,9 @@ function PromotionsAdmin({
                 ["cumpleanos", "Cumpleaños"],
                 ["fidelidad", "Fidelidad"],
                 ["general", "General"],
+                ...(customCount > 0
+                  ? ([["personalizadas", `Personalizadas (${customCount})`]] as const)
+                  : []),
               ] as const
             ).map(([key, label]) => (
               <button
@@ -10571,30 +10609,44 @@ function PromotionsAdmin({
                         </label>
                         <label>
                           <span>¿Para quién es?</span>
-                          <select
+                          <input
                             value={draft.category}
                             onChange={event =>
                               setDrafts(current => ({
                                 ...current,
                                 [item.id]: {
                                   ...draft,
-                                  category: event.target
-                                    .value as PromotionItem["category"],
+                                  category: event.target.value,
                                 },
                               }))
                             }
-                          >
-                            <option value="recuperacion">
-                              Para recuperar clientes
-                            </option>
-                            <option value="cumpleanos">Para cumpleaños</option>
-                            <option value="fidelidad">
-                              Para clientes fieles
-                            </option>
-                            <option value="general">
-                              Para cualquier cliente
-                            </option>
-                          </select>
+                            placeholder="Ej. Para delivery, familias, cumpleaños..."
+                          />
+                          <div className="promo-audience-presets">
+                            {PROMO_AUDIENCE_PRESETS.map(preset => (
+                              <button
+                                key={preset.key}
+                                type="button"
+                                className={
+                                  normalizePromotionCategory(draft.category) ===
+                                  preset.key
+                                    ? "activo"
+                                    : ""
+                                }
+                                onClick={() =>
+                                  setDrafts(current => ({
+                                    ...current,
+                                    [item.id]: {
+                                      ...draft,
+                                      category: preset.label,
+                                    },
+                                  }))
+                                }
+                              >
+                                {preset.short}
+                              </button>
+                            ))}
+                          </div>
                         </label>
                         <label>
                           <span>Estado</span>

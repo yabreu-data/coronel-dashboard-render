@@ -633,33 +633,35 @@ export const appRouter = router({
     list: publicProcedure.query(() => db.listPromotions()),
     adminList: publicProcedure.query(() => db.listAllPromotions()),
     save: publicProcedure
-      .input(z.object({ name: z.string().min(2).max(180), category: z.enum(["recuperacion", "cumpleanos", "fidelidad", "general"]), active: z.number().int().min(0).max(1).default(1), adminPin: z.string().min(1) }))
+      .input(z.object({ name: z.string().min(2).max(180), category: z.string().trim().min(2).max(120), active: z.number().int().min(0).max(1).default(1), adminPin: z.string().min(1) }))
       .mutation(({ input, ctx }) => {
         requirePin(input.adminPin);
         const changedBy = currentActor(ctx);
         const cleanName = input.name.trim();
-        return db.savePromotion({ name: cleanName, category: input.category, active: input.active }).then(result =>
-          db.recordAdminAudit({ entity: "promoción", action: "creada", details: `${cleanName} · ${input.category}`, changedBy }).then(() => result)
+        const cleanCategory = input.category.trim();
+        return db.savePromotion({ name: cleanName, category: cleanCategory, active: input.active }).then(result =>
+          db.recordAdminAudit({ entity: "promoción", action: "creada", details: `${cleanName} · ${cleanCategory}`, changedBy }).then(() => result)
         );
       }),
     update: publicProcedure
-      .input(z.object({ id: z.number().int(), name: z.string().min(2).max(180), category: z.enum(["recuperacion", "cumpleanos", "fidelidad", "general"]), active: z.number().int().min(0).max(1), adminPin: z.string().min(1) }))
+      .input(z.object({ id: z.number().int(), name: z.string().min(2).max(180), category: z.string().trim().min(2).max(120), active: z.number().int().min(0).max(1), adminPin: z.string().min(1) }))
       .mutation(async ({ input, ctx }) => {
         requirePin(input.adminPin);
         const changedBy = currentActor(ctx);
         const cleanName = input.name.trim();
+        const cleanCategory = input.category.trim();
         try {
           const result = await db.updatePromotion({
             id: input.id,
             name: cleanName,
-            category: input.category,
+            category: cleanCategory,
             active: input.active,
           });
           await db.recordAdminAudit({
             entity: "promoción",
             action: input.active ? "activada/editada" : "pausada",
             entityId: String(input.id),
-            details: `${cleanName} · ${input.category}`,
+            details: `${cleanName} · ${cleanCategory}`,
             changedBy,
           });
           return result;

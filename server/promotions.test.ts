@@ -20,12 +20,12 @@ describe("promotions admin PIN checks", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
-  it("requires valid admin PIN to update a promotion", async () => {
+  it("requires valid admin PIN to update a promotion with custom audience", async () => {
     await expect(
       caller.promotions.update({
         id: 1,
         name: "Postre actualizado",
-        category: "cumpleanos",
+        category: "Para familias los domingos",
         active: 0,
         adminPin: "0000",
       })

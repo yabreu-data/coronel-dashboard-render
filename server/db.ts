@@ -371,7 +371,7 @@ export async function savePromotion(input: InsertPromotion) {
     });
   return listPromotions();
 }
-export async function updatePromotion(input: { id: number; name: string; category: "recuperacion" | "cumpleanos" | "fidelidad" | "general"; active: number }) {
+export async function updatePromotion(input: { id: number; name: string; category: string; active: number }) {
   const db = await getDb(); if (!db) throw new Error("La base de datos no está disponible");
   const existing = await db.select().from(promotions).where(eq(promotions.name, input.name)).limit(1);
   if (existing[0] && existing[0].id !== input.id) {

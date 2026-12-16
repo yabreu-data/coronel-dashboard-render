@@ -18104,3 +18104,30 @@ html body .promo-delete-confirm > div {
     grid-template-columns: 1fr;
   }
 }
+html body .promo-audience-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+html body .promo-audience-presets button {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--v1-linea);
+  background: #ffffff;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+html body .promo-audience-presets button:hover {
+  background: #f1f8f3;
+  color: var(--v1-verde);
+  border-color: #cfe3d6;
+}
+html body .promo-audience-presets button.activo {
+  background: var(--v1-verde);
+  border-color: var(--v1-verde);
+  color: #ffffff;
+}

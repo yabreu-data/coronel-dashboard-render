@@ -155,7 +155,7 @@ export type PriorityHistory = typeof priorityHistory.$inferSelect;
 export const promotions = pgTable("promotions", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 180 }).notNull().unique(),
-  category: text("category", { enum: ["recuperacion", "cumpleanos", "fidelidad", "general"] }).default("general").notNull(),
+  category: text("category").default("general").notNull(),
   active: integer("active").default(1).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
