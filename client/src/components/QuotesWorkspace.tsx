@@ -289,10 +289,69 @@ function drawPdfAppTitle(
   doc.text(fullText, x, y, { align });
 }
 
+function drawJorgeSignature(
+  doc: jsPDF,
+  centerX: number,
+  topY: number
+) {
+  if (typeof document !== "undefined") {
+    try {
+      const scale = 3;
+      const w = 170;
+      const h = 42;
+      const canvas = document.createElement("canvas");
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "rgb(20, 72, 44)";
+        ctx.font = 'italic 600 22px "Georgia", "Times New Roman", cursive, serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Jorge Cárdenas", w / 2, 18);
+        // Trazo sutil de rúbrica
+        ctx.strokeStyle = "rgba(20, 92, 54, 0.72)";
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 54, 30);
+        ctx.bezierCurveTo(w / 2 - 18, 25, w / 2 + 24, 35, w / 2 + 56, 27);
+        ctx.stroke();
+        doc.addImage(
+          canvas.toDataURL("image/png"),
+          "PNG",
+          centerX - w / 2,
+          topY,
+          w,
+          h,
+          undefined,
+          "FAST"
+        );
+      }
+    } catch {
+      // ignora firma si falla canvas
+    }
+  }
+  doc.setDrawColor(175, 192, 181);
+  doc.setLineWidth(0.8);
+  doc.line(centerX - 78, topY + 38, centerX + 78, topY + 38);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(26, 36, 30);
+  doc.text("Jorge Cárdenas", centerX, topY + 50, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  doc.setTextColor(96, 110, 102);
+  doc.text("Gerente General · Restaurante Coronel", centerX, topY + 61, {
+    align: "center",
+  });
+}
+
 function drawPdfHeroBanner(
   doc: jsPDF,
   opts: {
-    logoWhite: string | null;
+    logo: string | null;
     margin: number;
     pageW: number;
     kicker: string;
@@ -300,22 +359,25 @@ function drawPdfHeroBanner(
     subtitle: string;
   }
 ) {
-  const { logoWhite, margin, pageW, kicker, titleSegments, subtitle } = opts;
+  const { logo, margin, pageW, kicker, titleSegments, subtitle } = opts;
   const contentW = pageW - margin * 2;
   const heroY = 26;
-  const heroH = 92;
+  const heroH = 90;
 
-  // Fondo verde oscuro Coronel estilo hero de la app
-  doc.setFillColor(15, 59, 36);
-  doc.roundedRect(margin, heroY, contentW, heroH, 12, 12, "F");
-  // Sutil acento dorado inferior
+  // Encabezado claro, fresco y luminoso estilo Coronel
+  doc.setFillColor(245, 250, 246);
+  doc.setDrawColor(212, 228, 217);
+  doc.setLineWidth(1);
+  doc.roundedRect(margin, heroY, contentW, heroH, 12, 12, "FD");
+  doc.setFillColor(20, 92, 54);
+  doc.roundedRect(margin, heroY, 4.5, heroH, 2, 2, "F");
   doc.setFillColor(194, 134, 38);
-  doc.rect(margin + 12, heroY + heroH - 3, contentW - 24, 2, "F");
+  doc.rect(margin + 14, heroY + heroH - 2, contentW - 28, 1.2, "F");
 
-  if (logoWhite) {
+  if (logo) {
     try {
       doc.addImage(
-        logoWhite,
+        logo,
         "PNG",
         margin + 18,
         heroY + 21,
@@ -330,7 +392,7 @@ function drawPdfHeroBanner(
   }
 
   const textX = margin + 116;
-  doc.setTextColor(214, 174, 102);
+  doc.setTextColor(174, 114, 24);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7.4);
   doc.text(kicker, textX, heroY + 28);
@@ -343,7 +405,7 @@ function drawPdfHeroBanner(
     letterSpacingEm: -0.04,
   });
 
-  doc.setTextColor(206, 229, 214);
+  doc.setTextColor(84, 102, 92);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.8);
   doc.text(subtitle, textX, heroY + 72);
@@ -365,16 +427,15 @@ async function generateBudgetPdf(quote: {
   totalCents: number;
   considerationsText?: string;
 }) {
-  const { logoWhite, pattern, patternRatio } = await loadQuotePdfAssets();
+  const { logo, pattern, patternRatio } = await loadQuotePdfAssets();
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 44;
   const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
+  const sage = [46, 134, 82] as const;
   const gold = [194, 134, 38] as const;
-  const white = [255, 255, 255] as const;
-  const mintSoft = [196, 228, 208] as const;
   const ink = [26, 36, 30] as const;
   const muted = [96, 110, 102] as const;
   const border = [220, 230, 223] as const;
@@ -382,13 +443,13 @@ async function generateBudgetPdf(quote: {
   paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 126);
 
   drawPdfHeroBanner(doc, {
-    logoWhite,
+    logo,
     margin,
     pageW,
     kicker: "RESTAURANTE CORONEL · COMAS, LIMA",
     titleSegments: [
-      { text: "Tu presupuesto ", color: white },
-      { text: "en Coronel.", color: mintSoft },
+      { text: "Tu presupuesto ", color: forest },
+      { text: "en Coronel.", color: sage },
     ],
     subtitle: `Propuesta preparada especialmente para ti · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
@@ -546,6 +607,7 @@ async function generateBudgetPdf(quote: {
     .split("\n")
     .map(l => l.trim())
     .filter(Boolean);
+  let sigBaseY = finalY + 86;
   if (consText.length) {
     let cy = finalY + 86;
     doc.setFont("helvetica", "bold");
@@ -569,7 +631,15 @@ async function generateBudgetPdf(quote: {
       margin,
       cy + 6
     );
+    sigBaseY = cy + 26;
   }
+
+  if (sigBaseY > pageH - 115) {
+    doc.addPage();
+    paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 40);
+    sigBaseY = 48;
+  }
+  drawJorgeSignature(doc, pageW / 2, Math.max(sigBaseY, pageH - 122));
 
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p += 1) {
@@ -610,16 +680,15 @@ async function generateReservationPdf(quote: {
   totalCents: number;
   considerationsText: string;
 }) {
-  const { logoWhite, pattern, patternRatio } = await loadQuotePdfAssets();
+  const { logo, pattern, patternRatio } = await loadQuotePdfAssets();
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const margin = 44;
   const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
+  const sage = [46, 134, 82] as const;
   const gold = [194, 134, 38] as const;
-  const white = [255, 255, 255] as const;
-  const mintSoft = [196, 228, 208] as const;
   const coral = [210, 44, 28] as const;
   const ink = [26, 36, 30] as const;
   const muted = [96, 110, 102] as const;
@@ -628,13 +697,13 @@ async function generateReservationPdf(quote: {
   paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 126);
 
   drawPdfHeroBanner(doc, {
-    logoWhite,
+    logo,
     margin,
     pageW,
     kicker: "RESTAURANTE CORONEL · COMAS, LIMA",
     titleSegments: [
-      { text: "Ficha de ", color: white },
-      { text: "reserva.", color: mintSoft },
+      { text: "Ficha de ", color: forest },
+      { text: "reserva.", color: sage },
     ],
     subtitle: `¡Gracias por elegirnos! Será un gusto recibirte · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
@@ -831,29 +900,18 @@ async function generateReservationPdf(quote: {
     y += wrapped.length * 13 + 3;
   });
 
-  ensureSpace(84);
-  const footY = Math.max(y + 18, pageH - 102);
+  ensureSpace(102);
+  const footY = Math.max(y + 14, pageH - 128);
   doc.setFont("helvetica", "italic");
-  doc.setFontSize(9.2);
+  doc.setFontSize(9);
   doc.setTextColor(...muted);
   doc.text(
-    "Al firmar, ambas partes quedamos conformes con lo acordado. ¡Nos vemos pronto!",
+    "¡Gracias por tu confianza! Tu reserva queda respaldada por Restaurante Coronel.",
     pageW / 2,
     footY,
     { align: "center" }
   );
-  doc.setDrawColor(170, 185, 175);
-  doc.line(pageW / 2 - 75, footY + 28, pageW / 2 + 75, footY + 28);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  doc.setTextColor(...ink);
-  doc.text("Jorge Cárdenas", pageW / 2, footY + 41, { align: "center" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
-  doc.setTextColor(...muted);
-  doc.text("Gerente General · Coronel", pageW / 2, footY + 53, {
-    align: "center",
-  });
+  drawJorgeSignature(doc, pageW / 2, footY + 10);
   doc.text(
     "jorgecardenas5576@gmail.com  ·  +51 902 670 076  ·  Comas, Lima, Perú.",
     pageW / 2,
