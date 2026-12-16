@@ -2754,7 +2754,7 @@ function Profile({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/hero-clientes.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             Hola, <span className="titular-suave">{firstName}</span>.
@@ -8326,7 +8326,7 @@ function Priorities({
   return (
     <>
       <section className="prio-hero">
-        <img className="prio-hero-fondo" src="/fotos/hero-clientes.jpg" alt="" />
+        <img className="prio-hero-fondo" src="/fotos/hero-atencion.jpg" alt="" />
         <div className="prio-hero-caja">
           {overdueCount > 0 ? (
             <h2>
@@ -8910,7 +8910,7 @@ function Priorities({
       </section>
 
       <section className="prio-banda">
-        <img className="prio-banda-fondo" src="/fotos/hero-atencion.jpg" alt="" />
+        <img className="prio-banda-fondo" src="/fotos/hero-llamadas.jpg" alt="" />
         <div className="prio-banda-caja">
           <h3>
             Una llamada hoy vale más{" "}
@@ -11739,7 +11739,7 @@ function CallsHistory({
         </div>
       )}
       <section className="calls-pending-banner" aria-label="Pendientes de llamada">
-        <img src="/fotos/hero-atencion.jpg" alt="" aria-hidden="true" />
+        <img src="/fotos/hero-llamadas.jpg" alt="" aria-hidden="true" />
         <div className="calls-pending-copy">
           <h3>
             {sinRespuesta === 1 ? "Hay 1 sin respuesta." : `Hay ${sinRespuesta} sin respuesta.`}{" "}
@@ -11875,7 +11875,7 @@ function ResponsibleAdmin({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/hero-equipo.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-encargados.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             Encargados{" "}
@@ -12600,7 +12600,7 @@ function TargetHistory({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/hero-equipo.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-metas.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             {latestPct !== null && targetPct !== null ? (
@@ -14291,7 +14291,7 @@ function Voice({
       </div>
 
       <section className="voz-banda">
-        <img className="voz-banda-fondo" src="/fotos/hero-atencion.jpg" alt="" />
+        <img className="voz-banda-fondo" src="/fotos/plato-parrilla.jpg" alt="" />
         <div className="voz-banda-caja">
           <h3>
             Escuchar sin actuar{" "}
@@ -15515,7 +15515,7 @@ function Team({
       </section>
 
       <section className="eq-banda">
-        <img className="eq-banda-fondo" src="/fotos/hero-equipo.jpg" alt="" />
+        <img className="eq-banda-fondo" src="/fotos/hero-metas.jpg" alt="" />
         <div className="eq-banda-caja">
           <h3>
             Reconoce en público lo que suma y{" "}
@@ -16387,7 +16387,7 @@ function AccessAdmin({
   return (
     <>
       <section className="eq-hero">
-        <img className="eq-hero-fondo" src="/fotos/hero-equipo.jpg" alt="" />
+        <img className="eq-hero-fondo" src="/fotos/hero-encargados.jpg" alt="" />
         <div className="eq-hero-caja">
           <h2>
             Quién puede{" "}
