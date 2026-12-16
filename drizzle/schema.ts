@@ -214,3 +214,41 @@ export const accessRequests = pgTable("access_requests", {
 export type AccessRequest = typeof accessRequests.$inferSelect;
 export type InsertAccessRequest = typeof accessRequests.$inferInsert;
 
+export const eventQuoteCatalog = pgTable("event_quote_catalog", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 240 }).notNull(),
+  category: text("category").default("combo").notNull(),
+  unitPriceCents: integer("unitPriceCents").default(0).notNull(),
+  specialPriceCents: integer("specialPriceCents"),
+  minVolumeForSpecial: integer("minVolumeForSpecial").default(30).notNull(),
+  active: integer("active").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type EventQuoteCatalogItem = typeof eventQuoteCatalog.$inferSelect;
+export type InsertEventQuoteCatalogItem = typeof eventQuoteCatalog.$inferInsert;
+
+export const eventQuotes = pgTable("event_quotes", {
+  id: serial("id").primaryKey(),
+  clientName: varchar("clientName", { length: 180 }).notNull(),
+  phone: varchar("phone", { length: 40 }).default("").notNull(),
+  eventDate: varchar("eventDate", { length: 40 }).default("").notNull(),
+  eventTime: varchar("eventTime", { length: 40 }).default("").notNull(),
+  modality: varchar("modality", { length: 40 }).default("En local").notNull(),
+  zone: varchar("zone", { length: 120 }).default("Salón principal").notNull(),
+  address: varchar("address", { length: 280 }).default("").notNull(),
+  chairCount: integer("chairCount").default(30).notNull(),
+  stayDuration: varchar("stayDuration", { length: 120 }).default("3 a 3.5 horas").notNull(),
+  itemsJson: text("itemsJson").default("[]").notNull(),
+  localRentalCents: integer("localRentalCents").default(0).notNull(),
+  courtesyText: text("courtesyText").default("").notNull(),
+  advanceCents: integer("advanceCents").default(0).notNull(),
+  totalCents: integer("totalCents").default(0).notNull(),
+  considerationsText: text("considerationsText").default("").notNull(),
+  status: text("status", { enum: ["borrador", "enviado", "reservado", "cancelado"] }).default("borrador").notNull(),
+  createdBy: varchar("createdBy", { length: 160 }).default("Equipo").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
+});
+export type EventQuote = typeof eventQuotes.$inferSelect;
+export type InsertEventQuote = typeof eventQuotes.$inferInsert;
+

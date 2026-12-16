@@ -12,6 +12,7 @@ import { trpc } from "@/lib/trpc";
 import { supabase } from "@/lib/supabase";
 import PasswordInput from "@/components/PasswordInput";
 import DatePickerField from "@/components/DatePickerField";
+import QuotesWorkspace from "@/components/QuotesWorkspace";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { startLogin } from "@/const";
@@ -80,6 +81,7 @@ type Page =
   | "voice"
   | "team"
   | "promotions"
+  | "quotes"
   | "calls"
   | "responsibles"
   | "targetHistory"
@@ -285,6 +287,7 @@ const tabs: { id: Page; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "voice", label: "Voz del cliente", icon: MessageSquareText },
   { id: "team", label: "Equipo", icon: UserRoundCheck },
   { id: "promotions", label: "Promociones", icon: Sparkles },
+  { id: "quotes", label: "Presupuestos", icon: FileText },
   { id: "calls", label: "Llamadas", icon: Phone },
   { id: "responsibles", label: "Encargados", icon: Users },
   { id: "targetHistory", label: "Historial de metas", icon: Clock3 },
@@ -1287,7 +1290,7 @@ export default function Home() {
       id: "clientes",
       label: "Clientes",
       icon: Users,
-      ids: ["clients", "birthdays", "promotions"],
+      ids: ["clients", "birthdays", "promotions", "quotes"],
     },
     {
       id: "analisis",
@@ -2111,6 +2114,7 @@ export default function Home() {
                   audit={(auditQuery.data ?? []) as AuditItem[]}
                 />
               )}
+              {page === "quotes" && <QuotesPage profiles={profiles} />}
               {page === "calls" && (
                 <CallsHistory
                   logs={(callsQuery.data ?? []) as CallLog[]}
@@ -10485,6 +10489,16 @@ function normalizePromotionCategory(value: string) {
       normalizeText(item.key) === norm || normalizeText(item.label) === norm
   );
   return preset ? preset.key : trimmed;
+}
+
+function QuotesPage({ profiles }: { profiles: ClientProfile[] }) {
+  const askPin = useAdminPin();
+  return (
+    <QuotesWorkspace
+      clients={profiles.map(p => ({ name: p.name, phone: p.phone }))}
+      askPin={askPin}
+    />
+  );
 }
 
 function PromotionsAdmin({

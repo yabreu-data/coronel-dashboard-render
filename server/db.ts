@@ -1,7 +1,7 @@
 import { and, count, desc, eq, gte, like, lte, ne, or } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { AccessRequest, BirthdayCampaign, InsertBirthdayCampaign, InsertCallLog, InsertPriorityItem, InsertPromotion, InsertResponsibleUser, InsertUser, accessRequests, adminAuditLog, birthdayCampaigns, callLogs, messageTemplates, priorityHistory, priorityItems, promotions, responsibleUsers, sessionHistory, teamTargetHistory, teamTargets, users } from "../drizzle/schema";
+import { AccessRequest, BirthdayCampaign, InsertBirthdayCampaign, InsertCallLog, InsertEventQuote, InsertEventQuoteCatalogItem, InsertPriorityItem, InsertPromotion, InsertResponsibleUser, InsertUser, accessRequests, adminAuditLog, birthdayCampaigns, callLogs, eventQuoteCatalog, eventQuotes, messageTemplates, priorityHistory, priorityItems, promotions, responsibleUsers, sessionHistory, teamTargetHistory, teamTargets, users } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
 let _db: NodePgDatabase | null = null;
@@ -474,5 +474,191 @@ export async function activateUserFromAuth(input: { email: string; openId: strin
     .values({ openId: input.openId, name: input.name ?? null, email: input.email, loginMethod: "supabase", active: 1, lastSignedIn: new Date() })
     .returning();
   return rows[0];
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Presupuestos y Fichas de Reserva (Tarifario + Cotizaciones)                */
+/* -------------------------------------------------------------------------- */
+
+let _quoteTablesReady = false;
+
+const DEFAULT_QUOTE_CATALOG: Omit<InsertEventQuoteCatalogItem, "id" | "createdAt">[] = [
+  {
+    name: "¼ de pollo + Papas fritas + Fresca ensalada + Cremas",
+    category: "combo",
+    unitPriceCents: 1600,
+    specialPriceCents: 1600,
+    minVolumeForSpecial: 30,
+    active: 1,
+  },
+  {
+    name: "¼ de pollo + Papas fritas + Fresca ensalada + Cremas + 1 Gaseosa personal",
+    category: "combo",
+    unitPriceCents: 1750,
+    specialPriceCents: 1750,
+    minVolumeForSpecial: 30,
+    active: 1,
+  },
+  {
+    name: "1 Pechuga a la parrilla (250 g) + Papas nativas + Fresca ensalada + Cremas",
+    category: "combo",
+    unitPriceCents: 2000,
+    specialPriceCents: 2000,
+    minVolumeForSpecial: 30,
+    active: 1,
+  },
+  {
+    name: "1 Pechuga a la parrilla (250 g) + Papas nativas + Fresca ensalada + Cremas + 1 Gaseosa personal",
+    category: "combo",
+    unitPriceCents: 2150,
+    specialPriceCents: 2150,
+    minVolumeForSpecial: 30,
+    active: 1,
+  },
+  {
+    name: "1 Churrasco a la parrilla (300 g) + Papas nativas + Fresca ensalada + Cremas",
+    category: "combo",
+    unitPriceCents: 2300,
+    specialPriceCents: 2300,
+    minVolumeForSpecial: 30,
+    active: 1,
+  },
+  {
+    name: "1 Churrasco a la parrilla (300 g) + Papas nativas + Fresca ensalada + Cremas + 1 Gaseosa personal",
+    category: "combo",
+    unitPriceCents: 2450,
+    specialPriceCents: 2450,
+    minVolumeForSpecial: 30,
+    active: 1,
+  },
+  {
+    name: "Alquiler de local / Zona VIP (3 a 3.5 horas)",
+    category: "local",
+    unitPriceCents: 0,
+    specialPriceCents: 0,
+    minVolumeForSpecial: 30,
+    active: 1,
+  },
+];
+
+async function ensureEventQuoteTables() {
+  const db = await getDb();
+  if (!db) throw new Error("La base de datos no está disponible");
+  if (_quoteTablesReady) return db;
+  if (_pool) {
+    await _pool.query(`
+      CREATE TABLE IF NOT EXISTS "event_quote_catalog" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "name" varchar(240) NOT NULL,
+        "category" text DEFAULT 'combo' NOT NULL,
+        "unitPriceCents" integer DEFAULT 0 NOT NULL,
+        "specialPriceCents" integer,
+        "minVolumeForSpecial" integer DEFAULT 30 NOT NULL,
+        "active" integer DEFAULT 1 NOT NULL,
+        "createdAt" timestamp DEFAULT now() NOT NULL
+      );
+    `);
+    await _pool.query(`
+      CREATE TABLE IF NOT EXISTS "event_quotes" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "clientName" varchar(180) NOT NULL,
+        "phone" varchar(40) DEFAULT '' NOT NULL,
+        "eventDate" varchar(40) DEFAULT '' NOT NULL,
+        "eventTime" varchar(40) DEFAULT '' NOT NULL,
+        "modality" varchar(40) DEFAULT 'En local' NOT NULL,
+        "zone" varchar(120) DEFAULT 'Salón principal' NOT NULL,
+        "address" varchar(280) DEFAULT '' NOT NULL,
+        "chairCount" integer DEFAULT 30 NOT NULL,
+        "stayDuration" varchar(120) DEFAULT '3 a 3.5 horas' NOT NULL,
+        "itemsJson" text DEFAULT '[]' NOT NULL,
+        "localRentalCents" integer DEFAULT 0 NOT NULL,
+        "courtesyText" text DEFAULT '' NOT NULL,
+        "advanceCents" integer DEFAULT 0 NOT NULL,
+        "totalCents" integer DEFAULT 0 NOT NULL,
+        "considerationsText" text DEFAULT '' NOT NULL,
+        "status" text DEFAULT 'borrador' NOT NULL,
+        "createdBy" varchar(160) DEFAULT 'Equipo' NOT NULL,
+        "createdAt" timestamp DEFAULT now() NOT NULL,
+        "updatedAt" timestamp DEFAULT now() NOT NULL
+      );
+    `);
+  }
+  const existing = await db.select().from(eventQuoteCatalog).limit(1);
+  if (!existing.length) {
+    await db.insert(eventQuoteCatalog).values(DEFAULT_QUOTE_CATALOG);
+  }
+  _quoteTablesReady = true;
+  return db;
+}
+
+export async function listQuoteCatalog() {
+  const db = await ensureEventQuoteTables();
+  return db.select().from(eventQuoteCatalog).orderBy(eventQuoteCatalog.id);
+}
+
+export async function saveQuoteCatalogItem(input: InsertEventQuoteCatalogItem) {
+  const db = await ensureEventQuoteTables();
+  await db.insert(eventQuoteCatalog).values(input);
+  return listQuoteCatalog();
+}
+
+export async function updateQuoteCatalogItem(input: {
+  id: number;
+  name: string;
+  category: string;
+  unitPriceCents: number;
+  specialPriceCents?: number | null;
+  minVolumeForSpecial: number;
+  active: number;
+}) {
+  const db = await ensureEventQuoteTables();
+  await db
+    .update(eventQuoteCatalog)
+    .set({
+      name: input.name,
+      category: input.category,
+      unitPriceCents: input.unitPriceCents,
+      specialPriceCents: input.specialPriceCents ?? null,
+      minVolumeForSpecial: input.minVolumeForSpecial,
+      active: input.active,
+    })
+    .where(eq(eventQuoteCatalog.id, input.id));
+  return listQuoteCatalog();
+}
+
+export async function deleteQuoteCatalogItem(id: number) {
+  const db = await ensureEventQuoteTables();
+  await db.delete(eventQuoteCatalog).where(eq(eventQuoteCatalog.id, id));
+  return listQuoteCatalog();
+}
+
+export async function listEventQuotes() {
+  const db = await ensureEventQuoteTables();
+  return db.select().from(eventQuotes).orderBy(desc(eventQuotes.updatedAt)).limit(250);
+}
+
+export async function saveEventQuote(input: InsertEventQuote) {
+  const db = await ensureEventQuoteTables();
+  const rows = await db.insert(eventQuotes).values(input).returning();
+  return rows[0];
+}
+
+export async function updateEventQuote(
+  id: number,
+  input: Partial<InsertEventQuote>
+) {
+  const db = await ensureEventQuoteTables();
+  const rows = await db
+    .update(eventQuotes)
+    .set({ ...input, updatedAt: new Date() })
+    .where(eq(eventQuotes.id, id))
+    .returning();
+  return rows[0];
+}
+
+export async function deleteEventQuote(id: number) {
+  const db = await ensureEventQuoteTables();
+  await db.delete(eventQuotes).where(eq(eventQuotes.id, id));
+  return { ok: true } as const;
 }
 

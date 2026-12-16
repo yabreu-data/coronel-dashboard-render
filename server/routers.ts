@@ -795,6 +795,137 @@ export const appRouter = router({
       }),
   }),
   adminAudit: router({ list: publicProcedure.query(() => db.listAdminAuditLog()) }),
+  quotes: router({
+    catalogList: publicProcedure.query(() => db.listQuoteCatalog()),
+    saveCatalogItem: publicProcedure
+      .input(
+        z.object({
+          name: z.string().trim().min(2).max(240),
+          category: z.string().trim().min(2).max(40).default("combo"),
+          unitPriceCents: z.number().int().min(0).max(10_000_000),
+          specialPriceCents: z.number().int().min(0).max(10_000_000).nullable().optional(),
+          minVolumeForSpecial: z.number().int().min(1).max(5000).default(30),
+          active: z.number().int().min(0).max(1).default(1),
+          adminPin: z.string().min(1),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        requirePin(input.adminPin);
+        const changedBy = currentActor(ctx);
+        const result = await db.saveQuoteCatalogItem({
+          name: input.name,
+          category: input.category,
+          unitPriceCents: input.unitPriceCents,
+          specialPriceCents: input.specialPriceCents ?? null,
+          minVolumeForSpecial: input.minVolumeForSpecial,
+          active: input.active,
+        });
+        await db.recordAdminAudit({
+          entity: "tarifario",
+          action: "creado",
+          details: `${input.name} · S/ ${(input.unitPriceCents / 100).toFixed(2)}`,
+          changedBy,
+        });
+        return result;
+      }),
+    updateCatalogItem: publicProcedure
+      .input(
+        z.object({
+          id: z.number().int(),
+          name: z.string().trim().min(2).max(240),
+          category: z.string().trim().min(2).max(40),
+          unitPriceCents: z.number().int().min(0).max(10_000_000),
+          specialPriceCents: z.number().int().min(0).max(10_000_000).nullable().optional(),
+          minVolumeForSpecial: z.number().int().min(1).max(5000).default(30),
+          active: z.number().int().min(0).max(1),
+          adminPin: z.string().min(1),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        requirePin(input.adminPin);
+        const changedBy = currentActor(ctx);
+        const result = await db.updateQuoteCatalogItem(input);
+        await db.recordAdminAudit({
+          entity: "tarifario",
+          action: "editado",
+          entityId: String(input.id),
+          details: `${input.name} · S/ ${(input.unitPriceCents / 100).toFixed(2)}`,
+          changedBy,
+        });
+        return result;
+      }),
+    deleteCatalogItem: publicProcedure
+      .input(z.object({ id: z.number().int(), adminPin: z.string().min(1) }))
+      .mutation(async ({ input, ctx }) => {
+        requirePin(input.adminPin);
+        const changedBy = currentActor(ctx);
+        const result = await db.deleteQuoteCatalogItem(input.id);
+        await db.recordAdminAudit({
+          entity: "tarifario",
+          action: "eliminado",
+          entityId: String(input.id),
+          changedBy,
+        });
+        return result;
+      }),
+    list: publicProcedure.query(() => db.listEventQuotes()),
+    save: publicProcedure
+      .input(
+        z.object({
+          clientName: z.string().trim().min(2).max(180),
+          phone: z.string().trim().max(40).default(""),
+          eventDate: z.string().trim().max(40).default(""),
+          eventTime: z.string().trim().max(40).default(""),
+          modality: z.string().trim().max(40).default("En local"),
+          zone: z.string().trim().max(120).default("Salón principal"),
+          address: z.string().trim().max(280).default(""),
+          chairCount: z.number().int().min(1).max(5000).default(30),
+          stayDuration: z.string().trim().max(120).default("3 a 3.5 horas"),
+          itemsJson: z.string().max(40000),
+          localRentalCents: z.number().int().min(0).max(50_000_000).default(0),
+          courtesyText: z.string().max(1000).default(""),
+          advanceCents: z.number().int().min(0).max(50_000_000).default(0),
+          totalCents: z.number().int().min(0).max(50_000_000).default(0),
+          considerationsText: z.string().max(4000).default(""),
+          status: z.enum(["borrador", "enviado", "reservado", "cancelado"]).default("borrador"),
+        })
+      )
+      .mutation(({ input, ctx }) =>
+        db.saveEventQuote({
+          ...input,
+          createdBy: currentActor(ctx),
+        })
+      ),
+    update: publicProcedure
+      .input(
+        z.object({
+          id: z.number().int(),
+          clientName: z.string().trim().min(2).max(180),
+          phone: z.string().trim().max(40).default(""),
+          eventDate: z.string().trim().max(40).default(""),
+          eventTime: z.string().trim().max(40).default(""),
+          modality: z.string().trim().max(40).default("En local"),
+          zone: z.string().trim().max(120).default("Salón principal"),
+          address: z.string().trim().max(280).default(""),
+          chairCount: z.number().int().min(1).max(5000).default(30),
+          stayDuration: z.string().trim().max(120).default("3 a 3.5 horas"),
+          itemsJson: z.string().max(40000),
+          localRentalCents: z.number().int().min(0).max(50_000_000).default(0),
+          courtesyText: z.string().max(1000).default(""),
+          advanceCents: z.number().int().min(0).max(50_000_000).default(0),
+          totalCents: z.number().int().min(0).max(50_000_000).default(0),
+          considerationsText: z.string().max(4000).default(""),
+          status: z.enum(["borrador", "enviado", "reservado", "cancelado"]).default("borrador"),
+        })
+      )
+      .mutation(({ input }) => {
+        const { id, ...rest } = input;
+        return db.updateEventQuote(id, rest);
+      }),
+    delete: publicProcedure
+      .input(z.object({ id: z.number().int() }))
+      .mutation(({ input }) => db.deleteEventQuote(input.id)),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
