@@ -1450,7 +1450,10 @@ export default function QuotesWorkspace({
               <div className="quotes-builder-layout">
                 <div className="quotes-builder-form">
                   <div className="quotes-section-block">
-                    <h4>1 · Tus datos y reserva</h4>
+                    <h4>
+                      <span className="quotes-step-badge">1</span>
+                      Tus datos y reserva
+                    </h4>
                     <div className="promo-edit-grid">
                       <label>
                         <span>Cliente (elige o escribe nuevo)</span>
@@ -1546,6 +1549,23 @@ export default function QuotesWorkspace({
                             );
                           }}
                         />
+                        <div className="quotes-quick-chips">
+                          {[15, 20, 30, 50, 80].map(preset => (
+                            <button
+                              key={preset}
+                              type="button"
+                              className={chairCount === preset ? "activo" : ""}
+                              onClick={() => {
+                                setChairCount(preset);
+                                setItems(current =>
+                                  syncItemsWithVolume(current, preset)
+                                );
+                              }}
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
                       </label>
                       <label>
                         <span>Estancia estimada</span>
@@ -1570,7 +1590,10 @@ export default function QuotesWorkspace({
 
                   <div className="quotes-section-block">
                     <div className="quotes-block-head">
-                      <h4>2 · Platos, alquiler y cortesías</h4>
+                      <h4>
+                        <span className="quotes-step-badge">2</span>
+                        Platos, alquiler y cortesías
+                      </h4>
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                         <span className="quotes-plates-pill">
                           {totalPlates} platos ·{" "}
@@ -1606,12 +1629,17 @@ export default function QuotesWorkspace({
                             <button
                               type="button"
                               key={cat.id}
-                              className="promo-btn-sec"
+                              className="quotes-quick-card"
                               onClick={() => addCatalogItemToBuilder(cat)}
                             >
-                              <Plus size={13} /> {cat.name} (
-                              {formatSoles(shownPrice)}
-                              {appliesVol ? " · vol." : ""})
+                              <span className="quotes-quick-plus">
+                                <Plus size={14} />
+                              </span>
+                              <span className="quotes-quick-name">{cat.name}</span>
+                              <span className="quotes-quick-meta">
+                                <b>{formatSoles(shownPrice)}</b>
+                                {appliesVol && <small>30+</small>}
+                              </span>
                             </button>
                           );
                         })}
@@ -1746,7 +1774,9 @@ export default function QuotesWorkspace({
                       </label>
                       <label style={{ gridColumn: "span 2" }}>
                         <span>Cortesía de la casa</span>
-                        <input
+                        <textarea
+                          rows={2}
+                          className="quotes-courtesy-textarea"
                           value={courtesyText}
                           onChange={event => setCourtesyText(event.target.value)}
                           placeholder="Ej. 1 Ronda de Sangría o 2 Tequeños por plato"
@@ -1774,7 +1804,10 @@ export default function QuotesWorkspace({
                   </div>
 
                   <div className="quotes-section-block">
-                    <h4>3 · Pagos, estado y consideraciones</h4>
+                    <h4>
+                      <span className="quotes-step-badge">3</span>
+                      Pagos, estado y consideraciones
+                    </h4>
                     <div className="promo-edit-grid">
                       <label>
                         <span>Adelanto a cuenta (S/)</span>
@@ -1785,6 +1818,29 @@ export default function QuotesWorkspace({
                           value={advanceSoles}
                           onChange={event => setAdvanceSoles(event.target.value)}
                         />
+                        {totalCents > 0 && (
+                          <div className="quotes-quick-chips">
+                            {[
+                              { label: "0%", cents: 0 },
+                              { label: "30%", cents: Math.round(totalCents * 0.3) },
+                              { label: "50%", cents: Math.round(totalCents * 0.5) },
+                              { label: "100%", cents: totalCents },
+                            ].map(preset => (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                className={
+                                  advanceCents === preset.cents ? "activo" : ""
+                                }
+                                onClick={() =>
+                                  setAdvanceSoles(centsToInput(preset.cents))
+                                }
+                              >
+                                {preset.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </label>
                       <label>
                         <span>Estado</span>
