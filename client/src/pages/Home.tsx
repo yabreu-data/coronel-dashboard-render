@@ -7027,11 +7027,27 @@ function BirthdayPage({
 }
 
 const FOTOS_CLIENTES = [
-  "/fotos/cliente-1.jpg",
-  "/fotos/cliente-2.jpg",
-  "/fotos/cliente-3.jpg",
-  "/fotos/cliente-4.jpg",
+  "/fotos/hero-pollo.jpg",
+  "/fotos/plato-parrilla.jpg",
+  "/fotos/plato-criollo.jpg",
+  "/fotos/plato-guarniciones.jpg",
 ];
+
+const dishPhotoFor = (label?: string, fallbackIndex = 0) => {
+  const raw = (label || "").trim();
+  if (!raw) return FOTOS_CLIENTES[fallbackIndex % FOTOS_CLIENTES.length];
+  const group = productGroupOf(raw);
+  if (group === "Pollos") return "/fotos/hero-pollo.jpg";
+  if (group === "Parrillas") return "/fotos/plato-parrilla.jpg";
+  if (group === "Guarniciones") return "/fotos/plato-guarniciones.jpg";
+  if (group === "Bebidas") return "/fotos/plato-bebidas.jpg";
+  if (group === "Postres") return "/fotos/hero-cumpleanos.jpg";
+  const n = normalizeText(raw);
+  if (/(lomo|tallarin|fettuccine|pasta|arroz|chaufa|saltado|criollo|menu)/.test(n)) {
+    return "/fotos/plato-criollo.jpg";
+  }
+  return FOTOS_CLIENTES[fallbackIndex % FOTOS_CLIENTES.length];
+};
 
 function Overview({
   records,
@@ -7446,7 +7462,7 @@ function Overview({
           {risks.slice(0, 4).map((profile, index) => (
             <article className="cliente-ficha" key={profile.key}>
               <img
-                src={FOTOS_CLIENTES[index % FOTOS_CLIENTES.length]}
+                src={dishPhotoFor(profile.dish || profile.comment, index)}
                 alt=""
                 loading="lazy"
               />
@@ -8303,9 +8319,9 @@ function Priorities({
     return "Contacta al cliente, agradece su visita y pregunta cómo podemos mejorar.";
   };
   const urgentPhotos = [
-    "/fotos/cliente-1.jpg",
-    "/fotos/cliente-2.jpg",
-    "/fotos/cliente-3.jpg",
+    "/fotos/hero-pollo.jpg",
+    "/fotos/plato-parrilla.jpg",
+    "/fotos/plato-criollo.jpg",
   ];
   return (
     <>
@@ -8433,7 +8449,10 @@ function Priorities({
                   <div className="prio-critico-cliente">
                     <img
                       className="prio-critico-retrato"
-                      src={urgentPhotos[idx % urgentPhotos.length]}
+                      src={
+                        dishPhotoFor(item.detail || item.title, idx) ||
+                        urgentPhotos[idx % urgentPhotos.length]
+                      }
                       alt=""
                     />
                     <div>
@@ -8891,7 +8910,7 @@ function Priorities({
       </section>
 
       <section className="prio-banda">
-        <img className="prio-banda-fondo" src="/fotos/hero-pollo.jpg" alt="" />
+        <img className="prio-banda-fondo" src="/fotos/hero-atencion.jpg" alt="" />
         <div className="prio-banda-caja">
           <h3>
             Una llamada hoy vale más{" "}
@@ -11720,7 +11739,7 @@ function CallsHistory({
         </div>
       )}
       <section className="calls-pending-banner" aria-label="Pendientes de llamada">
-        <img src="/fotos/hero-pollo.jpg" alt="" aria-hidden="true" />
+        <img src="/fotos/hero-atencion.jpg" alt="" aria-hidden="true" />
         <div className="calls-pending-copy">
           <h3>
             {sinRespuesta === 1 ? "Hay 1 sin respuesta." : `Hay ${sinRespuesta} sin respuesta.`}{" "}
@@ -13794,9 +13813,9 @@ function Voice({
 
   const dishPhotos = [
     "/fotos/hero-pollo.jpg",
-    "/fotos/cliente-1.jpg",
-    "/fotos/cliente-2.jpg",
-    "/fotos/cliente-3.jpg",
+    "/fotos/plato-parrilla.jpg",
+    "/fotos/plato-guarniciones.jpg",
+    "/fotos/plato-criollo.jpg",
   ];
 
   return (
@@ -14183,7 +14202,10 @@ function Voice({
                   <div className="voz-prod" key={group.name}>
                     <img
                       className="voz-prod-foto"
-                      src={dishPhotos[index % dishPhotos.length]}
+                      src={
+                        dishPhotoFor(group.name, index) ||
+                        dishPhotos[index % dishPhotos.length]
+                      }
                       alt=""
                     />
                     <div className="voz-prod-info">
@@ -14269,7 +14291,7 @@ function Voice({
       </div>
 
       <section className="voz-banda">
-        <img className="voz-banda-fondo" src="/fotos/hero-pollo.jpg" alt="" />
+        <img className="voz-banda-fondo" src="/fotos/hero-atencion.jpg" alt="" />
         <div className="voz-banda-caja">
           <h3>
             Escuchar sin actuar{" "}
@@ -15493,7 +15515,7 @@ function Team({
       </section>
 
       <section className="eq-banda">
-        <img className="eq-banda-fondo" src="/fotos/hero-pollo.jpg" alt="" />
+        <img className="eq-banda-fondo" src="/fotos/hero-equipo.jpg" alt="" />
         <div className="eq-banda-caja">
           <h3>
             Reconoce en público lo que suma y{" "}

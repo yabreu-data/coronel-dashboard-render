@@ -12301,10 +12301,10 @@ html .clients-avatar {
   overflow: hidden !important;
 }
 
-html .clients-row:nth-child(4n + 1) .clients-avatar { background-image: url("/fotos/cliente-1.jpg") !important; }
-html .clients-row:nth-child(4n + 2) .clients-avatar { background-image: url("/fotos/cliente-2.jpg") !important; }
-html .clients-row:nth-child(4n + 3) .clients-avatar { background-image: url("/fotos/cliente-3.jpg") !important; }
-html .clients-row:nth-child(4n + 4) .clients-avatar { background-image: url("/fotos/cliente-4.jpg") !important; }
+html .clients-row:nth-child(4n + 1) .clients-avatar { background-image: url("/fotos/hero-clientes.jpg") !important; }
+html .clients-row:nth-child(4n + 2) .clients-avatar { background-image: url("/fotos/plato-parrilla.jpg") !important; }
+html .clients-row:nth-child(4n + 3) .clients-avatar { background-image: url("/fotos/plato-criollo.jpg") !important; }
+html .clients-row:nth-child(4n + 4) .clients-avatar { background-image: url("/fotos/hero-pollo.jpg") !important; }
 
 html .clients-row-title b { font-size: 14.5px !important; color: var(--ink) !important; }
 html .clients-row-meta,
