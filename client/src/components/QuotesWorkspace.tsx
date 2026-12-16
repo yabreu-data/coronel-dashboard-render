@@ -498,6 +498,7 @@ export default function QuotesWorkspace({
   // Builder state
   const [clientName, setClientName] = useState("");
   const [phone, setPhone] = useState("");
+  const [lastAutoPhone, setLastAutoPhone] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [eventTime, setEventTime] = useState("08:00 PM");
   const [modality, setModality] = useState<"En local" | "Delivery">("En local");
@@ -592,10 +593,28 @@ export default function QuotesWorkspace({
   const advanceCents = solesToCents(advanceSoles);
   const remainingCents = Math.max(0, totalCents - advanceCents);
 
+  const allKnownClients = useMemo(() => {
+    const map = new Map<string, { name: string; phone: string }>();
+    quotes.forEach(q => {
+      const key = normalizeText(q.clientName.trim());
+      if (key && !map.has(key)) {
+        map.set(key, { name: q.clientName.trim(), phone: q.phone.trim() });
+      }
+    });
+    clients.forEach(c => {
+      const key = normalizeText(c.name.trim());
+      if (key && !map.has(key)) {
+        map.set(key, { name: c.name.trim(), phone: c.phone.trim() });
+      }
+    });
+    return Array.from(map.values());
+  }, [clients, quotes]);
+
   const resetBuilder = () => {
     setEditingQuoteId(null);
     setClientName("");
     setPhone("");
+    setLastAutoPhone("");
     setEventDate("");
     setEventTime("08:00 PM");
     setModality("En local");
@@ -629,6 +648,7 @@ export default function QuotesWorkspace({
     setEditingQuoteId(asDuplicate ? null : row.id);
     setClientName(asDuplicate ? `${row.clientName} (Copia)` : row.clientName);
     setPhone(row.phone);
+    setLastAutoPhone("");
     setEventDate(row.eventDate);
     setEventTime(row.eventTime || "08:00 PM");
     setModality(row.modality === "Delivery" ? "Delivery" : "En local");
@@ -868,15 +888,23 @@ export default function QuotesWorkspace({
                       onChange={event => {
                         const val = event.target.value;
                         setClientName(val);
-                        const match = clients.find(
-                          c => normalizeText(c.name) === normalizeText(val)
+                        const match = allKnownClients.find(
+                          c => normalizeText(c.name) === normalizeText(val.trim())
                         );
-                        if (match?.phone && !phone) setPhone(match.phone);
+                        if (match) {
+                          if (!phone || phone === lastAutoPhone) {
+                            setPhone(match.phone);
+                            setLastAutoPhone(match.phone);
+                          }
+                        } else if (lastAutoPhone && phone === lastAutoPhone) {
+                          setPhone("");
+                          setLastAutoPhone("");
+                        }
                       }}
                       placeholder="Nombre del cliente"
                     />
                     <datalist id="quote-clients-datalist">
-                      {clients.slice(0, 120).map((c, idx) => (
+                      {allKnownClients.slice(0, 150).map((c, idx) => (
                         <option key={`${c.name}-${idx}`} value={c.name} />
                       ))}
                     </datalist>
