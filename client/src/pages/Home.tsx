@@ -2678,7 +2678,7 @@ function Profile({
         </aside>
       </section>
 
-      <section className="eq-datos" aria-label="Resumen de cuenta">
+      <section className="overview-datos" aria-label="Resumen de cuenta">
         <span>
           <b className="num">{user ? "Activa" : "Inactiva"}</b> sesión
         </span>
@@ -10502,7 +10502,7 @@ function PromotionsAdmin({
         </aside>
       </section>
 
-      <section className="eq-datos" aria-label="Conteo de promociones">
+      <section className="overview-datos" aria-label="Conteo de promociones">
         <span>
           <b className="num">{activeCount}</b> activas
         </span>
@@ -11724,7 +11724,7 @@ function ResponsibleAdmin({
         </aside>
       </section>
 
-      <section className="eq-datos" aria-label="Conteo de encargados">
+      <section className="overview-datos" aria-label="Conteo de encargados">
         <span>
           <b className="num">{activeCount}</b> disponibles
         </span>
