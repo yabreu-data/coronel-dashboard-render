@@ -18221,3 +18221,26 @@ html body .profile-v1-security-tip svg {
     grid-template-columns: 1fr;
   }
 }
+
+/* Cuentas y accesos v1b */
+html body .access-v1-role-select {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--v1-linea);
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+html body .access-v1-admin-note {
+  margin: 8px 0 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #eef7f1;
+  border: 1px solid #cce3d3;
+  font-size: 12px;
+  font-weight: 600;
+  color: #145c36;
+}

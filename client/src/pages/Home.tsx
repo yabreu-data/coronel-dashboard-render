@@ -15893,10 +15893,18 @@ function AccessAdmin({
     refetchOnMount: "always",
   });
   const [search, setSearch] = useState("");
+  const [accountFilter, setAccountFilter] = useState<
+    "todos" | "activos" | "inactivos" | "admins" | "online"
+  >("todos");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const remove = trpc.accessUsers.remove.useMutation({
     onSuccess: async () => {
-      await utils.accessUsers.list.invalidate();
-      await utils.auth.adminSessions.invalidate();
+      await Promise.all([
+        utils.accessUsers.list.invalidate(),
+        utils.auth.adminSessions.invalidate(),
+        utils.adminAudit.list.invalidate(),
+      ]);
+      setConfirmDeleteId(null);
       setNotice({ tone: "success", text: "Cuenta eliminada." });
     },
     onError: error =>
@@ -15907,6 +15915,7 @@ function AccessAdmin({
       await Promise.all([
         utils.accessUsers.list.invalidate(),
         utils.auth.adminSessions.invalidate(),
+        utils.adminAudit.list.invalidate(),
       ]);
       setEditing(null);
       setNotice({
@@ -16066,18 +16075,7 @@ function AccessAdmin({
   const removeAccount = async (account: AccessUser) => {
     const etiqueta =
       account.name || account.email || account.openId || "esta cuenta";
-    const escrito = window.prompt(
-      `Esto elimina la cuenta de ${etiqueta} de forma permanente.\nSus inicios de sesión quedarán en el historial, pero no podrá volver a entrar.\n\nEscribe el nombre exacto para confirmar:`
-    );
-    if (escrito === null) return;
-    if (escrito.trim().toLowerCase() !== etiqueta.trim().toLowerCase()) {
-      setNotice({
-        tone: "error",
-        text: "El nombre no coincide. No se eliminó nada.",
-      });
-      return;
-    }
-    const pin = await askPin(`Eliminar la cuenta de ${etiqueta}.`);
+    const pin = await askPin(`Eliminar permanentemente la cuenta de ${etiqueta}.`);
     if (pin) remove.mutate({ id: account.id, adminPin: pin });
   };
   const toggleAccount = async (account: AccessUser) => {
@@ -16154,26 +16152,100 @@ function AccessAdmin({
     setSessionPage(1);
     void utils.auth.adminSessions.invalidate();
   };
+  const activeCount = users.filter(item => item.active).length;
+  const pausedCount = users.length - activeCount;
+  const adminCount = users.filter(item => item.role === "admin").length;
+  const onlineUsers = users.filter(account => account.isOnline && account.active);
+  const filteredAccounts = [...users]
+    .filter(account => {
+      if (accountFilter === "activos" && !account.active) return false;
+      if (accountFilter === "inactivos" && account.active) return false;
+      if (accountFilter === "admins" && account.role !== "admin") return false;
+      if (accountFilter === "online" && !(account.isOnline && account.active))
+        return false;
+      const q = normalizeText(search.trim());
+      if (!q) return true;
+      return normalizeText(
+        `${account.name || ""} ${account.email || ""} ${account.openId || ""}`
+      ).includes(q);
+    })
+    .sort(
+      (a, b) =>
+        Number(b.active) - Number(a.active) ||
+        (a.name || "").localeCompare(b.name || "")
+    );
   return (
     <>
-      <div className="page-intro admin-page-intro">
-        <div>
-          <Pill tone="purple">CUENTAS</Pill>
-          <h2>Quién puede entrar.</h2>
-          <p>
-            Decide qué personas usan el sistema y qué puede ver o hacer cada una.
+      <section className="eq-hero">
+        <img className="eq-hero-fondo" src="/fotos/banda.jpg" alt="" />
+        <div className="eq-hero-caja">
+          <h2>
+            Quién puede{" "}
+            <span className="titular-suave">entrar y operar</span>.
+          </h2>
+          <p className="eq-hero-sub">
+            Aprueba nuevas solicitudes, asigna roles o permisos por pantalla y
+            revisa quién está conectado. Al guardar cambios te pediremos tu
+            clave de administrador.
           </p>
         </div>
-        <div className="intro-note">
-          <ShieldCheck size={17} />
-          <span>
-            <b>Solo para administradores</b>
-            <small>
-              Para aprobar o cambiar permisos te pediremos la clave.
-            </small>
-          </span>
-        </div>
-      </div>
+        <aside className="eq-pulso-card" aria-label="Resumen de cuentas">
+          <div className="eq-pulso-eyebrow">CUENTAS CON ACCESO</div>
+          <div className="eq-pulso-top">
+            <div className="eq-pulso-num">
+              {activeCount}
+              <span
+                style={{
+                  fontSize: "14px",
+                  fontWeight: 600,
+                  marginLeft: "8px",
+                  color: "rgba(255, 255, 255, 0.78)",
+                  letterSpacing: 0,
+                }}
+              >
+                de {users.length} totales
+              </span>
+            </div>
+            <span className="eq-pulso-tag">
+              {onlineUsers.length} en línea
+            </span>
+          </div>
+          <p className="eq-pulso-sub">
+            {pendingRequests.length > 0
+              ? `${plural(pendingRequests.length, "solicitud pendiente", "solicitudes pendientes")} · ${adminCount} admin.`
+              : `Sin solicitudes pendientes · ${adminCount} admin.`}
+          </p>
+          {users.length > 0 && (
+            <div className="eq-pulso-barra" aria-hidden="true">
+              <i
+                className="b"
+                style={{
+                  width: `${Math.round((activeCount / users.length) * 100)}%`,
+                }}
+              />
+            </div>
+          )}
+        </aside>
+      </section>
+
+      <section className="overview-datos" aria-label="Resumen de accesos">
+        <span>
+          <b className="num">{activeCount}</b> con acceso
+        </span>
+        <span>
+          <b className="num">{pausedCount}</b> sin acceso
+        </span>
+        <span>
+          <b className="num">{adminCount}</b> administradores
+        </span>
+        <span>
+          <b className={`num ${pendingRequests.length > 0 ? "alerta" : ""}`}>
+            {pendingRequests.length}
+          </b>{" "}
+          solicitudes
+        </span>
+      </section>
+
       {notice && (
         <div className={`admin-feedback ${notice.tone}`} role="status">
           <ShieldCheck size={16} />
@@ -16210,51 +16282,49 @@ function AccessAdmin({
           </div>
         </div>
       )}
-      <section className="panel online-users-panel">
-        <div className="panel-head">
+
+      <section className="panel eq-panel-aire online-users-panel">
+        <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
           <div>
-            <p className="eyebrow">PRESENCIA EN TIEMPO REAL</p>
             <h3>Usuarios en línea</h3>
-            <small className="muted">
+            <p className="eq-sec-sub">
               Se actualiza automáticamente cada 15 segundos.
-            </small>
+            </p>
           </div>
-          <Pill tone={users.some(account => account.isOnline) ? "green" : "neutral"}>
-            {users.filter(account => account.isOnline && account.active).length} en línea
+          <Pill tone={onlineUsers.length ? "green" : "neutral"}>
+            {onlineUsers.length} en línea
           </Pill>
         </div>
-        {users.filter(account => account.isOnline && account.active).length ? (
+        {onlineUsers.length ? (
           <div className="online-users-list">
-            {users
-              .filter(account => account.isOnline && account.active)
-              .map(account => (
-                <div className="online-user-card" key={account.id}>
-                  <span className="online-user-avatar">
-                    {avatarSymbol(account.avatarPreset)}
-                  </span>
-                  <span>
-                    <b>{account.name || account.email || "Usuario"}</b>
-                    <small>
-                      {account.role === "admin" ? "Administrador" : "Equipo"}
-                    </small>
-                  </span>
-                  <span className="online-dot" aria-label="En línea" />
-                </div>
-              ))}
+            {onlineUsers.map(account => (
+              <div className="online-user-card" key={account.id}>
+                <span className="online-user-avatar">
+                  {avatarSymbol(account.avatarPreset)}
+                </span>
+                <span>
+                  <b>{account.name || account.email || "Usuario"}</b>
+                  <small>
+                    {account.role === "admin" ? "Administrador" : "Equipo"}
+                  </small>
+                </span>
+                <span className="online-dot" aria-label="En línea" />
+              </div>
+            ))}
           </div>
         ) : (
           <Empty text="Nadie tiene una sesión activa en este momento." />
         )}
       </section>
-      <section className="panel access-requests-panel">
-        <div className="panel-head">
+
+      <section className="panel eq-panel-aire access-requests-panel">
+        <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
           <div>
-            <p className="eyebrow">SOLICITUDES</p>
             <h3>Personas que piden entrar</h3>
-            <small className="muted">
-              Revisa la solicitud. Si la apruebas, se crea su acceso y te damos
-              una clave temporal para compartirle.
-            </small>
+            <p className="eq-sec-sub">
+              Si apruebas una solicitud, se crea su cuenta y se genera una clave
+              temporal para compartirle.
+            </p>
           </div>
           <Pill tone={pendingRequests.length ? "orange" : "green"}>
             {plural(pendingRequests.length, "pendiente", "pendientes")}
@@ -16277,14 +16347,14 @@ function AccessAdmin({
                 </div>
                 <div className="access-request-actions">
                   <button
-                    className="secondary-action approve-request"
+                    className="promo-btn-save"
                     disabled={approveRequest.isPending}
                     onClick={() => approveAccessRequest(request)}
                   >
                     {approveRequest.isPending ? "Aprobando…" : "Aprobar y crear cuenta"}
                   </button>
                   <button
-                    className="account-action disable"
+                    className="promo-btn-danger"
                     disabled={rejectRequest.isPending}
                     onClick={() => rejectAccessRequest(request)}
                   >
@@ -16298,66 +16368,56 @@ function AccessAdmin({
           <Empty text="No hay solicitudes pendientes de aprobación." />
         )}
       </section>
-      <section className="panel access-summary">
-        <div>
-          <p className="eyebrow">RESUMEN</p>
-          <h3>{plural(users.length, "persona con cuenta", "personas con cuenta")}</h3>
-          <p className="muted">
-            Quien no tenga acceso no puede entrar. Puedes devolverle el acceso
-            cuando quieras.
-          </p>
-        </div>
-        <div className="access-summary-stats">
-          <span>
-            <b>{users.filter(item => item.active).length}</b> con acceso
-          </span>
-          <span>
-            <b>{users.filter(item => !item.active).length}</b> sin acceso
-          </span>
-          <span>
-            <b>{users.filter(item => item.role === "admin").length}</b>{" "}
-            administradores
-          </span>
-        </div>
-      </section>
-      <section className="panel access-users-panel">
-        <div className="panel-head">
+
+      <section className="panel eq-panel-aire access-users-panel">
+        <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
           <div>
-            <p className="eyebrow">PERMISOS</p>
             <h3>Qué puede hacer cada persona</h3>
-            <small className="muted">
+            <p className="eq-sec-sub">
               Quitar acceso bloquea la entrada y se puede devolver. Eliminar
-              borra la cuenta para siempre.
-            </small>
+              borra la cuenta definitivamente.
+            </p>
           </div>
           <Pill tone="purple">Clave al guardar</Pill>
         </div>
-        <label className="access-search">
-          <Search size={14} />
-          <input
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            placeholder="Buscar persona o correo…"
-          />
-        </label>
-        {users.length ? (
+        <div className="promo-toolbar">
+          <div className="eq-periodo-btns" role="group" aria-label="Filtrar cuentas">
+            {(
+              [
+                ["todos", `Todas (${users.length})`],
+                ["activos", `Con acceso (${activeCount})`],
+                ["inactivos", `Sin acceso (${pausedCount})`],
+                ["admins", `Admins (${adminCount})`],
+                ["online", `En línea (${onlineUsers.length})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className={accountFilter === key ? "activo" : ""}
+                onClick={() => setAccountFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="prio-cola-buscar">
+            <Search size={14} />
+            <input
+              type="search"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Buscar persona o correo…"
+              aria-label="Buscar persona o correo"
+            />
+          </label>
+        </div>
+        {filteredAccounts.length ? (
           <div className="access-user-list">
-            {[...users]
-              .filter(account => {
-                const q = normalizeText(search.trim());
-                if (!q) return true;
-                return normalizeText(
-                  `${account.name || ""} ${account.email || ""} ${account.openId || ""}`
-                ).includes(q);
-              })
-              .sort(
-                (a, b) =>
-                  Number(b.active) - Number(a.active) ||
-                  (a.name || "").localeCompare(b.name || "")
-              )
-              .map(account => {
+            {filteredAccounts.map(account => {
               const draft = drafts[account.id] ?? account;
               const isEditing = editing === account.id;
+              const isConfirmingDelete = confirmDeleteId === account.id;
               return (
                 <div
                   className={`access-user-card ${isEditing ? "editing" : ""} ${!account.active ? "account-disabled" : ""}`}
@@ -16383,6 +16443,7 @@ function AccessAdmin({
                     </div>
                     {isEditing ? (
                       <select
+                        className="access-v1-role-select"
                         value={draft.role}
                         onChange={event =>
                           setDrafts(current => ({
@@ -16394,8 +16455,8 @@ function AccessAdmin({
                           }))
                         }
                       >
-                        <option value="user">Equipo</option>
-                        <option value="admin">Administrador</option>
+                        <option value="user">Rol: Equipo</option>
+                        <option value="admin">Rol: Administrador</option>
                       </select>
                     ) : (
                       <div className="account-status-tags">
@@ -16416,37 +16477,45 @@ function AccessAdmin({
                     )}
                   </div>
                   {isEditing ? (
-                    <div className="permission-grid">
-                      {permissionFields.map(([field, label]) => (
-                        <label className="permission-toggle" key={field}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(draft[field])}
-                            onChange={event =>
-                              setPermission(
-                                account.id,
-                                field,
-                                event.target.checked
-                              )
-                            }
-                          />
-                          <span>
-                            <b>{label}</b>
-                            <small>
-                              {field === "canViewCustomers"
-                                ? "Nombres, teléfonos y cumpleaños"
-                                : field === "canManageCalls"
-                                  ? "Registrar llamadas y seguimientos"
-                                  : field === "canManageTargets"
-                                    ? "Cambiar las metas del equipo"
-                                    : field === "canManageUsers"
-                                      ? "Crear y quitar accesos"
-                                      : "Ver quién cambió qué"}
-                            </small>
-                          </span>
-                        </label>
-                      ))}
-                    </div>
+                    <>
+                      {draft.role === "admin" && (
+                        <p className="access-v1-admin-note">
+                          Los administradores tienen acceso completo a todo el
+                          sistema, sin importar las casillas individuales.
+                        </p>
+                      )}
+                      <div className="permission-grid">
+                        {permissionFields.map(([field, label]) => (
+                          <label className="permission-toggle" key={field}>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(draft[field])}
+                              onChange={event =>
+                                setPermission(
+                                  account.id,
+                                  field,
+                                  event.target.checked
+                                )
+                              }
+                            />
+                            <span>
+                              <b>{label}</b>
+                              <small>
+                                {field === "canViewCustomers"
+                                  ? "Nombres, teléfonos y cumpleaños"
+                                  : field === "canManageCalls"
+                                    ? "Registrar llamadas y seguimientos"
+                                    : field === "canManageTargets"
+                                      ? "Cambiar las metas del equipo"
+                                      : field === "canManageUsers"
+                                        ? "Crear y quitar accesos"
+                                        : "Ver quién cambió qué"}
+                              </small>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </>
                   ) : (
                     <div className="permission-chips">
                       {permissionFields.map(([field, label]) => (
@@ -16462,14 +16531,17 @@ function AccessAdmin({
                   <div className="access-user-actions">
                     {isEditing ? (
                       <>
-                        <Button
+                        <button
+                          type="button"
+                          className="promo-btn-save"
                           disabled={update.isPending}
                           onClick={() => save(account)}
                         >
                           {update.isPending ? "Guardando…" : "Guardar cambios"}
-                        </Button>
+                        </button>
                         <button
-                          className="text-button"
+                          type="button"
+                          className="promo-btn-sec"
                           onClick={() => setEditing(null)}
                         >
                           Cancelar
@@ -16478,13 +16550,18 @@ function AccessAdmin({
                     ) : (
                       <>
                         <button
-                          className="secondary-action"
-                          onClick={() => startEdit(account)}
+                          type="button"
+                          className="promo-btn-sec"
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            startEdit(account);
+                          }}
                         >
                           <Settings2 size={14} /> Cambiar permisos
                         </button>
                         <button
-                          className={`account-action ${account.active ? "disable" : "recover"}`}
+                          type="button"
+                          className="promo-btn-sec"
                           onClick={() => toggleAccount(account)}
                         >
                           {account.active
@@ -16492,43 +16569,81 @@ function AccessAdmin({
                             : "Devolver acceso"}
                         </button>
                         <button
-                          className="secondary-action"
+                          type="button"
+                          className="promo-btn-sec"
                           onClick={() => resetAccountPassword(account)}
                         >
                           Nueva clave temporal
                         </button>
                         <button
-                          className="account-action delete"
-                          onClick={() => removeAccount(account)}
+                          type="button"
+                          className="promo-btn-danger"
+                          onClick={() => setConfirmDeleteId(account.id)}
                           disabled={remove.isPending}
                           title="Elimina la cuenta de forma permanente"
                         >
-                          Eliminar
+                          <Trash2 size={13} /> Eliminar
                         </button>
                       </>
                     )}
                   </div>
+                  {isConfirmingDelete && (
+                    <div className="promo-delete-confirm">
+                      <span>
+                        ¿Eliminar la cuenta de{" "}
+                        <b>
+                          “{account.name || account.email || "esta persona"}”
+                        </b>{" "}
+                        definitivamente? Sus accesos anteriores quedarán en el
+                        historial.
+                      </span>
+                      <div>
+                        <button
+                          type="button"
+                          className="promo-btn-danger-solid"
+                          disabled={remove.isPending}
+                          onClick={() => removeAccount(account)}
+                        >
+                          {remove.isPending ? "Eliminando…" : "Sí, eliminar"}
+                        </button>
+                        <button
+                          type="button"
+                          className="promo-btn-sec"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
         ) : (
-          <Empty text="Todavía no hay personas con cuenta." />
+          <Empty
+            text={
+              users.length
+                ? "No hay cuentas que coincidan con este filtro."
+                : "Todavía no hay personas con cuenta."
+            }
+          />
         )}
       </section>
-      <section className="panel admin-session-panel">
-        <div className="panel-head">
+
+      <section className="panel eq-panel-aire admin-session-panel">
+        <div className="eq-sec-cab" style={{ marginBottom: 12 }}>
           <div>
-            <p className="eyebrow">ACTIVIDAD DE TODAS LAS CUENTAS</p>
             <h3>Últimos inicios y cierres de sesión</h3>
-            <small className="muted">
-              {sessionTotal} evento(s) encontrados. Filtra por fecha para
-              revisar una jornada o periodo específico.
-            </small>
+            <p className="eq-sec-sub">
+              {sessionTotal} evento(s) encontrados. Filtra por fecha o usuario
+              para revisar una jornada específica.
+            </p>
           </div>
           <div className="promotion-head-actions">
             <button
-              className="secondary-action"
+              type="button"
+              className="promo-btn-sec"
               onClick={() => setShowSessions(value => !value)}
               aria-expanded={showSessions}
             >
@@ -16636,7 +16751,9 @@ function AccessAdmin({
                       </Pill>
                     </td>
                     <td>{event.ipAddress || "No disponible"}</td>
-                    <td>{event.userAgent || "No informado"}</td>
+                    <td title={event.userAgent || ""}>
+                      {formatFriendlyDevice(event.userAgent)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
