@@ -1221,9 +1221,10 @@ export default function QuotesWorkspace({
       setRentalSoles(centsToInput(cat.unitPriceCents));
       return;
     }
+    const defaultUnits = Math.max(1, chairCount);
     const nextRaw = [
       ...items,
-      { name: cat.name, units: 10, unitPriceCents: cat.unitPriceCents },
+      { name: cat.name, units: defaultUnits, unitPriceCents: cat.unitPriceCents },
     ];
     setItems(syncItemsWithVolume(nextRaw, chairCount));
   };
@@ -1769,7 +1770,11 @@ export default function QuotesWorkspace({
                         onClick={() =>
                           setItems(current => [
                             ...current,
-                            { name: "", units: 1, unitPriceCents: 0 },
+                            {
+                              name: "",
+                              units: Math.max(1, chairCount),
+                              unitPriceCents: 0,
+                            },
                           ])
                         }
                       >
