@@ -18275,3 +18275,122 @@ html body .prio-critico-asignar select {
   font-weight: 700;
   color: var(--ink);
 }
+
+/* Barra lateral v1b: páginas padre con subpáginas anidadas */
+html body .sidebar .grouped-sidebar-nav {
+  gap: 6px !important;
+  margin-top: 8px;
+}
+html body .sidebar .nav-item-home {
+  font-weight: 700 !important;
+  margin-bottom: 4px;
+}
+html body .sidebar .nav-parent-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #36473d;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+html body .sidebar .nav-parent-btn svg:first-child {
+  color: #2f8f5b;
+  flex: 0 0 auto;
+}
+html body .sidebar .nav-parent-btn > span:first-of-type {
+  flex: 1 1 auto;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html body .sidebar .nav-parent-btn .group-chevron {
+  color: #8b9a91;
+  transition: transform .18s ease;
+  flex: 0 0 auto;
+}
+html body .sidebar .nav-parent-btn .group-chevron.collapsed {
+  transform: rotate(-90deg);
+}
+html body .sidebar .nav-parent-btn:hover {
+  background: #f1f8f3;
+  color: var(--v1-verde);
+}
+html body .sidebar .nav-parent-btn.has-active {
+  color: var(--v1-verde);
+}
+html body .sidebar .nav-sublist {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px 19px;
+  padding-left: 10px;
+  border-left: 1.5px solid #dfeae2;
+}
+html body .sidebar .nav-item.nav-subitem {
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+}
+html body .sidebar .nav-item.nav-subitem span {
+  font-size: 12px !important;
+}
+html body .sidebar .sidebar-bottom-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+  padding: 12px 10px 4px !important;
+  transition: background .15s ease;
+}
+html body .sidebar .sidebar-bottom-btn:hover {
+  background: #f1f8f3;
+}
+html body .mobile-more-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html body .mobile-more-home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--v1-linea);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+html body .mobile-more-home.selected {
+  background: #e7f2ea;
+  border-color: #cfe3d6;
+  color: var(--v1-verde);
+}
+html body .mobile-more-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html body .mobile-more-section small {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-left: 2px;
+}

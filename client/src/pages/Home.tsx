@@ -1269,15 +1269,35 @@ export default function Home() {
     canManageUsers,
     canViewAudit,
   ]);
-  const navGroups: { label: string; ids: Page[] }[] = [
+  const navGroups: {
+    id: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    ids: Page[];
+  }[] = [
     {
-      label: "OPERACIÓN",
-      ids: ["overview", "birthdays", "clients", "priorities", "calls"],
+      id: "seguimiento",
+      label: "Seguimiento",
+      icon: Flag,
+      ids: ["priorities", "calls", "responsibles"],
     },
-    { label: "ANÁLISIS", ids: ["voice", "team", "targetHistory"] },
     {
-      label: "CONFIGURACIÓN",
-      ids: ["promotions", "responsibles", "profile", "administracion"],
+      id: "clientes",
+      label: "Clientes",
+      icon: Users,
+      ids: ["clients", "birthdays", "promotions"],
+    },
+    {
+      id: "analisis",
+      label: "Análisis",
+      icon: MessageSquareText,
+      ids: ["voice", "team", "targetHistory"],
+    },
+    {
+      id: "sistema",
+      label: "Sistema",
+      icon: Settings2,
+      ids: ["profile", "administracion"],
     },
   ];
   const title = tabs.find(t => t.id === page)?.label;
@@ -1289,6 +1309,14 @@ export default function Home() {
     setPage(next);
     setPriorityClientKey(null);
     setOverviewFocus(focus);
+    const parentGroup = navGroups.find(group => group.ids.includes(next));
+    if (parentGroup) {
+      setCollapsedGroups(current =>
+        current[parentGroup.label]
+          ? { ...current, [parentGroup.label]: false }
+          : current
+      );
+    }
     if (next === "overview" || focus === "birthdays" || focus === "recover") {
       setSearch("");
       setSearchScope("all");
@@ -1557,87 +1585,140 @@ export default function Home() {
           />
           <span className="sidebar-monogram" aria-hidden="true">C</span>
         </div>
-        <span className="brand-tagline">Sistema de gestión</span>
-        <div className="side-label">REPORTE</div>
-        <nav className="grouped-sidebar-nav">
-          {navGroups.map(group => {
-            const groupTabs = group.ids
-              .map(id => visibleTabs.find(tab => tab.id === id))
-              .filter(Boolean) as typeof visibleTabs;
-            if (!groupTabs.length) return null;
-            return (
-              <div
-                className={`nav-section ${collapsedGroups[group.label] ? "is-collapsed" : ""}`}
-                key={group.label}
+        <span className="brand-tagline">Experiencia y Clientes</span>
+        <nav className="grouped-sidebar-nav" aria-label="Menú principal">
+          <button
+            type="button"
+            className={`nav-item nav-item-home ${page === "overview" ? "active" : ""}`}
+            onClick={() => navigate("overview")}
+          >
+            <LayoutDashboard size={17} />
+            <span>Centro de acción</span>
+            {priorityCount > 0 && (
+              <span
+                className="nav-badge alert-badge"
+                title={`${priorityCount} acciones vencidas`}
+                aria-label={`${priorityCount} acciones vencidas`}
               >
+                {priorityCount > 99 ? "99+" : priorityCount}
+              </span>
+            )}
+          </button>
+
+          {sidebarCollapsed ? (
+            visibleTabs
+              .filter(tab => tab.id !== "overview")
+              .map(({ id, label, icon: Icon }) => (
                 <button
-                  className="nav-section-label"
-                  onClick={() =>
-                    setCollapsedGroups(current => ({
-                      ...current,
-                      [group.label]: !current[group.label],
-                    }))
-                  }
-                  aria-expanded={!collapsedGroups[group.label]}
+                  key={id}
+                  type="button"
+                  className={`nav-item ${page === id ? "active" : ""}`}
+                  onClick={() => navigate(id)}
+                  title={label}
                 >
-                  <span>{group.label}</span>
-                  <ChevronDown
-                    size={13}
-                    className={collapsedGroups[group.label] ? "group-chevron collapsed" : "group-chevron"}
-                  />
+                  <Icon size={17} />
+                  <span>{label}</span>
                 </button>
-                {!collapsedGroups[group.label] &&
-                  groupTabs.map(({ id, label, icon: Icon }) => (
+              ))
+          ) : (
+            navGroups.map(group => {
+              const groupTabs = group.ids
+                .map(id => visibleTabs.find(tab => tab.id === id))
+                .filter(Boolean) as typeof visibleTabs;
+              if (!groupTabs.length) return null;
+              const GroupIcon = group.icon;
+              const hasActiveChild = groupTabs.some(tab => tab.id === page);
+              const isCollapsed = Boolean(collapsedGroups[group.label]);
+              const groupBadgeCount =
+                group.id === "seguimiento"
+                  ? pendingTaskCount
+                  : group.id === "clientes"
+                    ? birthdays.length
+                    : 0;
+              return (
+                <div
+                  className={`nav-section ${isCollapsed ? "is-collapsed" : ""} ${hasActiveChild ? "has-active" : ""}`}
+                  key={group.id}
+                >
                   <button
-                    key={id}
-                    className={`nav-item ${page === id ? "active" : ""}`}
-                    onClick={() => navigate(id)}
+                    type="button"
+                    className={`nav-parent-btn ${hasActiveChild ? "has-active" : ""}`}
+                    onClick={() =>
+                      setCollapsedGroups(current => ({
+                        ...current,
+                        [group.label]: !current[group.label],
+                      }))
+                    }
+                    aria-expanded={!isCollapsed}
                   >
-                    <Icon size={17} />
-                    <span>{label}</span>
-                    {id === "overview" && priorityCount > 0 && (
-                      <span
-                        className="nav-badge alert-badge"
-                        title={`${priorityCount} acciones vencidas`}
-                        aria-label={`${priorityCount} acciones vencidas`}
-                      >
-                        {priorityCount > 99 ? "99+" : priorityCount}
+                    <GroupIcon size={16} />
+                    <span>{group.label}</span>
+                    {isCollapsed && groupBadgeCount > 0 && (
+                      <span className="nav-badge task-badge">
+                        {groupBadgeCount > 99 ? "99+" : groupBadgeCount}
                       </span>
                     )}
-                    {id === "birthdays" && birthdays.length > 0 && (
-                      <span
-                        className="nav-badge birthday-badge"
-                        title={`${birthdays.length} cumpleaños en los próximos 7 días`}
-                        aria-label={`${birthdays.length} cumpleaños en los próximos 7 días`}
-                      >
-                        {birthdays.length > 99 ? "99+" : birthdays.length}
-                      </span>
-                    )}
-                    {id === "priorities" && pendingTaskCount > 0 && (
-                      <span
-                        className="nav-badge task-badge"
-                        title={`${pendingTaskCount} prioridades abiertas`}
-                        aria-label={`${pendingTaskCount} prioridades abiertas`}
-                      >
-                        {pendingTaskCount > 99 ? "99+" : pendingTaskCount}
-                      </span>
-                    )}
-                    {page === id && (
-                      <ChevronRight size={15} className="nav-arrow" />
-                    )}
+                    <ChevronDown
+                      size={14}
+                      className={
+                        isCollapsed ? "group-chevron collapsed" : "group-chevron"
+                      }
+                    />
                   </button>
-                  ))}
-              </div>
-            );
-          })}
+                  {!isCollapsed && (
+                    <div className="nav-sublist">
+                      {groupTabs.map(({ id, label, icon: Icon }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          className={`nav-item nav-subitem ${page === id ? "active" : ""}`}
+                          onClick={() => navigate(id)}
+                        >
+                          <Icon size={15} />
+                          <span>
+                            {id === "clients" ? "Directorio" : label}
+                          </span>
+                          {id === "birthdays" && birthdays.length > 0 && (
+                            <span
+                              className="nav-badge birthday-badge"
+                              title={`${birthdays.length} cumpleaños en los próximos 7 días`}
+                              aria-label={`${birthdays.length} cumpleaños en los próximos 7 días`}
+                            >
+                              {birthdays.length > 99 ? "99+" : birthdays.length}
+                            </span>
+                          )}
+                          {id === "priorities" && pendingTaskCount > 0 && (
+                            <span
+                              className="nav-badge task-badge"
+                              title={`${pendingTaskCount} prioridades abiertas`}
+                              aria-label={`${pendingTaskCount} prioridades abiertas`}
+                            >
+                              {pendingTaskCount > 99
+                                ? "99+"
+                                : pendingTaskCount}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </nav>
-        <div className="sidebar-bottom">
+        <button
+          type="button"
+          className="sidebar-bottom sidebar-bottom-btn"
+          onClick={() => navigate("profile")}
+          title={user ? "Abrir Mi cuenta" : "Estado de conexión"}
+        >
           <div className="live-dot" />
           <div>
-            <b>Conectado</b>
-            <span>Datos al día</span>
+            <b>{user?.name?.split(" ")[0] || "Conectado"}</b>
+            <span>{user ? "Mi cuenta · Datos al día" : "Datos al día"}</span>
           </div>
-        </div>
+        </button>
         <div className="sidebar-signature">
           <span className="signature-credit">Hecho con amor por Yennifer Abreu <span aria-hidden="true">❤️</span></span>
           <a className="signature-mail" href="mailto:yenniferabreu11@gmail.com">
@@ -2173,17 +2254,39 @@ export default function Home() {
                 <X size={18} />
               </button>
             </div>
-            <div className="mobile-more-grid">
-              {visibleTabs.map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  className={page === id ? "selected" : ""}
-                  onClick={() => navigate(id)}
-                >
-                  <Icon size={17} />
-                  <span>{label}</span>
-                </button>
-              ))}
+            <div className="mobile-more-groups">
+              <button
+                type="button"
+                className={`mobile-more-home ${page === "overview" ? "selected" : ""}`}
+                onClick={() => navigate("overview")}
+              >
+                <LayoutDashboard size={17} />
+                <span>Centro de acción</span>
+              </button>
+              {navGroups.map(group => {
+                const groupTabs = group.ids
+                  .map(id => visibleTabs.find(tab => tab.id === id))
+                  .filter(Boolean) as typeof visibleTabs;
+                if (!groupTabs.length) return null;
+                return (
+                  <div className="mobile-more-section" key={group.id}>
+                    <small>{group.label}</small>
+                    <div className="mobile-more-grid">
+                      {groupTabs.map(({ id, label, icon: Icon }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          className={page === id ? "selected" : ""}
+                          onClick={() => navigate(id)}
+                        >
+                          <Icon size={16} />
+                          <span>{id === "clients" ? "Directorio" : label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
