@@ -983,6 +983,170 @@ async function generateReservationPdf(quote: {
   return { doc, filename: `ficha-reserva-coronel-${slug}.pdf` };
 }
 
+async function generateQuotesSummaryPdf(
+  rows: EventQuoteRow[],
+  filterLabel: string
+) {
+  const { logo, pattern, patternRatio } = await loadQuotePdfAssets();
+  const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 42;
+  const contentW = pageW - margin * 2;
+  const forest = [20, 92, 54] as const;
+  const sage = [46, 134, 82] as const;
+  const ink = [26, 36, 30] as const;
+  const muted = [96, 110, 102] as const;
+  const border = [220, 230, 223] as const;
+
+  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
+
+  const todayStr = new Date().toLocaleDateString("es-PE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  drawPdfHeroBanner(doc, {
+    logo,
+    margin,
+    pageW,
+    kicker: "RESTAURANTE CORONEL · REPORTE DE RESERVAS",
+    titleSegments: [
+      { text: "Resumen de ", color: forest },
+      { text: "reservas.", color: sage },
+    ],
+    subtitle: `Filtro: ${filterLabel} · ${rows.length} registro(s) · Generado el ${todayStr}`,
+  });
+
+  const totalGuests = rows.reduce((s, r) => s + (r.chairCount || 0), 0);
+  const totalAmountCents = rows.reduce((s, r) => s + (r.totalCents || 0), 0);
+  const totalAdvanceCents = rows.reduce((s, r) => s + (r.advanceCents || 0), 0);
+  const totalRemainingCents = Math.max(0, totalAmountCents - totalAdvanceCents);
+
+  // Franja de totales ejecutivos
+  const statW = contentW / 4;
+  const stats = [
+    { label: "Registros", value: `${rows.length}` },
+    { label: "Invitados totales", value: `${totalGuests} sillas` },
+    { label: "Monto total", value: formatSoles(totalAmountCents) },
+    {
+      label: "Abonado / Por cobrar",
+      value: `${formatSoles(totalAdvanceCents)} / ${formatSoles(totalRemainingCents)}`,
+    },
+  ];
+  stats.forEach((st, idx) => {
+    const sx = margin + idx * statW;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.2);
+    doc.setTextColor(...muted);
+    doc.text(st.label, sx, 114);
+    drawPdfAppTitle(doc, [{ text: st.value, color: forest }], {
+      x: sx,
+      y: 132,
+      fontSize: 12.5,
+      weight: 800,
+      letterSpacingEm: -0.03,
+    });
+  });
+
+  doc.setDrawColor(...border);
+  doc.setLineWidth(0.7);
+  doc.line(margin, 144, pageW - margin, 144);
+
+  const bodyRows = rows.map(row => {
+    const rowItems = parseItems(row.itemsJson);
+    const rowPlates = rowItems.reduce((s, i) => s + i.units, 0);
+    const remaining = Math.max(0, row.totalCents - row.advanceCents);
+    const statusText =
+      row.status === "reservado"
+        ? "Confirmado"
+        : row.status === "enviado"
+          ? "Enviado"
+          : row.status === "cancelado"
+            ? "Cancelado"
+            : "Borrador";
+    return [
+      row.clientName,
+      row.eventConcept?.trim() || "—",
+      `${row.eventDate || "Por definir"}${row.eventTime ? ` · ${row.eventTime}` : ""}`,
+      `${row.modality}${row.zone ? ` · ${row.zone}` : ""}`,
+      `${row.chairCount} / ${rowPlates}`,
+      statusText,
+      formatSoles(row.totalCents),
+      formatSoles(row.advanceCents),
+      formatSoles(remaining),
+    ];
+  });
+
+  autoTable(doc, {
+    head: [
+      [
+        "Cliente",
+        "Motivo",
+        "Fecha / Hora",
+        "Modalidad · Zona",
+        "Sillas / Platos",
+        "Estado",
+        "Total",
+        "Abono",
+        "Saldo",
+      ],
+    ],
+    body: bodyRows,
+    startY: 158,
+    margin: { left: margin, right: margin, bottom: 56 },
+    theme: "plain",
+    styles: {
+      font: "helvetica",
+      fontSize: 8.4,
+      cellPadding: { top: 7, right: 6, bottom: 7, left: 6 },
+      textColor: [...ink],
+      lineColor: [230, 236, 232],
+      lineWidth: { bottom: 0.4 },
+    },
+    headStyles: {
+      fillColor: [238, 245, 240],
+      textColor: [...forest],
+      fontStyle: "bold",
+      fontSize: 8.2,
+      lineWidth: { bottom: 0.8 },
+      lineColor: [206, 224, 212],
+    },
+    columnStyles: {
+      0: { fontStyle: "bold" },
+      4: { halign: "center", cellWidth: 68 },
+      5: { halign: "center", cellWidth: 68, fontStyle: "bold" },
+      6: { halign: "right", cellWidth: 68, fontStyle: "bold" },
+      7: { halign: "right", cellWidth: 66 },
+      8: { halign: "right", cellWidth: 66, fontStyle: "bold" },
+    },
+    didParseCell: data => {
+      if (data.section === "body" && data.column.index === 5) {
+        const val = String(data.cell.raw ?? "");
+        if (val === "Confirmado") data.cell.styles.textColor = [20, 92, 54];
+        else if (val === "Cancelado") data.cell.styles.textColor = [180, 40, 40];
+        else if (val === "Enviado") data.cell.styles.textColor = [29, 87, 138];
+      }
+    },
+    didDrawPage: () => {
+      doc.setDrawColor(...border);
+      doc.line(margin, pageH - 36, pageW - margin, pageH - 36);
+      doc.setTextColor(...muted);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.text(
+        "Restaurante Coronel · Resumen operativo de reservas y presupuestos · Comas, Lima",
+        pageW / 2,
+        pageH - 20,
+        { align: "center" }
+      );
+    },
+  });
+
+  const slug = filterLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return { doc, filename: `resumen-reservas-coronel-${slug}.pdf` };
+}
+
 export default function QuotesWorkspace({
   clients,
   askPin,
@@ -2145,13 +2309,35 @@ export default function QuotesWorkspace({
                   por WhatsApp en 1 clic.
                 </p>
               </div>
-              <button
-                type="button"
-                className="small-action"
-                onClick={resetBuilder}
-              >
-                + Nuevo presupuesto
-              </button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="promo-btn-sec"
+                  disabled={visibleQuotes.length === 0}
+                  onClick={() => {
+                    const filterNames: Record<string, string> = {
+                      todos: "Todos",
+                      borrador: "Borradores",
+                      enviado: "Enviados",
+                      reservado: "Reservados",
+                      cancelado: "Cancelados",
+                    };
+                    const label = filterNames[statusFilter] || "Todos";
+                    void runSafePdf("Vista previa · Resumen de reservas", () =>
+                      generateQuotesSummaryPdf(visibleQuotes, label)
+                    );
+                  }}
+                >
+                  <FileText size={14} /> Resumen PDF
+                </button>
+                <button
+                  type="button"
+                  className="small-action"
+                  onClick={resetBuilder}
+                >
+                  + Nuevo presupuesto
+                </button>
+              </div>
             </div>
 
             <div className="promo-toolbar">
