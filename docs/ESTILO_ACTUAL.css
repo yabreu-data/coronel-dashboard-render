@@ -18738,3 +18738,19 @@ html body .sidebar-reopen-fab:hover {
     display: none !important;
   }
 }
+html body .quotes-wa-modal textarea {
+  width: 100% !important;
+  min-height: 190px;
+  padding: 12px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--v1-linea) !important;
+  background: #fdfbf5 !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: var(--ink) !important;
+  resize: vertical;
+}
+html body .quotes-wa-modal a.promo-btn-save {
+  text-decoration: none !important;
+}

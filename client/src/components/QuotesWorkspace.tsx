@@ -101,6 +101,8 @@ function loadQuotePdfAssets() {
     try {
       const response = await fetch(src);
       if (!response.ok) return null;
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.startsWith("image/")) return null;
       const blob = await response.blob();
       return await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -114,7 +116,7 @@ function loadQuotePdfAssets() {
   };
   quoteAssetsPromise = Promise.all([
     toDataUrl("/manus-storage/logo-coronel.png"),
-    toDataUrl("/patron-pdf.png"),
+    toDataUrl("/manus-storage/patron-pdf.png"),
   ]).then(([logo, pattern]) => ({ logo, pattern }));
   return quoteAssetsPromise;
 }
@@ -141,13 +143,23 @@ async function generateBudgetPdf(quote: {
   const muted = [95, 111, 101] as const;
 
   if (pattern) {
-    for (let x = 0; x < pageW; x += 250) {
-      for (let y = 96; y < pageH - 40; y += 250) {
-        doc.addImage(pattern, "PNG", x, y, 250, 250, undefined, "FAST");
+    try {
+      for (let x = 0; x < pageW; x += 250) {
+        for (let y = 96; y < pageH - 40; y += 250) {
+          doc.addImage(pattern, "PNG", x, y, 250, 250, undefined, "FAST");
+        }
       }
+    } catch {
+      // ignora patrón si el navegador bloquea la imagen
     }
   }
-  if (logo) doc.addImage(logo, "PNG", margin, 26, 82, 46, undefined, "FAST");
+  if (logo) {
+    try {
+      doc.addImage(logo, "PNG", margin, 26, 82, 46, undefined, "FAST");
+    } catch {
+      // ignora logo si falla decodificación
+    }
+  }
 
   doc.setTextColor(...forest);
   doc.setFont("helvetica", "bold");
@@ -287,13 +299,23 @@ async function generateReservationPdf(quote: {
   const muted = [90, 105, 95] as const;
 
   if (pattern) {
-    for (let x = 0; x < pageW; x += 250) {
-      for (let y = 0; y < pageH; y += 250) {
-        doc.addImage(pattern, "PNG", x, y, 250, 250, undefined, "FAST");
+    try {
+      for (let x = 0; x < pageW; x += 250) {
+        for (let y = 0; y < pageH; y += 250) {
+          doc.addImage(pattern, "PNG", x, y, 250, 250, undefined, "FAST");
+        }
       }
+    } catch {
+      // ignora patrón si falla decodificación
     }
   }
-  if (logo) doc.addImage(logo, "PNG", margin, 28, 86, 48, undefined, "FAST");
+  if (logo) {
+    try {
+      doc.addImage(logo, "PNG", margin, 28, 86, 48, undefined, "FAST");
+    } catch {
+      // ignora logo si falla decodificación
+    }
+  }
 
   doc.setTextColor(...forest);
   doc.setFont("helvetica", "bold");
@@ -1739,27 +1761,28 @@ export default function QuotesWorkspace({
       {whatsappModalQuote &&
         createPortal(
           <div
-            className="modal-backdrop"
+            className="bw-modal-backdrop"
             onClick={() => setWhatsappModalQuote(null)}
           >
             <div
-              className="bw-wa-modal"
+              className="bw-modal quotes-wa-modal"
               onClick={event => event.stopPropagation()}
             >
-              <div className="modal-head">
+              <div className="bw-modal-head">
                 <div>
                   <p className="eyebrow">ENVIAR PRESUPUESTO</p>
                   <h3>{whatsappModalQuote.clientName || "Cliente"}</h3>
                 </div>
                 <button
-                  className="icon-button"
+                  type="button"
                   onClick={() => setWhatsappModalQuote(null)}
+                  aria-label="Cerrar"
                 >
                   ×
                 </button>
               </div>
               <textarea
-                rows={9}
+                rows={10}
                 value={whatsappModalQuote.message}
                 onChange={event =>
                   setWhatsappModalQuote({
