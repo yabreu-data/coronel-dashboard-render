@@ -10388,27 +10388,47 @@ function PromotionsAdmin({
             administrador.
           </p>
         </div>
-        <aside className="eq-pulso" aria-label="Resumen de promociones">
-          <div className="eq-pulso-cab">
-            <span>ACTIVAS AHORA</span>
+        <aside className="eq-pulso-card" aria-label="Resumen de promociones">
+          <div className="eq-pulso-eyebrow">PROMOCIONES ACTIVAS</div>
+          <div className="eq-pulso-top">
+            <div className="eq-pulso-num">
+              {activeCount}
+              <span
+                style={{
+                  fontSize: "14px",
+                  fontWeight: 600,
+                  marginLeft: "8px",
+                  color: "rgba(255, 255, 255, 0.78)",
+                  letterSpacing: 0,
+                }}
+              >
+                de {promotions.length} totales
+              </span>
+            </div>
             <button
               type="button"
               className="promo-hero-cta"
               onClick={() => setShowCreateForm(value => !value)}
               aria-expanded={showCreateForm}
             >
-              {showCreateForm ? "Cerrar formulario" : "+ Nueva promoción"}
+              {showCreateForm ? "Cerrar" : "+ Nueva"}
             </button>
           </div>
-          <div className="eq-pulso-num">
-            <b>{activeCount}</b>
-            <span>de {promotions.length} totales</span>
-          </div>
-          <p className="eq-pulso-texto">
+          <p className="eq-pulso-sub">
             {pausedCount > 0
               ? `${pausedCount} pausada${pausedCount === 1 ? "" : "s"} · visibles solo aquí hasta reactivarlas.`
               : "Todas tus promociones están activas para el equipo."}
           </p>
+          {promotions.length > 0 && (
+            <div className="eq-pulso-barra" aria-hidden="true">
+              <i
+                className="b"
+                style={{
+                  width: `${Math.round((activeCount / promotions.length) * 100)}%`,
+                }}
+              />
+            </div>
+          )}
         </aside>
       </section>
 
