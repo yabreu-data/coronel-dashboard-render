@@ -874,6 +874,7 @@ export const appRouter = router({
         z.object({
           clientName: z.string().trim().min(2).max(180),
           phone: z.string().trim().max(40).default(""),
+          eventConcept: z.string().trim().max(120).default(""),
           eventDate: z.string().trim().max(40).default(""),
           eventTime: z.string().trim().max(40).default(""),
           modality: z.string().trim().max(40).default("En local"),
@@ -902,6 +903,7 @@ export const appRouter = router({
           id: z.number().int(),
           clientName: z.string().trim().min(2).max(180),
           phone: z.string().trim().max(40).default(""),
+          eventConcept: z.string().trim().max(120).default(""),
           eventDate: z.string().trim().max(40).default(""),
           eventTime: z.string().trim().max(40).default(""),
           modality: z.string().trim().max(40).default("En local"),

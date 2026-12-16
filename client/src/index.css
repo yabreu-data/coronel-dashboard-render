@@ -18630,6 +18630,156 @@ html body .quotes-status-select.rojo {
   border-color: #f4c6c6;
   color: #a42828;
 }
+html body .quotes-saved-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+  gap: 14px;
+}
+html body .quotes-saved-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid #dce8df;
+  border-left-width: 4px;
+  background: linear-gradient(155deg, #ffffff 0%, #f8fbf9 100%);
+  box-shadow: 0 6px 18px rgba(16, 42, 67, 0.045);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+html body .quotes-saved-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(16, 42, 67, 0.075);
+}
+html body .quotes-saved-card.status-reservado {
+  border-left-color: #198754;
+  background: linear-gradient(155deg, #f3fbf6 0%, #ffffff 65%);
+}
+html body .quotes-saved-card.status-enviado {
+  border-left-color: #2563eb;
+  background: linear-gradient(155deg, #f4f8fe 0%, #ffffff 65%);
+}
+html body .quotes-saved-card.status-borrador {
+  border-left-color: #c49a45;
+  background: linear-gradient(155deg, #fdfaf2 0%, #ffffff 65%);
+}
+html body .quotes-saved-card.status-cancelado {
+  border-left-color: #d9534f;
+  background: linear-gradient(155deg, #fef5f5 0%, #ffffff 65%);
+}
+html body .quotes-saved-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+html body .quotes-saved-identity {
+  min-width: 0;
+  flex: 1;
+}
+html body .quotes-saved-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+html body .quotes-saved-name-row b {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+html body .quotes-concept-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #fef3dc;
+  border: 1px solid #f2dca8;
+  color: #8c5c10;
+  font-size: 11px;
+  font-weight: 700;
+}
+html body .quotes-saved-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+html body .quotes-balance-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+html body .quotes-balance-pill.pagado {
+  background: #e6f5ec;
+  color: #145c36;
+}
+html body .quotes-balance-pill.pendiente {
+  background: #fff3e0;
+  color: #9b5a12;
+}
+html body .quotes-saved-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+html body .quotes-saved-amount b {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: #145c36;
+}
+html body .quotes-saved-amount small {
+  font-size: 11px;
+  color: var(--muted);
+}
+html body .quotes-saved-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid #e7efe9;
+  font-size: 12px;
+  color: #46584d;
+}
+html body .quotes-saved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+html body .quotes-saved-actions-main,
+html body .quotes-saved-actions-util {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+html body .quotes-btn-abono {
+  background: #eef8f1 !important;
+  border-color: #b9dec6 !important;
+  color: #145c36 !important;
+}
+html body .quotes-btn-wa {
+  background: #edf9f1 !important;
+  border-color: #bce5ca !important;
+  color: #116b3b !important;
+}
+@media (max-width: 600px) {
+  html body .quotes-saved-grid {
+    grid-template-columns: 1fr;
+  }
+}
 html body .quotes-catalog-quick {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));

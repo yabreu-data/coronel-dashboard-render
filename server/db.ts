@@ -563,6 +563,7 @@ async function ensureEventQuoteTables() {
         "id" serial PRIMARY KEY NOT NULL,
         "clientName" varchar(180) NOT NULL,
         "phone" varchar(40) DEFAULT '' NOT NULL,
+        "eventConcept" varchar(120) DEFAULT '' NOT NULL,
         "eventDate" varchar(40) DEFAULT '' NOT NULL,
         "eventTime" varchar(40) DEFAULT '' NOT NULL,
         "modality" varchar(40) DEFAULT 'En local' NOT NULL,
@@ -581,6 +582,8 @@ async function ensureEventQuoteTables() {
         "createdAt" timestamp DEFAULT now() NOT NULL,
         "updatedAt" timestamp DEFAULT now() NOT NULL
       );
+      ALTER TABLE "event_quotes"
+        ADD COLUMN IF NOT EXISTS "eventConcept" varchar(120) DEFAULT '' NOT NULL;
     `);
   }
   const existing = await db.select().from(eventQuoteCatalog).limit(1);

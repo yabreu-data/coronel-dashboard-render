@@ -39,6 +39,7 @@ type EventQuoteRow = {
   id: number;
   clientName: string;
   phone: string;
+  eventConcept?: string;
   eventDate: string;
   eventTime: string;
   modality: string;
@@ -412,6 +413,7 @@ function drawPdfHeroBanner(
 async function generateBudgetPdf(quote: {
   clientName: string;
   phone: string;
+  eventConcept?: string;
   eventDate: string;
   eventTime?: string;
   modality?: string;
@@ -486,9 +488,18 @@ async function generateBudgetPdf(quote: {
   );
   const totalPlates = quote.items.reduce((sum, i) => sum + i.units, 0);
   drawMeta(col2X, 152, "Platos", `${totalPlates} platos reservados`);
-  doc.setDrawColor(...border);
-  doc.setLineWidth(0.7);
-  doc.line(margin, 168, pageW - margin, 168);
+  let budgetTableStartY = 184;
+  if (quote.eventConcept?.trim()) {
+    drawMeta(margin, 171, "Motivo", quote.eventConcept.trim());
+    doc.setDrawColor(...border);
+    doc.setLineWidth(0.7);
+    doc.line(margin, 187, pageW - margin, 187);
+    budgetTableStartY = 202;
+  } else {
+    doc.setDrawColor(...border);
+    doc.setLineWidth(0.7);
+    doc.line(margin, 168, pageW - margin, 168);
+  }
 
   const tableRows: string[][] = quote.items.map(item => [
     item.name,
@@ -508,7 +519,7 @@ async function generateBudgetPdf(quote: {
   autoTable(doc, {
     head: [["Concepto", "Cant.", "Precio Unit.", "Subtotal"]],
     body: tableRows,
-    startY: 184,
+    startY: budgetTableStartY,
     margin: { left: margin, right: margin, bottom: 92 },
     theme: "plain",
     styles: {
@@ -681,6 +692,7 @@ async function generateBudgetPdf(quote: {
 async function generateReservationPdf(quote: {
   clientName: string;
   phone: string;
+  eventConcept?: string;
   eventDate: string;
   eventTime: string;
   modality: string;
@@ -780,12 +792,17 @@ async function generateReservationPdf(quote: {
   drawMeta(col2X, y, "Platos", `${totalPlates} platos reservados`);
   y += 20;
   drawMeta(margin, y, "Estado", statusLabel);
+  if (quote.eventConcept?.trim()) {
+    drawMeta(col2X, y, "Motivo", quote.eventConcept.trim());
+  }
   if (quote.modality === "Delivery" || Boolean(quote.address.trim())) {
+    y += 20;
     drawMeta(
-      col2X,
+      margin,
       y,
       "Dirección",
-      quote.address || "Por definir"
+      quote.address || "Por definir",
+      contentW - 80
     );
   }
   y += 20;
@@ -1011,6 +1028,7 @@ export default function QuotesWorkspace({
   const [clientName, setClientName] = useState("");
   const [phone, setPhone] = useState("");
   const [lastAutoPhone, setLastAutoPhone] = useState("");
+  const [eventConcept, setEventConcept] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [eventTime, setEventTime] = useState("08:00 PM");
   const [modality, setModality] = useState<"En local" | "Delivery">("En local");
@@ -1162,6 +1180,7 @@ export default function QuotesWorkspace({
     setClientName("");
     setPhone("");
     setLastAutoPhone("");
+    setEventConcept("");
     setEventDate("");
     setEventTime("08:00 PM");
     setModality("En local");
@@ -1197,6 +1216,7 @@ export default function QuotesWorkspace({
     setClientName(asDuplicate ? `${row.clientName} (Copia)` : row.clientName);
     setPhone(row.phone);
     setLastAutoPhone("");
+    setEventConcept(row.eventConcept || "");
     setEventDate(row.eventDate);
     setEventTime(row.eventTime || "08:00 PM");
     setModality(row.modality === "Delivery" ? "Delivery" : "En local");
@@ -1280,6 +1300,7 @@ export default function QuotesWorkspace({
     const payload = {
       clientName: clientName.trim(),
       phone: phone.trim(),
+      eventConcept: eventConcept.trim(),
       eventDate: eventDate.trim(),
       eventTime: eventTime.trim(),
       modality,
@@ -1304,6 +1325,7 @@ export default function QuotesWorkspace({
 
   const buildWhatsappSummary = (q: {
     clientName: string;
+    eventConcept?: string;
     eventDate: string;
     eventTime: string;
     chairCount: number;
@@ -1314,11 +1336,14 @@ export default function QuotesWorkspace({
     advanceCents: number;
   }) => {
     const greetingName = q.clientName.trim();
+    const conceptTrim = q.eventConcept?.trim();
     const intro = [
       greetingName
         ? `¡Hola, *${greetingName}*! Qué gusto saludarte desde *Restaurante Coronel*.`
         : `¡Hola! Qué gusto saludarte desde *Restaurante Coronel*.`,
-      `Te compartimos la propuesta que preparamos para tu evento:`,
+      conceptTrim
+        ? `Te compartimos la propuesta que preparamos para tu *${conceptTrim}*:`
+        : `Te compartimos la propuesta que preparamos para tu evento:`,
     ].join("\n");
 
     const details = [
@@ -1374,9 +1399,9 @@ export default function QuotesWorkspace({
         if (statusFilter !== "todos" && q.status !== statusFilter) return false;
         const query = normalizeText(searchText.trim());
         if (!query) return true;
-        return normalizeText(`${q.clientName} ${q.phone} ${q.zone}`).includes(
-          query
-        );
+        return normalizeText(
+          `${q.clientName} ${q.phone} ${q.zone} ${q.eventConcept || ""}`
+        ).includes(query);
       }),
     [quotes, statusFilter, searchText]
   );
@@ -1550,6 +1575,32 @@ export default function QuotesWorkspace({
                           onChange={event => setPhone(event.target.value)}
                           placeholder="999 999 999"
                         />
+                      </label>
+                      <label>
+                        <span>Motivo / Concepto</span>
+                        <input
+                          value={eventConcept}
+                          onChange={event => setEventConcept(event.target.value)}
+                          placeholder="Ej. Cumpleaños, Bautizo, Aniversario"
+                        />
+                        <div className="quotes-quick-chips">
+                          {[
+                            "Cumpleaños",
+                            "Bautizo",
+                            "Aniversario",
+                            "Reunión familiar",
+                            "Corporativo",
+                          ].map(preset => (
+                            <button
+                              key={preset}
+                              type="button"
+                              className={eventConcept === preset ? "activo" : ""}
+                              onClick={() => setEventConcept(preset)}
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
                       </label>
                       <label>
                         <span>Fecha del evento</span>
@@ -2007,6 +2058,7 @@ export default function QuotesWorkspace({
                           generateBudgetPdf({
                             clientName,
                             phone,
+                            eventConcept,
                             eventDate,
                             eventTime,
                             modality,
@@ -2033,6 +2085,7 @@ export default function QuotesWorkspace({
                           generateReservationPdf({
                             clientName,
                             phone,
+                            eventConcept,
                             eventDate,
                             eventTime,
                             modality,
@@ -2062,6 +2115,7 @@ export default function QuotesWorkspace({
                           phone,
                           message: buildWhatsappSummary({
                             clientName,
+                            eventConcept,
                             eventDate,
                             eventTime,
                             chairCount,
@@ -2133,17 +2187,27 @@ export default function QuotesWorkspace({
             </div>
 
             {visibleQuotes.length ? (
-              <div className="promo-cards-list">
+              <div className="quotes-saved-grid">
                 {visibleQuotes.map(row => {
                   const rowItems = parseItems(row.itemsJson);
                   const rowPlates = rowItems.reduce((s, i) => s + i.units, 0);
                   const remaining = Math.max(0, row.totalCents - row.advanceCents);
                   return (
-                    <article className="promo-card" key={row.id}>
-                      <div className="promo-card-row">
-                        <div className="promo-card-info">
-                          <div className="promo-card-title">
+                    <article
+                      className={`quotes-saved-card status-${row.status}`}
+                      key={row.id}
+                    >
+                      <div className="quotes-saved-top">
+                        <div className="quotes-saved-identity">
+                          <div className="quotes-saved-name-row">
                             <b>{row.clientName}</b>
+                            {row.eventConcept?.trim() && (
+                              <span className="quotes-concept-pill">
+                                {row.eventConcept.trim()}
+                              </span>
+                            )}
+                          </div>
+                          <div className="quotes-saved-badges">
                             <select
                               aria-label={`Estado de ${row.clientName}`}
                               disabled={updateQuoteMut.isPending}
@@ -2165,6 +2229,7 @@ export default function QuotesWorkspace({
                                   id: row.id,
                                   clientName: row.clientName,
                                   phone: row.phone,
+                                  eventConcept: row.eventConcept || "",
                                   eventDate: row.eventDate,
                                   eventTime: row.eventTime,
                                   modality: row.modality,
@@ -2187,27 +2252,47 @@ export default function QuotesWorkspace({
                               <option value="reservado">Confirmado / Reservado</option>
                               <option value="cancelado">Cancelado</option>
                             </select>
-                            <span className="quotes-price-badge">
-                              {formatSoles(row.totalCents)}
+                            <span
+                              className={`quotes-balance-pill ${
+                                remaining === 0 ? "pagado" : "pendiente"
+                              }`}
+                            >
+                              {remaining === 0
+                                ? "Pagado"
+                                : `Saldo: ${formatSoles(remaining)}`}
                             </span>
                           </div>
-                          <small>
-                            {row.eventDate || "Fecha por definir"} ·{" "}
-                            {row.modality} · {row.chairCount} sillas · {rowPlates}{" "}
-                            platos · Saldo: {formatSoles(remaining)}
-                          </small>
                         </div>
-                        <div className="promo-card-actions">
+                        <div className="quotes-saved-amount">
+                          <b>{formatSoles(row.totalCents)}</b>
+                          {row.advanceCents > 0 && (
+                            <small>Abono: {formatSoles(row.advanceCents)}</small>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="quotes-saved-meta">
+                        <span>
+                          📅 {row.eventDate || "Fecha por definir"}
+                          {row.eventTime ? ` · ${row.eventTime}` : ""}
+                        </span>
+                        <span>
+                          📍 {row.modality}
+                          {row.zone ? ` · ${row.zone}` : ""}
+                        </span>
+                        <span>
+                          👥 {row.chairCount} sillas · {rowPlates} platos
+                        </span>
+                        {row.phone && <span>📞 {row.phone}</span>}
+                      </div>
+
+                      <div className="quotes-saved-actions">
+                        <div className="quotes-saved-actions-main">
                           <button
                             type="button"
-                            className="promo-btn-sec"
-                            onClick={() => loadQuoteIntoBuilder(row)}
-                          >
-                            <Pencil size={13} /> Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="promo-btn-sec"
+                            className={`promo-btn-sec ${
+                              remaining > 0 ? "quotes-btn-abono" : ""
+                            }`}
                             onClick={() => {
                               const rem = Math.max(
                                 0,
@@ -2234,6 +2319,7 @@ export default function QuotesWorkspace({
                                 generateBudgetPdf({
                                   clientName: row.clientName,
                                   phone: row.phone,
+                                  eventConcept: row.eventConcept,
                                   eventDate: row.eventDate,
                                   eventTime: row.eventTime,
                                   modality: row.modality,
@@ -2260,6 +2346,7 @@ export default function QuotesWorkspace({
                                 generateReservationPdf({
                                   clientName: row.clientName,
                                   phone: row.phone,
+                                  eventConcept: row.eventConcept,
                                   eventDate: row.eventDate,
                                   eventTime: row.eventTime,
                                   modality: row.modality,
@@ -2282,13 +2369,14 @@ export default function QuotesWorkspace({
                           </button>
                           <button
                             type="button"
-                            className="promo-btn-sec"
+                            className="promo-btn-sec quotes-btn-wa"
                             onClick={() =>
                               setWhatsappModalQuote({
                                 clientName: row.clientName,
                                 phone: row.phone,
                                 message: buildWhatsappSummary({
                                   clientName: row.clientName,
+                                  eventConcept: row.eventConcept,
                                   eventDate: row.eventDate,
                                   eventTime: row.eventTime,
                                   chairCount: row.chairCount,
@@ -2302,6 +2390,16 @@ export default function QuotesWorkspace({
                             }
                           >
                             <MessageSquareText size={13} /> WhatsApp
+                          </button>
+                        </div>
+                        <div className="quotes-saved-actions-util">
+                          <button
+                            type="button"
+                            className="promo-btn-sec"
+                            onClick={() => loadQuoteIntoBuilder(row)}
+                            title="Editar presupuesto"
+                          >
+                            <Pencil size={13} /> Editar
                           </button>
                           <button
                             type="button"
@@ -2777,6 +2875,7 @@ export default function QuotesWorkspace({
                     id: row.id,
                     clientName: row.clientName,
                     phone: row.phone,
+                    eventConcept: row.eventConcept || "",
                     eventDate: row.eventDate,
                     eventTime: row.eventTime,
                     modality: row.modality,
@@ -2800,6 +2899,7 @@ export default function QuotesWorkspace({
                       generateReservationPdf({
                         clientName: row.clientName,
                         phone: row.phone,
+                        eventConcept: row.eventConcept,
                         eventDate: row.eventDate,
                         eventTime: row.eventTime,
                         modality: row.modality,

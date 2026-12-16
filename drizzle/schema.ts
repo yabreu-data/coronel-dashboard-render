@@ -231,6 +231,7 @@ export const eventQuotes = pgTable("event_quotes", {
   id: serial("id").primaryKey(),
   clientName: varchar("clientName", { length: 180 }).notNull(),
   phone: varchar("phone", { length: 40 }).default("").notNull(),
+  eventConcept: varchar("eventConcept", { length: 120 }).default("").notNull(),
   eventDate: varchar("eventDate", { length: 40 }).default("").notNull(),
   eventTime: varchar("eventTime", { length: 40 }).default("").notNull(),
   modality: varchar("modality", { length: 40 }).default("En local").notNull(),
