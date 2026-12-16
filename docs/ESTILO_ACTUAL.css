@@ -18689,3 +18689,52 @@ html body .quotes-empty-box p {
     grid-column: 1 / -1;
   }
 }
+
+/* Barra lateral completamente ocultable + chevron flotante expuesto */
+@media (min-width: 761px) {
+  html body .app-shell.is-sidebar-hidden .sidebar,
+  html body .sidebar.is-collapsed {
+    width: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  html body .app-shell.is-sidebar-hidden .topbar {
+    padding-left: 62px !important;
+  }
+}
+html body .sidebar-reopen-fab {
+  position: fixed;
+  top: 18px;
+  left: 12px;
+  z-index: 45;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid #cfe3d6;
+  background: #ffffff;
+  color: #145c36;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px -10px rgba(11, 46, 28, 0.45);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease, color .15s ease;
+}
+html body .sidebar-reopen-fab:hover {
+  background: #145c36;
+  border-color: #145c36;
+  color: #ffffff;
+  transform: translateX(2px);
+}
+@media (max-width: 760px) {
+  html body .sidebar-reopen-fab {
+    display: none !important;
+  }
+}

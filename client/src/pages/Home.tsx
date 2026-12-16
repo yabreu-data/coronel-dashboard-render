@@ -36,8 +36,6 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquareText,
-  PanelLeftClose,
-  PanelLeftOpen,
   Pencil,
   Phone,
   RefreshCw,
@@ -1568,7 +1566,9 @@ export default function Home() {
     );
   return (
     <AdminPinProvider>
-    <div className={`app-shell ${compactMode ? "is-compact" : ""}`}>
+    <div
+      className={`app-shell ${compactMode ? "is-compact" : ""} ${sidebarCollapsed ? "is-sidebar-hidden" : ""}`}
+    >
       <aside className={`sidebar ${sidebarCollapsed ? "is-collapsed" : ""}`}>
         <div className="sidebar-head">
           <div className="sidebar-logo-box">
@@ -1582,15 +1582,11 @@ export default function Home() {
           <button
             type="button"
             className="sidebar-collapse"
-            onClick={() => setSidebarCollapsed(value => !value)}
-            aria-label={sidebarCollapsed ? "Mostrar menú" : "Ocultar menú"}
-            title={sidebarCollapsed ? "Mostrar menú" : "Ocultar menú"}
+            onClick={() => setSidebarCollapsed(true)}
+            aria-label="Ocultar menú"
+            title="Ocultar menú"
           >
-            {sidebarCollapsed ? (
-              <PanelLeftOpen size={17} strokeWidth={2} />
-            ) : (
-              <PanelLeftClose size={17} strokeWidth={2} />
-            )}
+            <ChevronLeft size={16} strokeWidth={2.3} />
           </button>
         </div>
         <span className="brand-tagline">Experiencia y Clientes</span>
@@ -1735,6 +1731,17 @@ export default function Home() {
         </div>
       </aside>
       <main className="main-area">
+        {sidebarCollapsed && (
+          <button
+            type="button"
+            className="sidebar-reopen-fab"
+            onClick={() => setSidebarCollapsed(false)}
+            aria-label="Mostrar menú"
+            title="Mostrar menú"
+          >
+            <ChevronRight size={18} strokeWidth={2.4} />
+          </button>
+        )}
         <header className="topbar">
           <div className="topbar-copy">
             <img
