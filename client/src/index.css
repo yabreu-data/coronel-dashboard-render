@@ -18394,3 +18394,65 @@ html body .mobile-more-section small {
   color: var(--muted);
   padding-left: 2px;
 }
+
+/* Botón de ocultar/mostrar menú lateral integrado en la cabecera */
+html body .sidebar .sidebar-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 0 6px !important;
+}
+html body .sidebar .sidebar-head .sidebar-logo-box {
+  margin: 0 !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+html body .sidebar .sidebar-collapse {
+  position: static !important;
+  flex: 0 0 auto !important;
+  transform: none !important;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #f6faf7 !important;
+  border: 1px solid #d5e5da !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background .15s ease, border-color .15s ease !important;
+}
+html body .sidebar .sidebar-collapse svg,
+html body .sidebar .sidebar-collapse svg * {
+  color: #145c36 !important;
+  stroke: #145c36 !important;
+  width: 17px !important;
+  height: 17px !important;
+}
+html body .sidebar .sidebar-collapse:hover {
+  background: #145c36 !important;
+  border-color: #145c36 !important;
+}
+html body .sidebar .sidebar-collapse:hover svg,
+html body .sidebar .sidebar-collapse:hover svg * {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+html body .sidebar.is-collapsed .sidebar-head {
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-bottom: 12px !important;
+}
+html body .sidebar.is-collapsed .sidebar-collapse {
+  width: 36px !important;
+  height: 36px !important;
+}
+@media (max-width: 760px) {
+  html body .sidebar .sidebar-collapse {
+    display: none !important;
+  }
+}

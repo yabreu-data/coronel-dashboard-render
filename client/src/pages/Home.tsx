@@ -35,6 +35,8 @@ import {
   LayoutDashboard,
   Menu,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Phone,
   RefreshCw,
@@ -1565,25 +1567,28 @@ export default function Home() {
     <AdminPinProvider>
     <div className={`app-shell ${compactMode ? "is-compact" : ""}`}>
       <aside className={`sidebar ${sidebarCollapsed ? "is-collapsed" : ""}`}>
-        <button
-          className="sidebar-collapse"
-          onClick={() => setSidebarCollapsed(value => !value)}
-          aria-label={sidebarCollapsed ? "Abrir menú" : "Ocultar menú"}
-          title={sidebarCollapsed ? "Abrir menú" : "Ocultar menú"}
-        >
-          {sidebarCollapsed ? (
-            <ChevronRight size={18} strokeWidth={2} />
-          ) : (
-            <ChevronLeft size={18} strokeWidth={2} />
-          )}
-        </button>
-        <div className="sidebar-logo-box">
-          <img
-            className="sidebar-logo"
-            src="/manus-storage/logo-coronel.png"
-            alt="Coronel · Pollos y Parrillas"
-          />
-          <span className="sidebar-monogram" aria-hidden="true">C</span>
+        <div className="sidebar-head">
+          <div className="sidebar-logo-box">
+            <img
+              className="sidebar-logo"
+              src="/manus-storage/logo-coronel.png"
+              alt="Coronel · Pollos y Parrillas"
+            />
+            <span className="sidebar-monogram" aria-hidden="true">C</span>
+          </div>
+          <button
+            type="button"
+            className="sidebar-collapse"
+            onClick={() => setSidebarCollapsed(value => !value)}
+            aria-label={sidebarCollapsed ? "Mostrar menú" : "Ocultar menú"}
+            title={sidebarCollapsed ? "Mostrar menú" : "Ocultar menú"}
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen size={17} strokeWidth={2} />
+            ) : (
+              <PanelLeftClose size={17} strokeWidth={2} />
+            )}
+          </button>
         </div>
         <span className="brand-tagline">Experiencia y Clientes</span>
         <nav className="grouped-sidebar-nav" aria-label="Menú principal">
