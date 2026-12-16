@@ -694,6 +694,7 @@ async function generateReservationPdf(quote: {
   advanceCents: number;
   totalCents: number;
   considerationsText: string;
+  status?: EventQuoteRow["status"];
 }) {
   const { logo, signature, pattern, patternRatio } = await loadQuotePdfAssets();
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
@@ -712,6 +713,14 @@ async function generateReservationPdf(quote: {
   paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
 
   const clientTrim = quote.clientName.trim();
+  const statusLabel =
+    quote.status === "reservado"
+      ? "Confirmado / Reservado"
+      : quote.status === "cancelado"
+        ? "Cancelado"
+        : quote.status === "enviado"
+          ? "Enviado · Por confirmar"
+          : "Por confirmar";
   drawPdfHeroBanner(doc, {
     logo,
     margin,
@@ -721,9 +730,12 @@ async function generateReservationPdf(quote: {
       { text: "Ficha de ", color: forest },
       { text: "reserva.", color: sage },
     ],
-    subtitle: clientTrim
-      ? `Reservado para ${clientTrim} · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`
-      : `Confirmación de reserva · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
+    subtitle:
+      quote.status === "reservado"
+        ? `Reserva confirmada${clientTrim ? ` para ${clientTrim}` : ""} · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`
+        : clientTrim
+          ? `Reservado para ${clientTrim} · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`
+          : `Confirmación de reserva · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
 
   let y = 116;
@@ -742,7 +754,7 @@ async function generateReservationPdf(quote: {
     doc.text(`${label}:`, x, my);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...ink);
-    const lines = doc.splitTextToSize(val || "Por confirmar", maxW);
+    const lines = doc.splitTextToSize(val || "Por definir", maxW);
     doc.text(lines[0] || "—", x + 70, my);
   };
 
@@ -754,7 +766,7 @@ async function generateReservationPdf(quote: {
     margin,
     y,
     "Fecha / Hora",
-    `${quote.eventDate || "Por confirmar"}${quote.eventTime ? ` · ${quote.eventTime}` : ""}`
+    `${quote.eventDate || "Por definir"}${quote.eventTime ? ` · ${quote.eventTime}` : ""}`
   );
   drawMeta(col2X, y, "Invitados", `${quote.chairCount} sillas`);
   y += 20;
@@ -767,16 +779,16 @@ async function generateReservationPdf(quote: {
   const totalPlates = quote.items.reduce((sum, item) => sum + item.units, 0);
   drawMeta(col2X, y, "Platos", `${totalPlates} platos reservados`);
   y += 20;
+  drawMeta(margin, y, "Estado", statusLabel);
   if (quote.modality === "Delivery" || Boolean(quote.address.trim())) {
     drawMeta(
-      margin,
+      col2X,
       y,
       "Dirección",
-      quote.address || "Por confirmar",
-      contentW - 80
+      quote.address || "Por definir"
     );
-    y += 20;
   }
+  y += 20;
 
   doc.setDrawColor(...border);
   doc.setLineWidth(0.7);
@@ -1078,6 +1090,13 @@ export default function QuotesWorkspace({
       setShowBuilder(false);
       setEditingQuoteId(null);
       showTempNotice("✓ Presupuesto actualizado.");
+    },
+    onError: err => {
+      setErrorNotice(
+        err instanceof Error
+          ? `No se pudo actualizar: ${err.message}`
+          : "No se pudo actualizar el presupuesto."
+      );
     },
   });
   const deleteQuoteMut = trpc.quotes.delete.useMutation({
@@ -2027,6 +2046,7 @@ export default function QuotesWorkspace({
                             advanceCents,
                             totalCents,
                             considerationsText,
+                            status,
                           })
                         )
                       }
@@ -2253,6 +2273,7 @@ export default function QuotesWorkspace({
                                   advanceCents: row.advanceCents,
                                   totalCents: row.totalCents,
                                   considerationsText: row.considerationsText,
+                                  status: row.status,
                                 })
                               )
                             }
@@ -2792,6 +2813,7 @@ export default function QuotesWorkspace({
                         advanceCents: newAdvanceCents,
                         totalCents: row.totalCents,
                         considerationsText: row.considerationsText,
+                        status: nextStatus,
                       })
                     );
                   }
