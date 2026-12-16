@@ -104,6 +104,7 @@ const parseItems = (json: string): QuoteLineItem[] => {
 let quoteAssetsPromise: Promise<{
   logo: string | null;
   logoWhite: string | null;
+  signature: string | null;
   pattern: string | null;
   patternRatio: number;
 }> | null = null;
@@ -164,11 +165,13 @@ function loadQuotePdfAssets() {
   quoteAssetsPromise = Promise.all([
     toDataUrl("/manus-storage/logo-coronel.png"),
     toDataUrl("/manus-storage/logo-blanco.png"),
+    toDataUrl("/manus-storage/firma-jorge.png"),
     toDataUrl("/manus-storage/patron-coronel.png").then(preparePattern),
     fontsReady,
-  ]).then(([logo, logoWhite, pat]) => ({
+  ]).then(([logo, logoWhite, signature, pat]) => ({
     logo,
     logoWhite: logoWhite || logo,
+    signature,
     pattern: pat.pattern,
     patternRatio: pat.ratio,
   }));
@@ -292,9 +295,25 @@ function drawPdfAppTitle(
 function drawJorgeSignature(
   doc: jsPDF,
   centerX: number,
-  topY: number
+  topY: number,
+  signature: string | null
 ) {
-  if (typeof document !== "undefined") {
+  if (signature) {
+    try {
+      doc.addImage(
+        signature,
+        "PNG",
+        centerX - 60,
+        topY + 2,
+        120,
+        36,
+        undefined,
+        "FAST"
+      );
+    } catch {
+      // fallback abajo si falla imagen
+    }
+  } else if (typeof document !== "undefined") {
     try {
       const scale = 3;
       const w = 170;
@@ -310,14 +329,6 @@ function drawJorgeSignature(
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("Jorge Cárdenas", w / 2, 18);
-        // Trazo sutil de rúbrica
-        ctx.strokeStyle = "rgba(20, 92, 54, 0.72)";
-        ctx.lineWidth = 1.4;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(w / 2 - 54, 30);
-        ctx.bezierCurveTo(w / 2 - 18, 25, w / 2 + 24, 35, w / 2 + 56, 27);
-        ctx.stroke();
         doc.addImage(
           canvas.toDataURL("image/png"),
           "PNG",
@@ -335,15 +346,15 @@ function drawJorgeSignature(
   }
   doc.setDrawColor(175, 192, 181);
   doc.setLineWidth(0.8);
-  doc.line(centerX - 78, topY + 38, centerX + 78, topY + 38);
+  doc.line(centerX - 78, topY + 40, centerX + 78, topY + 40);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
   doc.setTextColor(26, 36, 30);
-  doc.text("Jorge Cárdenas", centerX, topY + 50, { align: "center" });
+  doc.text("Jorge Cárdenas", centerX, topY + 52, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.2);
   doc.setTextColor(96, 110, 102);
-  doc.text("Gerente General · Restaurante Coronel", centerX, topY + 61, {
+  doc.text("Gerente General · Restaurante Coronel", centerX, topY + 63, {
     align: "center",
   });
 }
@@ -413,7 +424,7 @@ async function generateBudgetPdf(quote: {
   totalCents: number;
   considerationsText?: string;
 }) {
-  const { logo, pattern, patternRatio } = await loadQuotePdfAssets();
+  const { logo, signature, pattern, patternRatio } = await loadQuotePdfAssets();
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -642,7 +653,7 @@ async function generateBudgetPdf(quote: {
     paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
     sigBaseY = 48;
   }
-  drawJorgeSignature(doc, pageW / 2, Math.max(sigBaseY, pageH - 122));
+  drawJorgeSignature(doc, pageW / 2, Math.max(sigBaseY, pageH - 122), signature);
 
   const pages = doc.getNumberOfPages();
   for (let p = 1; p <= pages; p += 1) {
@@ -683,11 +694,11 @@ async function generateReservationPdf(quote: {
   totalCents: number;
   considerationsText: string;
 }) {
-  const { logo, pattern, patternRatio } = await loadQuotePdfAssets();
+  const { logo, signature, pattern, patternRatio } = await loadQuotePdfAssets();
   const doc = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
-  const margin = 44;
+  const margin = 48;
   const contentW = pageW - margin * 2;
   const forest = [20, 92, 54] as const;
   const sage = [46, 134, 82] as const;
@@ -711,27 +722,27 @@ async function generateReservationPdf(quote: {
     subtitle: `¡Gracias por elegirnos, ${quote.clientName || "amigo"}! · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
 
-  let y = 114;
+  let y = 122;
   const ensureSpace = (needed: number) => {
-    if (y + needed <= pageH - 85) return;
+    if (y + needed <= pageH - 88) return;
     doc.addPage();
     paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
-    y = 44;
+    y = 48;
   };
 
   const drawSectionHeader = (title: string) => {
-    ensureSpace(38);
+    ensureSpace(44);
     drawPdfAppTitle(doc, [{ text: title, color: forest }], {
       x: margin,
       y,
-      fontSize: 11.5,
+      fontSize: 11.8,
       weight: 800,
       letterSpacingEm: -0.03,
     });
     doc.setDrawColor(...border);
     doc.setLineWidth(0.6);
-    doc.line(margin, y + 5, pageW - margin, y + 5);
-    y += 20;
+    doc.line(margin, y + 6, pageW - margin, y + 6);
+    y += 24;
   };
 
   const drawCardRow = (
@@ -756,7 +767,7 @@ async function generateReservationPdf(quote: {
       doc.setTextColor(...ink);
       doc.text(v2 || "—", col2 + 84, y);
     }
-    y += 17;
+    y += 19;
   };
 
   // Datos del cliente y evento
@@ -768,7 +779,7 @@ async function generateReservationPdf(quote: {
   if (quote.modality === "Delivery" || Boolean(quote.address.trim())) {
     drawCardRow("Dirección", quote.address || "Por confirmar");
   }
-  y += 10;
+  y += 16;
 
   // Platos y servicios
   drawSectionHeader("Lo que vas a disfrutar");
@@ -777,7 +788,7 @@ async function generateReservationPdf(quote: {
   doc.setFontSize(9);
   doc.setTextColor(...muted);
   doc.text(`Total reservado: ${totalPlates} platos`, margin, y);
-  y += 12;
+  y += 14;
 
   const enjoyRows: string[][] = quote.items.map(item => [
     item.name,
@@ -796,12 +807,12 @@ async function generateReservationPdf(quote: {
       head: [["Plato / Concepto", "Cant.", "Subtotal"]],
       body: enjoyRows,
       startY: y,
-      margin: { left: margin, right: margin, bottom: 90 },
+      margin: { left: margin, right: margin, bottom: 96 },
       theme: "plain",
       styles: {
         font: "helvetica",
         fontSize: 9,
-        cellPadding: { top: 6, right: 8, bottom: 6, left: 8 },
+        cellPadding: { top: 8, right: 8, bottom: 8, left: 8 },
         textColor: [...ink],
         lineColor: [230, 236, 232],
         lineWidth: { bottom: 0.4 },
@@ -821,7 +832,7 @@ async function generateReservationPdf(quote: {
     });
     y =
       ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
-        ?.finalY ?? y + 60) + 14;
+        ?.finalY ?? y + 60) + 18;
   }
 
   if (quote.courtesyText.trim()) {
@@ -829,25 +840,25 @@ async function generateReservationPdf(quote: {
       quote.courtesyText.trim(),
       contentW - 24
     );
-    const cHeight = wrappedC.length * 12 + 22;
-    ensureSpace(cHeight + 12);
+    const cHeight = wrappedC.length * 13 + 24;
+    ensureSpace(cHeight + 16);
     doc.setFillColor(252, 248, 238);
     doc.setDrawColor(232, 218, 186);
     doc.roundedRect(margin, y, contentW, cHeight, 6, 6, "FD");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
     doc.setTextColor(...gold);
-    doc.text("Cortesía de la casa:", margin + 12, y + 14);
+    doc.text("Cortesía de la casa:", margin + 12, y + 15);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(...ink);
-    doc.text(wrappedC, margin + 12, y + 28);
-    y += cHeight + 16;
+    doc.text(wrappedC, margin + 12, y + 30);
+    y += cHeight + 20;
   }
 
   // Resumen de pagos
   drawSectionHeader("Resumen de pagos");
-  ensureSpace(48);
+  ensureSpace(54);
   const remaining = Math.max(0, quote.totalCents - quote.advanceCents);
   const colW = contentW / 3;
   const paymentItems = [
@@ -863,13 +874,13 @@ async function generateReservationPdf(quote: {
     doc.text(item.label, px, y);
     drawPdfAppTitle(doc, [{ text: item.value, color: item.color }], {
       x: px,
-      y: y + 19,
+      y: y + 20,
       fontSize: 13.5,
       weight: 800,
       letterSpacingEm: -0.03,
     });
   });
-  y += 38;
+  y += 46;
 
   // Condiciones
   drawSectionHeader("Ten en cuenta");
@@ -882,13 +893,13 @@ async function generateReservationPdf(quote: {
   doc.setTextColor(...muted);
   bullets.forEach(line => {
     const wrapped = doc.splitTextToSize(`• ${line}`, contentW);
-    ensureSpace(wrapped.length * 12 + 6);
+    ensureSpace(wrapped.length * 13 + 8);
     doc.text(wrapped, margin, y);
-    y += wrapped.length * 12 + 3;
+    y += wrapped.length * 13 + 4;
   });
 
-  ensureSpace(98);
-  const footY = Math.max(y + 12, pageH - 126);
+  ensureSpace(106);
+  const footY = Math.max(y + 18, pageH - 128);
   doc.setFont("helvetica", "italic");
   doc.setFontSize(8.8);
   doc.setTextColor(...sage);
@@ -898,7 +909,7 @@ async function generateReservationPdf(quote: {
     footY,
     { align: "center" }
   );
-  drawJorgeSignature(doc, pageW / 2, footY + 10);
+  drawJorgeSignature(doc, pageW / 2, footY + 10, signature);
   doc.text(
     "jorgecardenas5576@gmail.com  ·  +51 902 670 076  ·  Comas, Lima, Perú.",
     pageW / 2,
