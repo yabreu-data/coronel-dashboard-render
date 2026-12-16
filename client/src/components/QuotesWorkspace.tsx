@@ -918,8 +918,8 @@ async function generateReservationPdf(quote: {
     });
   }
 
-  ensureSpace(110);
-  const footY = y + 20;
+  ensureSpace(124);
+  const footY = Math.max(y + 42, pageH - 134);
   doc.setFont("helvetica", "italic");
   doc.setFontSize(8.8);
   doc.setTextColor(...sage);
