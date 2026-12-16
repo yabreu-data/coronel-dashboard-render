@@ -379,7 +379,7 @@ async function generateBudgetPdf(quote: {
   const slug = (quote.clientName || "cliente")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-");
-  doc.save(`presupuesto-coronel-${slug}.pdf`);
+  return { doc, filename: `presupuesto-coronel-${slug}.pdf` };
 }
 
 async function generateReservationPdf(quote: {
@@ -656,7 +656,7 @@ async function generateReservationPdf(quote: {
   const slug = (quote.clientName || "cliente")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-");
-  doc.save(`ficha-reserva-coronel-${slug}.pdf`);
+  return { doc, filename: `ficha-reserva-coronel-${slug}.pdf` };
 }
 
 export default function QuotesWorkspace({
@@ -687,6 +687,12 @@ export default function QuotesWorkspace({
     clientName: string;
     phone: string;
     message: string;
+  } | null>(null);
+  const [pdfPreview, setPdfPreview] = useState<{
+    title: string;
+    filename: string;
+    blobUrl: string;
+    doc: jsPDF;
   } | null>(null);
 
   // Builder state
@@ -733,11 +739,22 @@ export default function QuotesWorkspace({
     window.setTimeout(() => setNotice(""), 4000);
   };
 
-  const runSafePdf = async (fn: () => Promise<void>) => {
+  const closePdfPreview = () => {
+    if (pdfPreview?.blobUrl) URL.revokeObjectURL(pdfPreview.blobUrl);
+    setPdfPreview(null);
+  };
+
+  const runSafePdf = async (
+    title: string,
+    fn: () => Promise<{ doc: jsPDF; filename: string }>
+  ) => {
     try {
       setErrorNotice("");
-      await fn();
-      showTempNotice("✓ PDF descargado.");
+      const { doc, filename } = await fn();
+      const blob = doc.output("blob");
+      const blobUrl = URL.createObjectURL(blob);
+      if (pdfPreview?.blobUrl) URL.revokeObjectURL(pdfPreview.blobUrl);
+      setPdfPreview({ title, filename, blobUrl, doc });
     } catch (err) {
       setErrorNotice(
         err instanceof Error
@@ -879,41 +896,62 @@ export default function QuotesWorkspace({
     setShowBuilder(true);
   };
 
+  const syncItemsWithVolume = (
+    nextItems: QuoteLineItem[],
+    nextChairs: number
+  ): QuoteLineItem[] => {
+    const nextTotalPlates = nextItems.reduce((sum, item) => sum + item.units, 0);
+    const effectiveVolume = Math.max(nextChairs, nextTotalPlates);
+    return nextItems.map(line => {
+      const match = catalog.find(
+        c => normalizeText(c.name) === normalizeText(line.name)
+      );
+      if (!match || match.specialPriceCents === null) return line;
+      const isCatalogPrice =
+        line.unitPriceCents === match.unitPriceCents ||
+        line.unitPriceCents === match.specialPriceCents;
+      if (!isCatalogPrice) return line;
+      const useSpecial = effectiveVolume >= match.minVolumeForSpecial;
+      return {
+        ...line,
+        unitPriceCents: useSpecial
+          ? match.specialPriceCents
+          : match.unitPriceCents,
+      };
+    });
+  };
+
   const addCatalogItemToBuilder = (cat: QuoteCatalogItem) => {
     if (cat.category === "local") {
       setIncludeRental(true);
       setRentalSoles(centsToInput(cat.unitPriceCents));
       return;
     }
-    const useSpecial =
-      cat.specialPriceCents !== null &&
-      Math.max(chairCount, totalPlates) >= cat.minVolumeForSpecial;
-    const price = useSpecial
-      ? (cat.specialPriceCents as number)
-      : cat.unitPriceCents;
-    setItems(current => [
-      ...current,
-      { name: cat.name, units: 10, unitPriceCents: price },
-    ]);
+    const nextRaw = [
+      ...items,
+      { name: cat.name, units: 10, unitPriceCents: cat.unitPriceCents },
+    ];
+    setItems(syncItemsWithVolume(nextRaw, chairCount));
   };
 
   const applyVolumePricesToExisting = () => {
-    setItems(current =>
-      current.map(line => {
+    setItems(current => {
+      const nextTotalPlates = current.reduce((sum, item) => sum + item.units, 0);
+      const effectiveVolume = Math.max(chairCount, nextTotalPlates);
+      return current.map(line => {
         const match = catalog.find(
           c => normalizeText(c.name) === normalizeText(line.name)
         );
         if (!match || match.specialPriceCents === null) return line;
-        const useSpecial =
-          Math.max(chairCount, totalPlates) >= match.minVolumeForSpecial;
+        const useSpecial = effectiveVolume >= match.minVolumeForSpecial;
         return {
           ...line,
           unitPriceCents: useSpecial
             ? match.specialPriceCents
             : match.unitPriceCents,
         };
-      })
-    );
+      });
+    });
     showTempNotice("✓ Precios actualizados según el tarifario.");
   };
 
@@ -1203,11 +1241,16 @@ export default function QuotesWorkspace({
                           type="number"
                           min={1}
                           value={chairCount}
-                          onChange={event =>
-                            setChairCount(
-                              Math.max(1, Number(event.target.value) || 1)
-                            )
-                          }
+                          onChange={event => {
+                            const nextChairs = Math.max(
+                              1,
+                              Number(event.target.value) || 1
+                            );
+                            setChairCount(nextChairs);
+                            setItems(current =>
+                              syncItemsWithVolume(current, nextChairs)
+                            );
+                          }}
                         />
                       </label>
                       <label>
@@ -1256,17 +1299,28 @@ export default function QuotesWorkspace({
                     <div className="quotes-catalog-quick">
                       {catalog
                         .filter(c => c.active)
-                        .map(cat => (
-                          <button
-                            type="button"
-                            key={cat.id}
-                            className="promo-btn-sec"
-                            onClick={() => addCatalogItemToBuilder(cat)}
-                          >
-                            <Plus size={13} /> {cat.name} (
-                            {formatSoles(cat.unitPriceCents)})
-                          </button>
-                        ))}
+                        .map(cat => {
+                          const appliesVol =
+                            cat.category !== "local" &&
+                            cat.specialPriceCents !== null &&
+                            Math.max(chairCount, totalPlates) >=
+                              cat.minVolumeForSpecial;
+                          const shownPrice = appliesVol
+                            ? (cat.specialPriceCents as number)
+                            : cat.unitPriceCents;
+                          return (
+                            <button
+                              type="button"
+                              key={cat.id}
+                              className="promo-btn-sec"
+                              onClick={() => addCatalogItemToBuilder(cat)}
+                            >
+                              <Plus size={13} /> {cat.name} (
+                              {formatSoles(shownPrice)}
+                              {appliesVol ? " · vol." : ""})
+                            </button>
+                          );
+                        })}
                     </div>
 
                     {items.length > 0 && (
@@ -1299,21 +1353,22 @@ export default function QuotesWorkspace({
                             type="number"
                             min={1}
                             value={item.units}
-                            onChange={event =>
+                            onChange={event => {
+                              const nextUnits = Math.max(
+                                0,
+                                Number(event.target.value) || 0
+                              );
                               setItems(current =>
-                                current.map((row, i) =>
-                                  i === idx
-                                    ? {
-                                        ...row,
-                                        units: Math.max(
-                                          0,
-                                          Number(event.target.value) || 0
-                                        ),
-                                      }
-                                    : row
+                                syncItemsWithVolume(
+                                  current.map((row, i) =>
+                                    i === idx
+                                      ? { ...row, units: nextUnits }
+                                      : row
+                                  ),
+                                  chairCount
                                 )
-                              )
-                            }
+                              );
+                            }}
                             aria-label="Unidades"
                           />
                           <input
@@ -1537,7 +1592,7 @@ export default function QuotesWorkspace({
                       type="button"
                       className="promo-btn-sec"
                       onClick={() =>
-                        void runSafePdf(() =>
+                        void runSafePdf("Vista previa · Presupuesto", () =>
                           generateBudgetPdf({
                             clientName,
                             phone,
@@ -1563,7 +1618,7 @@ export default function QuotesWorkspace({
                       type="button"
                       className="promo-btn-sec"
                       onClick={() =>
-                        void runSafePdf(() =>
+                        void runSafePdf("Vista previa · Ficha de reserva", () =>
                           generateReservationPdf({
                             clientName,
                             phone,
@@ -1710,7 +1765,7 @@ export default function QuotesWorkspace({
                             type="button"
                             className="promo-btn-sec"
                             onClick={() =>
-                              void runSafePdf(() =>
+                              void runSafePdf("Vista previa · Presupuesto", () =>
                                 generateBudgetPdf({
                                   clientName: row.clientName,
                                   phone: row.phone,
@@ -1736,7 +1791,7 @@ export default function QuotesWorkspace({
                             type="button"
                             className="promo-btn-sec"
                             onClick={() =>
-                              void runSafePdf(() =>
+                              void runSafePdf("Vista previa · Ficha de reserva", () =>
                                 generateReservationPdf({
                                   clientName: row.clientName,
                                   phone: row.phone,
@@ -2104,6 +2159,63 @@ export default function QuotesWorkspace({
           </div>
         </section>
       )}
+
+      {pdfPreview &&
+        createPortal(
+          <div className="bw-modal-backdrop" onClick={closePdfPreview}>
+            <div
+              className="bw-modal quotes-pdf-preview-modal"
+              onClick={event => event.stopPropagation()}
+            >
+              <div className="bw-modal-head">
+                <div>
+                  <p className="eyebrow">VISTA PREVIA DEL DOCUMENTO</p>
+                  <h3>{pdfPreview.title}</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={closePdfPreview}
+                  aria-label="Cerrar vista previa"
+                >
+                  ×
+                </button>
+              </div>
+              <iframe
+                className="quotes-pdf-frame"
+                src={pdfPreview.blobUrl}
+                title={pdfPreview.title}
+              />
+              <div className="promo-edit-actions" style={{ marginTop: 12 }}>
+                <button
+                  type="button"
+                  className="promo-btn-save"
+                  onClick={() => {
+                    pdfPreview.doc.save(pdfPreview.filename);
+                    showTempNotice("✓ PDF descargado.");
+                  }}
+                >
+                  <FileText size={14} /> Descargar PDF
+                </button>
+                <a
+                  className="promo-btn-sec"
+                  href={pdfPreview.blobUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Abrir en pestaña nueva
+                </a>
+                <button
+                  type="button"
+                  className="promo-btn-sec"
+                  onClick={closePdfPreview}
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {whatsappModalQuote &&
         createPortal(

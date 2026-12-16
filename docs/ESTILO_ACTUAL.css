@@ -18862,3 +18862,19 @@ html body .quotes-review-actions button {
     display: none;
   }
 }
+
+html body .bw-modal.quotes-pdf-preview-modal {
+  width: min(860px, 96vw) !important;
+  max-height: 92vh !important;
+}
+html body .quotes-pdf-frame {
+  width: 100%;
+  height: 62vh;
+  min-height: 360px;
+  border: 1px solid var(--v1-linea);
+  border-radius: 12px;
+  background: #f6f8f6;
+}
+html body .quotes-pdf-preview-modal a.promo-btn-sec {
+  text-decoration: none !important;
+}
