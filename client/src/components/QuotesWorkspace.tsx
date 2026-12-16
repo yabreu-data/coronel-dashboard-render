@@ -145,7 +145,7 @@ function loadQuotePdfAssets() {
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       if (!ctx) return { pattern: dataUrl, ratio: h / w };
-      ctx.globalAlpha = 0.085;
+      ctx.globalAlpha = 0.15;
       ctx.drawImage(img, 0, 0, w, h);
       return { pattern: canvas.toDataURL("image/png"), ratio: h / w };
     } catch {
@@ -181,14 +181,14 @@ function paintPdfPattern(
   patternRatio: number,
   pageW: number,
   pageH: number,
-  startY = 128
+  startY = 20
 ) {
   if (!pattern) return;
   try {
-    const tileW = 400;
-    const tileH = Math.max(180, Math.round(tileW * (patternRatio || 0.52)));
+    const tileW = 360;
+    const tileH = Math.max(160, Math.round(tileW * (patternRatio || 0.52)));
     for (let x = -10; x < pageW; x += tileW) {
-      for (let y = startY; y < pageH - 42; y += tileH) {
+      for (let y = startY; y < pageH - 36; y += tileH) {
         doc.addImage(pattern, "PNG", x, y, tileW, tileH, undefined, "FAST");
       }
     }
@@ -360,55 +360,41 @@ function drawPdfHeroBanner(
   }
 ) {
   const { logo, margin, pageW, kicker, titleSegments, subtitle } = opts;
-  const contentW = pageW - margin * 2;
-  const heroY = 26;
-  const heroH = 90;
 
-  // Encabezado claro, fresco y luminoso estilo Coronel
-  doc.setFillColor(245, 250, 246);
-  doc.setDrawColor(212, 228, 217);
-  doc.setLineWidth(1);
-  doc.roundedRect(margin, heroY, contentW, heroH, 12, 12, "FD");
+  // Línea sutil superior de marca
   doc.setFillColor(20, 92, 54);
-  doc.roundedRect(margin, heroY, 4.5, heroH, 2, 2, "F");
-  doc.setFillColor(194, 134, 38);
-  doc.rect(margin + 14, heroY + heroH - 2, contentW - 28, 1.2, "F");
+  doc.rect(0, 0, pageW, 3, "F");
 
   if (logo) {
     try {
-      doc.addImage(
-        logo,
-        "PNG",
-        margin + 18,
-        heroY + 21,
-        82,
-        46,
-        undefined,
-        "FAST"
-      );
+      doc.addImage(logo, "PNG", margin, 26, 88, 50, undefined, "FAST");
     } catch {
       // ignora logo
     }
   }
 
-  const textX = margin + 116;
-  doc.setTextColor(174, 114, 24);
+  doc.setTextColor(138, 150, 142);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.4);
-  doc.text(kicker, textX, heroY + 28);
+  doc.setFontSize(7.5);
+  doc.text(kicker, pageW - margin, 32, { align: "right" });
 
   drawPdfAppTitle(doc, titleSegments, {
-    x: textX,
-    y: heroY + 53,
-    fontSize: 19,
+    x: pageW - margin,
+    y: 55,
+    fontSize: 20,
+    align: "right",
     weight: 800,
     letterSpacingEm: -0.04,
   });
 
-  doc.setTextColor(84, 102, 92);
+  doc.setTextColor(88, 102, 94);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.8);
-  doc.text(subtitle, textX, heroY + 72);
+  doc.text(subtitle, pageW - margin, 72, { align: "right" });
+
+  doc.setDrawColor(218, 228, 221);
+  doc.setLineWidth(0.8);
+  doc.line(margin, 90, pageW - margin, 90);
 }
 
 async function generateBudgetPdf(quote: {
@@ -440,7 +426,7 @@ async function generateBudgetPdf(quote: {
   const muted = [96, 110, 102] as const;
   const border = [220, 230, 223] as const;
 
-  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 126);
+  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
 
   drawPdfHeroBanner(doc, {
     logo,
@@ -448,20 +434,14 @@ async function generateBudgetPdf(quote: {
     pageW,
     kicker: "RESTAURANTE CORONEL · COMAS, LIMA",
     titleSegments: [
-      { text: "Tu presupuesto ", color: forest },
-      { text: "en Coronel.", color: sage },
+      { text: "Presupuesto ", color: forest },
+      { text: "para evento.", color: sage },
     ],
-    subtitle: `Propuesta preparada especialmente para ti · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
+    subtitle: `Preparado para ${quote.clientName || "ti"} · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
 
-  // Tarjeta resumen del evento
-  doc.setDrawColor(...border);
-  doc.setLineWidth(1);
-  doc.roundedRect(margin, 134, contentW, 74, 10, 10, "D");
-  doc.setFillColor(...forest);
-  doc.roundedRect(margin, 134, 4, 74, 2, 2, "F");
-
-  const col2X = margin + contentW / 2 + 8;
+  // Datos del evento sobre papel limpio (sin cajas pesadas)
+  const col2X = margin + contentW / 2 + 12;
   const drawMeta = (x: number, y: number, label: string, val: string) => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
@@ -470,30 +450,33 @@ async function generateBudgetPdf(quote: {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9.5);
     doc.setTextColor(...ink);
-    doc.text(val || "Por confirmar", x + 64, y);
+    doc.text(val || "Por confirmar", x + 66, y);
   };
-  drawMeta(margin + 18, 156, "Cliente", quote.clientName || "Por definir");
-  drawMeta(col2X, 156, "Teléfono", quote.phone || "—");
+  drawMeta(margin, 114, "Cliente", quote.clientName || "Por definir");
+  drawMeta(col2X, 114, "Teléfono", quote.phone || "—");
   drawMeta(
-    margin + 18,
-    175,
+    margin,
+    133,
     "Fecha / Hora",
     `${quote.eventDate || "Por confirmar"}${quote.eventTime ? ` · ${quote.eventTime}` : ""}`
   );
   drawMeta(
     col2X,
-    175,
+    133,
     "Personas",
-    `${quote.chairCount} sillas / invitados`
+    `${quote.chairCount} invitados`
   );
   drawMeta(
-    margin + 18,
-    194,
+    margin,
+    152,
     "Modalidad",
     `${quote.modality || "En local"}${quote.zone ? ` · ${quote.zone}` : ""}`
   );
   const totalPlates = quote.items.reduce((sum, i) => sum + i.units, 0);
-  drawMeta(col2X, 194, "Platos", `${totalPlates} platos reservados`);
+  drawMeta(col2X, 152, "Platos", `${totalPlates} platos reservados`);
+  doc.setDrawColor(...border);
+  doc.setLineWidth(0.7);
+  doc.line(margin, 168, pageW - margin, 168);
 
   const tableRows: string[][] = quote.items.map(item => [
     item.name,
@@ -509,61 +492,68 @@ async function generateBudgetPdf(quote: {
       formatSoles(quote.localRentalCents),
     ]);
   }
-  if (quote.courtesyText.trim()) {
-    tableRows.push([
-      `Cortesía: ${quote.courtesyText.trim()}`,
-      "Cortesía",
-      "S/ 0.00",
-      "Incluida",
-    ]);
-  }
 
   autoTable(doc, {
-    head: [["Concepto", "Unidades", "Precio Unit.", "Subtotal"]],
+    head: [["Concepto", "Cant.", "Precio Unit.", "Subtotal"]],
     body: tableRows,
-    startY: 224,
+    startY: 184,
     margin: { left: margin, right: margin, bottom: 92 },
     theme: "plain",
     styles: {
       font: "helvetica",
-      fontSize: 9,
-      cellPadding: { top: 9, right: 10, bottom: 9, left: 10 },
+      fontSize: 9.2,
+      cellPadding: { top: 8, right: 8, bottom: 8, left: 8 },
       textColor: [...ink],
-    },
-    alternateRowStyles: {
-      fillColor: [248, 251, 249],
+      lineColor: [230, 236, 232],
+      lineWidth: { bottom: 0.4 },
     },
     headStyles: {
-      fillColor: [20, 92, 54],
-      textColor: [255, 255, 255],
+      fillColor: [238, 245, 240],
+      textColor: [20, 92, 54],
       fontStyle: "bold",
-      fontSize: 9,
+      fontSize: 8.8,
+      lineWidth: { bottom: 0.8 },
+      lineColor: [206, 224, 212],
     },
     columnStyles: {
-      1: { halign: "center", cellWidth: 74 },
+      1: { halign: "center", cellWidth: 64 },
       2: { halign: "right", cellWidth: 78 },
       3: { halign: "right", cellWidth: 82, fontStyle: "bold" },
-    },
-    didParseCell: data => {
-      if (
-        data.section === "body" &&
-        typeof data.row.raw === "object" &&
-        Array.isArray(data.row.raw) &&
-        String(data.row.raw[1]) === "Cortesía"
-      ) {
-        data.cell.styles.fillColor = [253, 248, 236];
-        data.cell.styles.textColor = [120, 78, 18];
-        data.cell.styles.fontStyle = "bold";
-      }
     },
   });
 
   let finalY =
     ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
-      ?.finalY ?? 350) + 18;
-  if (finalY > pageH - 175) {
+      ?.finalY ?? 320) + 16;
+
+  if (quote.courtesyText.trim()) {
+    const wrappedC = doc.splitTextToSize(
+      quote.courtesyText.trim(),
+      contentW - 24
+    );
+    const cHeight = wrappedC.length * 12 + 22;
+    if (finalY + cHeight > pageH - 160) {
+      doc.addPage();
+      paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
+      finalY = 48;
+    }
+    doc.setFillColor(252, 248, 238);
+    doc.setDrawColor(232, 218, 186);
+    doc.roundedRect(margin, finalY, contentW, cHeight, 6, 6, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...gold);
+    doc.text("Cortesía de la casa:", margin + 12, finalY + 14);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(...ink);
+    doc.text(wrappedC, margin + 12, finalY + 28);
+    finalY += cHeight + 16;
+  }
+
+  if (finalY > pageH - 185) {
     doc.addPage();
-    paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 40);
+    paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
     finalY = 48;
   }
 
@@ -571,34 +561,47 @@ async function generateBudgetPdf(quote: {
   const perPerson =
     quote.chairCount > 0 ? Math.round(quote.totalCents / quote.chairCount) : 0;
 
-  doc.setFillColor(238, 246, 241);
-  doc.setDrawColor(196, 222, 206);
-  doc.roundedRect(margin, finalY, contentW, 68, 10, 10, "FD");
-  doc.setFillColor(...forest);
-  doc.roundedRect(margin, finalY, 4.5, 68, 2, 2, "F");
-  drawPdfAppTitle(doc, [{ text: `TOTAL: ${formatSoles(quote.totalCents)}`, color: forest }], {
-    x: margin + 18,
-    y: finalY + 29,
-    fontSize: 16,
+  // Bloque limpio de resumen de inversión
+  doc.setDrawColor(...border);
+  doc.setLineWidth(0.8);
+  doc.line(margin, finalY, pageW - margin, finalY);
+  const sumY = finalY + 22;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...muted);
+  doc.text("Adelanto para reservar:", margin, sumY);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...ink);
+  doc.text(formatSoles(quote.advanceCents), margin + 118, sumY);
+
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...muted);
+  doc.text("Saldo el día del evento:", margin, sumY + 17);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...ink);
+  doc.text(formatSoles(remaining), margin + 118, sumY + 17);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...muted);
+  doc.text("TOTAL", pageW - margin, sumY - 2, { align: "right" });
+  drawPdfAppTitle(doc, [{ text: formatSoles(quote.totalCents), color: forest }], {
+    x: pageW - margin,
+    y: sumY + 17,
+    fontSize: 17,
+    align: "right",
     weight: 800,
     letterSpacingEm: -0.03,
   });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9.2);
-  doc.setTextColor(...ink);
-  doc.text(
-    `Adelanto para reservar: ${formatSoles(quote.advanceCents)}   ·   Saldo el día del evento: ${formatSoles(remaining)}`,
-    margin + 18,
-    finalY + 48
-  );
   if (perPerson > 0) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9.5);
-    doc.setTextColor(...gold);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...sage);
     doc.text(
-      `~${formatSoles(perPerson)} por persona`,
-      pageW - margin - 16,
-      finalY + 26,
+      `Aprox. ${formatSoles(perPerson)} por persona`,
+      pageW - margin,
+      sumY + 31,
       { align: "right" }
     );
   }
@@ -607,14 +610,14 @@ async function generateBudgetPdf(quote: {
     .split("\n")
     .map(l => l.trim())
     .filter(Boolean);
-  let sigBaseY = finalY + 86;
+  let sigBaseY = sumY + 56;
   if (consText.length) {
-    let cy = finalY + 86;
+    let cy = sumY + 54;
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(9.2);
+    doc.setFontSize(9);
     doc.setTextColor(...forest);
     doc.text("Ten en cuenta:", margin, cy);
-    cy += 15;
+    cy += 14;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.6);
     doc.setTextColor(...muted);
@@ -625,18 +628,18 @@ async function generateBudgetPdf(quote: {
     });
     doc.setFont("helvetica", "italic");
     doc.setFontSize(8.6);
-    doc.setTextColor(...forest);
+    doc.setTextColor(...sage);
     doc.text(
-      "Cualquier ajuste en platos, horarios o cortesías lo coordinamos contigo con mucho gusto.",
+      "Cualquier ajuste en platos, horarios o cortesías lo coordinamos contigo con gusto.",
       margin,
-      cy + 6
+      cy + 4
     );
-    sigBaseY = cy + 26;
+    sigBaseY = cy + 24;
   }
 
   if (sigBaseY > pageH - 115) {
     doc.addPage();
-    paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 40);
+    paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
     sigBaseY = 48;
   }
   drawJorgeSignature(doc, pageW / 2, Math.max(sigBaseY, pageH - 122));
@@ -694,7 +697,7 @@ async function generateReservationPdf(quote: {
   const muted = [96, 110, 102] as const;
   const border = [220, 230, 223] as const;
 
-  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 126);
+  paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
 
   drawPdfHeroBanner(doc, {
     logo,
@@ -705,29 +708,30 @@ async function generateReservationPdf(quote: {
       { text: "Ficha de ", color: forest },
       { text: "reserva.", color: sage },
     ],
-    subtitle: `¡Gracias por elegirnos! Será un gusto recibirte · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
+    subtitle: `¡Gracias por elegirnos, ${quote.clientName || "amigo"}! · Estancia: ${quote.stayDuration || "3 a 3.5 horas"}`,
   });
 
-  let y = 140;
+  let y = 114;
   const ensureSpace = (needed: number) => {
     if (y + needed <= pageH - 85) return;
     doc.addPage();
-    paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 40);
+    paintPdfPattern(doc, pattern, patternRatio, pageW, pageH, 20);
     y = 44;
   };
 
   const drawSectionHeader = (title: string) => {
-    ensureSpace(44);
+    ensureSpace(38);
     drawPdfAppTitle(doc, [{ text: title, color: forest }], {
       x: margin,
       y,
-      fontSize: 12.5,
+      fontSize: 11.5,
       weight: 800,
       letterSpacingEm: -0.03,
     });
     doc.setDrawColor(...border);
-    doc.line(margin, y + 6, pageW - margin, y + 6);
-    y += 22;
+    doc.setLineWidth(0.6);
+    doc.line(margin, y + 5, pageW - margin, y + 5);
+    y += 20;
   };
 
   const drawCardRow = (
@@ -736,59 +740,44 @@ async function generateReservationPdf(quote: {
     l2?: string,
     v2?: string
   ) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.8);
     doc.setTextColor(...muted);
-    doc.text(`${l1}:`, margin + 12, y);
+    doc.text(`${l1}:`, margin, y);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(...ink);
-    doc.text(v1 || "—", margin + 88, y);
+    doc.text(v1 || "—", margin + 76, y);
     if (l2) {
-      const col2 = margin + contentW / 2 + 8;
-      doc.setFont("helvetica", "bold");
+      const col2 = margin + contentW / 2 + 12;
+      doc.setFont("helvetica", "normal");
       doc.setTextColor(...muted);
       doc.text(`${l2}:`, col2, y);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(...ink);
-      doc.text(v2 || "—", col2 + 86, y);
+      doc.text(v2 || "—", col2 + 84, y);
     }
-    y += 18;
+    y += 17;
   };
 
-  // 1. Tus datos
-  drawSectionHeader("1. Tus datos");
-  doc.setDrawColor(...border);
-  doc.roundedRect(margin, y - 10, contentW, 48, 10, 10, "D");
-  doc.setFillColor(...forest);
-  doc.roundedRect(margin, y - 10, 3.5, 48, 2, 2, "F");
-  y += 7;
-  drawCardRow("Nombre", quote.clientName);
-  drawCardRow("Teléfono", quote.phone, "Fecha reservada", quote.eventDate);
-  y += 14;
-
-  // 2. Detalles de tu reserva
-  drawSectionHeader("2. Detalles de tu reserva");
-  const hasAddress = quote.modality === "Delivery" || Boolean(quote.address.trim());
-  doc.setDrawColor(...border);
-  doc.roundedRect(margin, y - 10, contentW, hasAddress ? 66 : 48, 10, 10, "D");
-  doc.setFillColor(...forest);
-  doc.roundedRect(margin, y - 10, 3.5, hasAddress ? 66 : 48, 2, 2, "F");
-  y += 7;
-  drawCardRow("Hora", quote.eventTime || "Por confirmar", "Modalidad", quote.modality);
-  drawCardRow("Zona", quote.zone || "Salón principal", "Sillas", `${quote.chairCount} sillas`);
-  if (hasAddress) {
+  // Datos del cliente y evento
+  drawSectionHeader("Datos de tu reserva");
+  drawCardRow("Nombre", quote.clientName, "Teléfono", quote.phone);
+  drawCardRow("Fecha", quote.eventDate, "Hora", quote.eventTime || "Por confirmar");
+  drawCardRow("Modalidad", quote.modality, "Zona", quote.zone || "Salón principal");
+  drawCardRow("Invitados", `${quote.chairCount} sillas`, "Estancia", quote.stayDuration || "3 a 3.5 horas");
+  if (quote.modality === "Delivery" || Boolean(quote.address.trim())) {
     drawCardRow("Dirección", quote.address || "Por confirmar");
   }
-  y += 14;
+  y += 10;
 
-  // 3. Lo que vas a disfrutar
-  drawSectionHeader("3. Lo que vas a disfrutar");
+  // Platos y servicios
+  drawSectionHeader("Lo que vas a disfrutar");
   const totalPlates = quote.items.reduce((sum, item) => sum + item.units, 0);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9.5);
-  doc.setTextColor(...ink);
-  doc.text(`Cantidad total de platos reservados: ${totalPlates} platos`, margin, y);
-  y += 14;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...muted);
+  doc.text(`Total reservado: ${totalPlates} platos`, margin, y);
+  y += 12;
 
   const enjoyRows: string[][] = quote.items.map(item => [
     item.name,
@@ -811,17 +800,19 @@ async function generateReservationPdf(quote: {
       theme: "plain",
       styles: {
         font: "helvetica",
-        fontSize: 8.8,
+        fontSize: 9,
         cellPadding: { top: 6, right: 8, bottom: 6, left: 8 },
         textColor: [...ink],
-      },
-      alternateRowStyles: {
-        fillColor: [249, 252, 249],
+        lineColor: [230, 236, 232],
+        lineWidth: { bottom: 0.4 },
       },
       headStyles: {
-        fillColor: [234, 244, 237],
+        fillColor: [238, 245, 240],
         textColor: [...forest],
         fontStyle: "bold",
+        fontSize: 8.8,
+        lineWidth: { bottom: 0.8 },
+        lineColor: [206, 224, 212],
       },
       columnStyles: {
         1: { halign: "center", cellWidth: 54 },
@@ -830,81 +821,77 @@ async function generateReservationPdf(quote: {
     });
     y =
       ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
-        ?.finalY ?? y + 60) + 12;
+        ?.finalY ?? y + 60) + 14;
   }
 
   if (quote.courtesyText.trim()) {
     const wrappedC = doc.splitTextToSize(
       quote.courtesyText.trim(),
-      contentW - 28
+      contentW - 24
     );
-    const cHeight = wrappedC.length * 13 + 26;
+    const cHeight = wrappedC.length * 12 + 22;
     ensureSpace(cHeight + 12);
-    doc.setFillColor(253, 249, 238);
-    doc.setDrawColor(232, 212, 174);
-    doc.roundedRect(margin, y, contentW, cHeight, 10, 10, "FD");
-    doc.setFillColor(...gold);
-    doc.roundedRect(margin, y, 4, cHeight, 2, 2, "F");
+    doc.setFillColor(252, 248, 238);
+    doc.setDrawColor(232, 218, 186);
+    doc.roundedRect(margin, y, contentW, cHeight, 6, 6, "FD");
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.2);
+    doc.setFontSize(8.5);
     doc.setTextColor(...gold);
-    doc.text("UN DETALLE ESPECIAL DE NUESTRA CASA PARA TI:", margin + 16, y + 15);
+    doc.text("Cortesía de la casa:", margin + 12, y + 14);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9.2);
+    doc.setFontSize(9);
     doc.setTextColor(...ink);
-    doc.text(wrappedC, margin + 14, y + 30);
+    doc.text(wrappedC, margin + 12, y + 28);
     y += cHeight + 16;
   }
 
-  // 4. Pagos
-  drawSectionHeader("4. Resumen de pagos");
-  ensureSpace(62);
+  // Resumen de pagos
+  drawSectionHeader("Resumen de pagos");
+  ensureSpace(48);
   const remaining = Math.max(0, quote.totalCents - quote.advanceCents);
-  const boxW = (contentW - 16) / 3;
-  const paymentBoxes = [
-    { label: "TOTAL RESERVA", value: formatSoles(quote.totalCents), color: forest },
-    { label: "ADELANTO A CUENTA", value: formatSoles(quote.advanceCents), color: forest },
-    { label: "SALDO RESTANTE", value: formatSoles(remaining), color: coral },
+  const colW = contentW / 3;
+  const paymentItems = [
+    { label: "Total reserva", value: formatSoles(quote.totalCents), color: forest },
+    { label: "Adelanto a cuenta", value: formatSoles(quote.advanceCents), color: ink },
+    { label: "Saldo restante", value: formatSoles(remaining), color: coral },
   ] as const;
-  paymentBoxes.forEach((box, idx) => {
-    const bx = margin + idx * (boxW + 8);
-    doc.setDrawColor(...border);
-    doc.roundedRect(bx, y - 6, boxW, 48, 10, 10, "D");
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.2);
+  paymentItems.forEach((item, idx) => {
+    const px = margin + idx * colW;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
     doc.setTextColor(...muted);
-    doc.text(box.label, bx + 12, y + 10);
-    drawPdfAppTitle(doc, [{ text: box.value, color: box.color }], {
-      x: bx + 12,
-      y: y + 31,
+    doc.text(item.label, px, y);
+    drawPdfAppTitle(doc, [{ text: item.value, color: item.color }], {
+      x: px,
+      y: y + 19,
       fontSize: 13.5,
       weight: 800,
       letterSpacingEm: -0.03,
     });
   });
-  y += 60;
+  y += 38;
 
-  // 5. Ten en cuenta
-  drawSectionHeader("5. Ten en cuenta");
+  // Condiciones
+  drawSectionHeader("Ten en cuenta");
   const bullets = (quote.considerationsText || DEFAULT_CONSIDERATIONS)
     .split("\n")
     .map(line => line.trim())
     .filter(Boolean);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
-  doc.setTextColor(...ink);
+  doc.setFontSize(8.8);
+  doc.setTextColor(...muted);
   bullets.forEach(line => {
     const wrapped = doc.splitTextToSize(`• ${line}`, contentW);
-    ensureSpace(wrapped.length * 13 + 6);
+    ensureSpace(wrapped.length * 12 + 6);
     doc.text(wrapped, margin, y);
-    y += wrapped.length * 13 + 3;
+    y += wrapped.length * 12 + 3;
   });
 
-  ensureSpace(102);
-  const footY = Math.max(y + 14, pageH - 128);
+  ensureSpace(98);
+  const footY = Math.max(y + 12, pageH - 126);
   doc.setFont("helvetica", "italic");
-  doc.setFontSize(9);
-  doc.setTextColor(...muted);
+  doc.setFontSize(8.8);
+  doc.setTextColor(...sage);
   doc.text(
     "¡Gracias por tu confianza! Tu reserva queda respaldada por Restaurante Coronel.",
     pageW / 2,
